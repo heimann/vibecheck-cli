@@ -266,14 +266,17 @@ fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
 [[claim]]
-id = "touched-claims-hold-for-old-cases-only"
-says = "A kept claim whose dependencies this change touched reads as holding for its old cases only, names the touched files, and lists itself under not proven, instead of reading as plainly holding."
+# Replaces touched-claims-hold-for-old-cases-only, which checked the same three things but for the
+# marker [!]; verify now marks old cases only [o], as the web app does, so the old test's copy would
+# fail on the new code. Every old case is kept, only the marker it looks for changed.
+id = "touched-claims-read-old-cases-only"
+says = "A kept claim whose dependencies this change touched reads [o] HOLDS FOR OLD CASES ONLY, the web app's marker, names the touched files, and lists itself under not proven, instead of reading as plainly holding."
 depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
 required_strength = "shown"
 
 [claim.test]
-run = "cargo test -p vibecheck --test claim_touched --locked"
-files = ["crates/vibecheck/tests/claim_touched.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+run = "cargo test -p vibecheck --test claim_touched_marked --locked"
+files = ["crates/vibecheck/tests/claim_touched_marked.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 

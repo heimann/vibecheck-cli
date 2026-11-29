@@ -1,4 +1,4 @@
-//! Claim `touched-claims-hold-for-old-cases-only` (claims.toml).
+//! Claim `touched-claims-read-old-cases-only` (claims.toml).
 #![allow(clippy::unwrap_used)]
 mod claims_common;
 use claims_common::{Repo, LINK_TEST};
@@ -25,7 +25,7 @@ fn a_kept_claim_whose_code_changed_holds_only_for_its_old_cases() {
     let (code, text) = r.vc(&["verify", "--nothing-to-show", "x"]);
     assert_eq!(code, 0, "CLAIM-FAILED: {text}");
     assert!(
-        text.contains("[!] HOLDS FOR OLD CASES ONLY  CHECKED / SELF-SIGNED claim names-link")
+        text.contains("[o] HOLDS FOR OLD CASES ONLY  CHECKED / SELF-SIGNED claim names-link")
             && text.contains("touched code it depends on: row.html;")
             && text.contains(
                 "that new code this change added to what a claim depends on keeps it: names-link"

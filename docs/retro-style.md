@@ -8,7 +8,7 @@ the web app's `web/src/theme/Retro.ts`, in the server repo.
 
 | Role | Hex | 16-colour ANSI |
 | --- | --- | --- |
-| text | `#e6e1ff` | default |
+| text | `#e6e1ff` on the web; the CLI keeps the terminal's default foreground | default |
 | dim | `#7869c4` | 90 |
 | frame | `#40318d` | 34 |
 | panel | `#1b1546` | (web only) |

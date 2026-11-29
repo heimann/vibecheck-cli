@@ -39,6 +39,8 @@ pub enum Tone {
 impl Tone {
     fn rgb(self) -> (u8, u8, u8) {
         match self {
+            // Never painted in the CLI (`paint` gives ordinary text the
+            // terminal's default foreground); the web's text colour.
             Tone::Text => (0xe6, 0xe1, 0xff),
             Tone::Dim | Tone::Retired => (0x78, 0x69, 0xc4),
             Tone::Frame => (0x40, 0x31, 0x8d),
@@ -73,7 +75,10 @@ pub fn paint(style: Style, tone: Tone, text: &str) -> String {
     let bold = if tone == Tone::CantTell { "1;" } else { "" };
     match style {
         Style::Plain | Style::Mono => text.to_string(),
+        // Ordinary text keeps the terminal's own foreground, so it reads on
+        // light and dark themes alike; only meaningful tones get a colour.
         Style::Ansi16 => format!("\x1b[{}m{text}\x1b[0m", tone.ansi16()),
+        Style::TrueColor if tone == Tone::Text => format!("\x1b[39m{text}\x1b[0m"),
         Style::TrueColor => {
             let (r, g, b) = tone.rgb();
             format!("\x1b[{bold}38;2;{r};{g};{b}m{text}\x1b[0m")
@@ -133,7 +138,10 @@ pub fn tone_of(line: &str) -> Tone {
         Tone::Holds
     } else if starts("[X]") || starts("vibecheck: FAIL") {
         Tone::Broken
-    } else if starts("[!]") || starts("vibecheck: PASS: nothing else broke, change not shown") {
+    } else if starts("[o]")
+        || starts("[!]")
+        || starts("vibecheck: PASS: nothing else broke, change not shown")
+    {
         Tone::Weak
     } else if starts("[?]") {
         Tone::CantTell
@@ -232,6 +240,12 @@ mod tests {
         );
         let color = screen(Style::TrueColor, "VIBECHECK", text);
         assert!(color.contains("38;2;203;126;117m  [X] BROKEN"));
+        // Ordinary lines use the terminal's default foreground, never the
+        // web's near-white, which vanishes on a light theme.
+        let ordinary = screen(Style::TrueColor, "T", "head 1234 (tree 5678)\n");
+        assert!(ordinary.contains("\x1b[39mhead 1234"), "{ordinary:?}");
+        assert!(!ordinary.contains("38;2;230;225;255"), "{ordinary:?}");
+        assert_eq!(tone_of("  [o] HOLDS FOR OLD CASES ONLY"), Tone::Weak);
     }
 
     #[test]

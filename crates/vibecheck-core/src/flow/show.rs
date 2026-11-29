@@ -174,7 +174,7 @@ fn kept_text(c: &ClaimsRecord, k: &KeptRecord) -> String {
     let mut out = String::new();
     let shown = k.shown_again(c);
     let state = if k.old_cases_only(c) {
-        "[!] HOLDS FOR OLD CASES ONLY  CHECKED / SELF-SIGNED"
+        "[o] HOLDS FOR OLD CASES ONLY  CHECKED / SELF-SIGNED"
     } else if shown {
         "[+] SHOWN AGAIN / SELF-SIGNED  "
     } else if holds(k) {

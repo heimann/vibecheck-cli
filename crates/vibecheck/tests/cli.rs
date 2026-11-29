@@ -873,7 +873,7 @@ fn no_new_claim_fails_unless_a_reason_is_given_and_kept_claims_are_rechecked() {
     // The claim depends on the whole tree, so a change anywhere is code its
     // test may not cover.
     assert!(
-        text.contains("[!] HOLDS FOR OLD CASES ONLY  CHECKED / SELF-SIGNED claim names-link"),
+        text.contains("[o] HOLDS FOR OLD CASES ONLY  CHECKED / SELF-SIGNED claim names-link"),
         "{text}"
     );
     assert!(
