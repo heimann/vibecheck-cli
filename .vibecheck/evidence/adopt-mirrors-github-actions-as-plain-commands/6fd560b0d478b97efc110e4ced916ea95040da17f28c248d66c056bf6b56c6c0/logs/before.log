@@ -1,0 +1,85 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1601afbd242f-b44a1f41a39f0ea3-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1601afbd242f-b44a1f41a39f0ea3-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1601afbd242f-b44a1f41a39f0ea3-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1601afbd242f-b44a1f41a39f0ea3-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1601afbd242f-b44a1f41a39f0ea3-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1601afbd242f-b44a1f41a39f0ea3-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1601afbd242f-b44a1f41a39f0ea3-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1601afbd242f-b44a1f41a39f0ea3-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1601afbd242f-b44a1f41a39f0ea3-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.34s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/62f5b72ff9011e7b/out/claim_adopt-62f5b72ff9011e7b)
+
+running 1 test
+test adopt_turns_ci_into_checks_that_run ... FAILED
+
+failures:
+
+---- adopt_turns_ci_into_checks_that_run stdout ----
+
+thread 'adopt_turns_ci_into_checks_that_run' (3912857) panicked at crates/vibecheck/tests/claim_adopt.rs:197:5:
+CLAIM-FAILED: vibecheck adopt did not turn the workflow into checks (exit 0):
+vibecheck adopt: 2 CI jobs that check merges; 1 mirrored by vibecheck, 0 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [~] NOT YET             ci.yml / Unit tests
+      0 runs agree (none of them a failure both caught); 5 needed
+  [-] KEEP IN CI          ci.yml / release
+      deploys (environment "production")
+  [ ] NOT MIRRORED        ci.yml / docs
+      - step "Run someone/publish-docs@v2": it uses the action someone/publish-docs, which vibecheck can't run; add a [[check]] that does the same by hand
+Left out, since they decide nothing: 1 checkout step, 1 cache step
+
+Side by side
+  CI results not read (--no-github)
+
+Files
+  wrote vibecheck.toml: 0 setup steps and 1 check, from CI
+  added .vibecheck/ to .gitignore (commit it)
+  runs here are signed with key 2c5bc9dff5379789
+  wrote claims.toml: no claims yet, and one example
+  wrote AGENTS.md: how agents check changes and write claims
+
+Next
+  1. Review what vibecheck adopt wrote and commit it (git add vibecheck.toml claims.toml AGENTS.md .gitignore), then check it with: vibecheck --nothing-to-show "adds vibecheck". Adding vibecheck changes no behavior, so it has no claim; the reason says so.
+  2. For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.
+  3. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+
+--- vibecheck.toml ---
+version = 0
+# Written by `vibecheck adopt` from .github/workflows/. Each step names the
+# CI job and step it mirrors. Edit freely: `vibecheck adopt` finds CI's
+# steps here by their commands, so a reworded check stops counting as one.
+# Checks run one at a time; raise `parallel` once they can share a machine.
+parallel = 1
+
+[env]
+pass = ["PATH", "HOME", "LANG"]
+cache_dirs = []
+
+# CI: ci.yml / Unit tests / Run the tests
+[[check]]
+id = "test-run-the-tests"
+kind = "static-analysis"
+run = 'export CI=true MODE=strict GIT_CONFIG_GLOBAL="$(git rev-parse --absolute-git-dir 2>/dev/null || mktemp -d)/vibecheck-ci-gitconfig" && { [ -f "$GIT_CONFIG_GLOBAL" ] || cat "$HOME/.gitconfig" > "$GIT_CONFIG_GLOBAL" 2>/dev/null || true; } && ./check.sh'
+required = true
+timeout_secs = 900
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    adopt_turns_ci_into_checks_that_run
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

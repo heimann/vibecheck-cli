@@ -1,0 +1,12 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1601afbd242f-b44a1f41a39f0ea3/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+     Running tests/claim_adopt_first_run.rs (target/debug/build/vibecheck/b5200c223d144593/out/claim_adopt_first_run-b5200c223d144593)
+
+running 4 tests
+test next_names_only_the_files_adopt_changed_and_the_first_run ... ok
+test agents_md_names_the_test_check_not_the_install_step ... ok
+test the_starter_claims_file_has_no_trailing_whitespace ... ok
+test with_no_ci_adopt_shows_no_empty_ci_sections_or_github_advice ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
