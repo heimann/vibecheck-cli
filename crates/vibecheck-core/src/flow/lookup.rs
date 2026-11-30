@@ -329,7 +329,7 @@ fn signer_words(s: Signer) -> &'static str {
     match s {
         Signer::Own => "this machine's own key",
         Signer::Listed => "a key in your trusted keys",
-        Signer::Unvouched => "a key nobody has vouched for",
+        Signer::Unvouched => "a key not in your trusted keys",
     }
 }
 
@@ -447,7 +447,7 @@ pub fn lookup_text(t: &Target, f: &Findings, earlier: &[(String, State)]) -> Str
                 run.bundle.result.as_str()
             ));
         }
-        out.push_str(&run_lines(run, state));
+        out.push_str(&run_lines(run));
     }
     out.push_str(&history_line(f));
     if let Some(run) = f.latest() {
@@ -531,7 +531,7 @@ fn run_by(run: &Run) -> String {
     }
 }
 
-fn run_lines(run: &Run, state: State) -> String {
+fn run_lines(run: &Run) -> String {
     let b = &run.bundle;
     let (ok, total) = required_counts(b);
     let skipped = if b.skipped.is_empty() {
@@ -553,8 +553,9 @@ fn run_lines(run: &Run, state: State) -> String {
     out.push_str(&claims_text(b));
     let c = &b.change;
     out.push_str(&format!(
-        "  change:  {} files, +{} -{} against {} · {}\n",
+        "  change:  {} file{}, +{} -{} against {} · {}\n",
         c.files_changed,
+        if c.files_changed == 1 { "" } else { "s" },
         c.insertions,
         c.deletions,
         short(&b.subject.base_commit),
@@ -593,8 +594,9 @@ fn run_lines(run: &Run, state: State) -> String {
             seen.join(" · ")
         ));
     }
-    // Where it was found matters when it is not this checkout's own copy.
-    if state == State::Failed || !run.source.ends_with("in this checkout") {
+    // Where it was found matters when it is not this checkout's own copy;
+    // a failed run's logs are one `vibecheck logs` away, so no path here.
+    if !run.source.ends_with("in this checkout") {
         out.push_str(&format!("  found in: {}\n", run.source));
     }
     out
@@ -1113,7 +1115,7 @@ fn warnings(f: &Findings) -> Vec<Reason> {
             out.push(reason(
                 "unvouched_signer",
                 format!(
-                    "signed by key {}, which nobody has vouched for: who ran it is not proven\n",
+                    "signed by key {}, which is not in your trusted keys, so who ran it is not proven\n",
                     short(&run.bundle.signature.key_id)
                 ),
                 json!({"key_id": run.bundle.signature.key_id}),
