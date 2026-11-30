@@ -128,7 +128,7 @@ fn with_plan(w: &World, args: &ReviewArgs, s: &mut Scratch, plan: &Plan) -> Resu
         .any(|f| f.blocking && f.status == Status::Open);
     Ok(Exit {
         code: if blocking { EXIT_FAIL } else { EXIT_PASS },
-        stdout: format!("{}{}", summary(plan, &rows, &findings), stored.concat()),
+        stdout: format!("{}{}", summary(w, plan, &rows, &findings), stored.concat()),
     })
 }
 
@@ -573,8 +573,49 @@ fn leaked(w: &World, plan: &Plan) -> Vec<String> {
     found
 }
 
-fn summary(plan: &Plan, rows: &[Row], findings: &[Finding]) -> String {
-    let mut s = format!("vibecheck review of {}\n", &plan.head[..12]);
+/// The open blocking finding a review leads with: a test from before the
+/// change that fails now, then a break the tests missed, then the rest.
+fn headline(findings: &[Finding]) -> Option<&Finding> {
+    let rank = |k: Kind| match k {
+        Kind::BaseTestFails => 0,
+        Kind::WeakTest => 1,
+        Kind::BaselineFailed => 2,
+        Kind::ReadingMismatch => 3,
+        Kind::SelfReview => 4,
+        _ => 5,
+    };
+    findings
+        .iter()
+        .filter(|f| f.blocking && f.status == Status::Open)
+        .min_by_key(|f| rank(f.kind))
+}
+
+/// The line that leads a review when a finding blocks it.
+fn blocks_line(f: &Finding, findings: &[Finding]) -> String {
+    let more = findings
+        .iter()
+        .filter(|g| g.blocking && g.status == Status::Open)
+        .count()
+        - 1;
+    let more = match more {
+        0 => String::new(),
+        1 => " (and 1 more below)".to_string(),
+        n => format!(" (and {n} more below)"),
+    };
+    format!("BLOCKS: {}{more}\n", f.says)
+}
+
+fn summary(w: &World, plan: &Plan, rows: &[Row], findings: &[Finding]) -> String {
+    // Name the person's change, not a commit of vibecheck's own on top of it.
+    let name = vibecheck_core::flow::change_of(w, &plan.repo, &plan.head)
+        .ok()
+        .and_then(|line| line.last().map(vibecheck_core::flow::change_name))
+        .unwrap_or_else(|| plan.head[..7].to_string());
+    let mut s = format!("vibecheck review of {name}\n");
+    let lead = headline(findings);
+    if let Some(f) = lead {
+        s.push_str(&blocks_line(f, findings));
+    }
     if rows.is_empty() {
         s.push_str("  nothing to review: this change adds no claims and touches no claimed code\n");
     }
@@ -606,6 +647,9 @@ fn summary(plan: &Plan, rows: &[Row], findings: &[Finding]) -> String {
     }
     for f in findings {
         if f.kind == Kind::UncoveredChange && f.status == Status::Open && f.path.is_some() {
+            continue;
+        }
+        if lead.is_some_and(|l| std::ptr::eq(l, f)) {
             continue;
         }
         let mark = if f.blocking && f.status == Status::Open {

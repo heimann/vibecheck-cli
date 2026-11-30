@@ -32,8 +32,6 @@ use crate::validate::check_authentic;
 pub const TOKEN_VAR: &str = "VIBECHECK_LEDGER_TOKEN";
 /// How long plain `vibecheck submit` waits for the team server's re-run.
 pub const DEFAULT_WAIT_SECS: u64 = 1800;
-/// How far back from HEAD plain `submit` looks past vibecheck's own commits.
-const MAX_OWN_COMMITS: usize = 50;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SubmitArgs {
@@ -135,24 +133,19 @@ fn submit(w: &World, args: &SubmitArgs) -> Result<Exit, Stop> {
     result
 }
 
-/// The run of the change at HEAD: the newest first-parent commit that is not
-/// one of vibecheck's own (whose subjects start `vibecheck:`).
+/// The run of the change at HEAD, past vibecheck's own commits
+/// (`change_of`): the run's record, a review, the team server's signatures.
 fn change_run(w: &World, cwd: &Path) -> Result<PathBuf, Stop> {
     let repo = w.git.repo_root(cwd).map_err(Stop::Usage)?;
-    let log = w
-        .git
-        .log_first_parent(&repo, "HEAD", None, MAX_OWN_COMMITS)
-        .map_err(internal)?;
-    let change = log
-        .iter()
-        .find(|c| !c.subject.starts_with("vibecheck:"))
+    let line = crate::flow::change_of(w, &repo, "HEAD").map_err(Stop::Usage)?;
+    let change = line
+        .last()
         .ok_or_else(|| Stop::Usage("no change to send: pass the run's directory".into()))?;
     let file = repo.join(OUT_DIR).join(&change.id).join(BUNDLE_FILE);
     if !w.fs.exists(&file).map_err(internal)? {
         return Err(Stop::Usage(format!(
-            "no run of {} \"{}\" here yet: run vibecheck first",
-            change.id.get(..7).unwrap_or_default(),
-            change.subject
+            "no run of {} here yet: run vibecheck first",
+            crate::flow::change_name(change)
         )));
     }
     Ok(file)

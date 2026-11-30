@@ -1,7 +1,7 @@
 //! `vibecheck claims` and `vibecheck gate`: wires the real git repo to the
 //! gate core's pure claims report. No decision is made here.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use vibecheck_core::flow::login;
 use vibecheck_core::flow::{config_dir, Exit, EXIT_FAIL, EXIT_PASS, EXIT_USAGE};
@@ -108,6 +108,44 @@ fn settled(w: &World, args: &mut ClaimsArgs) -> Result<(String, Option<String>),
     }
 }
 
+/// The gate's text with the person's change named under its first line, and
+/// the open notes of the newest review of that change, listed and never
+/// counted: the gate's verdict comes only from the evidence records.
+fn with_change_and_notes(w: &World, root: &Path, rev: &str, body: &str) -> String {
+    let Ok(line) = vibecheck_core::flow::change_of(w, root, rev) else {
+        return body.to_string();
+    };
+    let Some(change) = line.last() else {
+        return body.to_string();
+    };
+    let (head, rest) = body.split_once('\n').unwrap_or((body, ""));
+    let tip = line.first().map_or(rev, |c| c.id.as_str());
+    let open = line.iter().find_map(|c| {
+        let path = format!(".vibecheck/review/{}/report.json", c.id);
+        let bytes = w
+            .git
+            .read_file_at(
+                root,
+                tip,
+                &path,
+                vibecheck_reviewer::limits::MAX_REVIEW_BYTES,
+            )
+            .ok()??;
+        let v: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
+        let findings = v["findings"].as_array()?;
+        Some(findings.iter().filter(|f| f["status"] == "open").count())
+    });
+    let notes = match open {
+        Some(0) | None => String::new(),
+        Some(1) => "1 review note open (not counted): see vibecheck review's report\n".to_string(),
+        Some(n) => format!("{n} review notes open (not counted): see vibecheck review's report\n"),
+    };
+    format!(
+        "{head}\nchange: {}\n{notes}{rest}",
+        vibecheck_core::flow::change_name(change)
+    )
+}
+
 pub fn run(w: &World, args: &ClaimsArgs) -> Exit {
     let mut args = args.clone();
     let (require, why) = match settled(w, &mut args) {
@@ -126,7 +164,7 @@ pub fn run(w: &World, args: &ClaimsArgs) -> Exit {
         Ok(o) if o.status.success() => PathBuf::from(String::from_utf8_lossy(&o.stdout).trim()),
         _ => return fail(EXIT_USAGE, "not inside a git repository"),
     };
-    let repo = GitRepo { root };
+    let repo = GitRepo { root: root.clone() };
     let cache = Cache::default();
     let report = match claims_report(
         &repo,
@@ -142,11 +180,11 @@ pub fn run(w: &World, args: &ClaimsArgs) -> Exit {
     let stdout = if args.json {
         format!("{}\n", report.json)
     } else {
-        format!(
-            "{}{}",
-            why.unwrap_or_default(),
-            text(&report.json, args.gate)
-        )
+        let mut body = text(&report.json, args.gate);
+        if args.gate {
+            body = with_change_and_notes(w, &root, &args.rev, &body);
+        }
+        format!("{}{body}", why.unwrap_or_default())
     };
     let code = if args.gate && !report.ready {
         EXIT_FAIL

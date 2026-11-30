@@ -104,7 +104,7 @@ repo. With `--trusted-key` or a `~/.config/vibecheck/trusted_keys` file,
 only those keys and this machine's own are accepted.
 
 Plain `vibecheck submit` sends the run of the change you are on (vibecheck's
-own commits skipped) to the team server you signed in to, waits up to 30
+own commits, which change nothing outside `.vibecheck/`, skipped) to the team server you signed in to, waits up to 30
 minutes for it to run the checks again itself, and commits everything the
 team server signed in one commit named for the change. With `--ledger <url>`
 it waits only when given `--wait <secs>`.
@@ -222,3 +222,8 @@ still does not show the run was not forged.
     gate/                    ships a change only if its claims hold (see gate/README.md)
     docs/spec.md             v0 spec
     docs/proofs.md           what proofs buy and cost, with worked changes
+
+`vibecheck gate` names the change it is about, and lists how many of the
+newest review's notes are open. It never counts them: whether a change is
+ready comes only from the claims' evidence. `vibecheck review` names the
+change too, and when a finding blocks it, its next line starts `BLOCKS:`.

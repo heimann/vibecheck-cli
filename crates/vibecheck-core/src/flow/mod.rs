@@ -29,7 +29,7 @@ use crate::keys::{
     TRUSTED_KEYS_FILE,
 };
 use crate::limits::MAX_KEY_FILE_BYTES;
-use crate::traits::World;
+use crate::traits::{CommitInfo, World};
 
 pub const EXIT_PASS: i32 = 0;
 pub const EXIT_FAIL: i32 = 1;
@@ -76,6 +76,38 @@ impl Stop {
 
 pub fn internal(e: String) -> Stop {
     Stop::Internal(e)
+}
+
+/// How far back from a commit `change_of` looks past vibecheck's own commits.
+const MAX_OWN_COMMITS: usize = 50;
+
+/// The person's change at `rev` and vibecheck's own commits on top of it,
+/// newest first, ending with the change. A commit counts as vibecheck's own
+/// when, against its first parent, it changes nothing outside `.vibecheck/`
+/// (a run's record, the team server's signatures, a review), whatever its
+/// subject says; the first one that changes anything else is the change. A
+/// root commit is a change.
+pub fn change_of(w: &World, repo: &Path, rev: &str) -> Result<Vec<CommitInfo>, String> {
+    let log = w.git.log_first_parent(repo, rev, None, MAX_OWN_COMMITS)?;
+    let mut out = Vec::new();
+    for (i, c) in log.iter().enumerate() {
+        out.push(c.clone());
+        let own = match log.get(i + 1) {
+            Some(parent) => w.git.diff_numstat(repo, &parent.id, &c.id)?.is_empty(),
+            None => false,
+        };
+        if !own {
+            return Ok(out);
+        }
+    }
+    Err(format!(
+        "more than {MAX_OWN_COMMITS} of vibecheck's own commits on top of {rev}"
+    ))
+}
+
+/// A change as people name it: its short id and its subject.
+pub fn change_name(c: &CommitInfo) -> String {
+    format!("{} \"{}\"", c.id.get(..7).unwrap_or(&c.id), c.subject)
 }
 
 /// Reports a stop on stderr and turns it into an exit with no stdout.
