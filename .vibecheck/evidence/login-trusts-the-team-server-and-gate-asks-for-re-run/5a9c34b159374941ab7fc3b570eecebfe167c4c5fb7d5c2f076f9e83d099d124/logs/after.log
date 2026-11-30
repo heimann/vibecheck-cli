@@ -1,0 +1,10 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-aa1b73d01a78-ae2999f2309db77f/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.56s
+     Running tests/claim_login_trusts_server.rs (target/debug/build/vibecheck/1082c41dc25b8fa2/out/claim_login_trusts_server-1082c41dc25b8fa2)
+
+running 2 tests
+test a_server_key_that_did_not_sign_the_session_is_not_trusted ... ok
+test login_trusts_the_team_server_and_plain_gate_asks_for_its_re_run ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+

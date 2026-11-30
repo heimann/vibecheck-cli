@@ -1,0 +1,64 @@
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-aa1b73d01a78-ae2999f2309db77f-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-aa1b73d01a78-ae2999f2309db77f-base/gate/decide)
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-aa1b73d01a78-ae2999f2309db77f-base/simulation)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-aa1b73d01a78-ae2999f2309db77f-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-aa1b73d01a78-ae2999f2309db77f-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-aa1b73d01a78-ae2999f2309db77f-base/gate/core)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-aa1b73d01a78-ae2999f2309db77f-base/reviewer)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-aa1b73d01a78-ae2999f2309db77f-base/adopt)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-aa1b73d01a78-ae2999f2309db77f-base/gate/cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.15s
+     Running tests/claim_plain_screens.rs (target/debug/build/vibecheck/2f344c2320583671/out/claim_plain_screens-2f344c2320583671)
+
+running 1 test
+test a_run_and_its_lookup_on_a_terminal_are_plain_text ... FAILED
+
+failures:
+
+---- a_run_and_its_lookup_on_a_terminal_are_plain_text stdout ----
+
+thread 'a_run_and_its_lookup_on_a_terminal_are_plain_text' (1846253) panicked at crates/vibecheck/tests/claim_plain_screens.rs:92:5:
+CLAIM-FAILED: on a terminal, vibecheck printed a banner, a box or READY:
+--- run ---
+**** VIBECHECK 0.1.0 ****
+EVIDENCE OR IT DIDN'T HAPPEN. LOADING...
+vibecheck: checking 876015cc0b24 on a clean copy in /tmp/vibecheck-plain-screens-1846252/home/.cache/vibecheck/worktrees/vibecheck-876015cc0b24-46aaf8b31500f3e3
+vibecheck: running ok: echo ok
+vibecheck: record committed as 13c2ce293f76
++-[ VIBECHECK ]--------------------------------------------------------------------------------+
+| vibecheck: PASSED, no claims.toml yet                                                        |
+|   876015cc0b24 compared with b4f23015488e: 2 files, +9 -0; vibecheck.toml CHANGED, review it |
+|   ok           ok                0.0s  required  logs/ok.log                                 |
+|   no new claim: adds vibecheck                                                               |
+| not proven:                                                                                  |
+|   - that the change to vibecheck.toml did not weaken the checks                              |
+|   - that the change really has nothing to show (the reason is not checked)                   |
+|   - that the change does what it was meant to do                                             |
+| not proven by any run: vibecheck explain lists it                                            |
++----------------------------------------------------------------------------------------------+
+
+--- lookup ---
++-[ PASSED ]---------------------------------------------------------------------------+
+| 876015cc0b24 "add vibecheck"  by t, 2026-11-30 22:45 UTC                             |
+| [+] PASSED: the latest run of this code passed, and its record checks out here       |
+|   1 of 1 required checks passed · 0.0s of check time · finished 2026-11-30 22:45 UTC |
+|   no new claim: adds vibecheck                                                       |
+|   change:  2 files, +9 -0 against b4f23015488e · vibecheck.toml CHANGED, review it   |
+|   signed with this machine's own key                                                 |
+| not proven:                                                                          |
+|   - that the change to vibecheck.toml did not weaken the checks                      |
+|   - that the change really has nothing to show (the reason is not checked)           |
+|   - that the change does what it was meant to do                                     |
+| not proven by any run: vibecheck explain lists it                                    |
+| Already passed, so not run again. vibecheck --rerun runs it again.                   |
++--------------------------------------------------------------------------------------+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_run_and_its_lookup_on_a_terminal_are_plain_text
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_plain_screens`
