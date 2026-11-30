@@ -132,7 +132,9 @@ In `--out` (default `$TMPDIR/vibecheck-behavior/<base>-<head>`):
 - `evidence/<claim>/record.json`: a draft `comparison` evidence record
   (contract 6) for each claim with `[claim.compare]`, with
   `comparison.json` and `observations.jsonl` beside it as its logs. It is
-  unsigned; `vibecheck evidence add` checks, signs, and stores it. `inputs`
+  signed with this machine's vibecheck key (the one `vibecheck init` made),
+  so `vibecheck evidence add` can check and store it; with no key it is left
+  unsigned, and evidence add refuses it. `inputs`
   counts only inputs compared fully, with no noise; `shown_broadly` needs 100.
   A claim unchanged since the base declares nothing, so its record is broken
   by any difference.

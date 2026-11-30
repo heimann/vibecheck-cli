@@ -65,6 +65,8 @@ impl Repo {
             .arg(&out)
             .current_dir(&self.dir)
             .env("VIBECHECK_SESSION", "test")
+            // No vibecheck key here, whatever the machine has.
+            .env("XDG_CONFIG_HOME", self.dir.with_extension("cfg"))
             .output()
             .unwrap();
         let stderr = String::from_utf8_lossy(&run.stderr).to_string();
@@ -82,11 +84,15 @@ impl Drop for Repo {
     fn drop(&mut self) {
         fs::remove_dir_all(&self.dir).ok();
         fs::remove_dir_all(self.dir.with_extension("out")).ok();
+        fs::remove_dir_all(self.dir.with_extension("cfg")).ok();
     }
 }
 
 /// The program: prints the input's n, its double, and a label.
 const PROGRAM: &str = "#!/bin/sh\nn=$(sed 's/.*\"n\":\\(-*[0-9]*\\).*/\\1/' \"$1\")\nlabel=small\n[ \"$n\" -gt 500 ] && label=big\nprintf '{\"n\":%s,\"double\":%s,\"label\":\"%s\"}\\n' \"$n\" $((n * 2)) \"$label\"\n";
+
+/// A vibecheck signing key, as `vibecheck init` writes it.
+const MACHINE_KEY: &str = "CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk=";
 
 const CONFIG: &str = r#"version = 0
 [env]
@@ -190,8 +196,25 @@ fn a_declared_change_is_evidence_and_anything_else_still_a_finding() {
         .all(|d| d["declared"] == true && d["category"] == "label"));
     assert!(
         record.get("signature").is_none(),
-        "left for vibecheck evidence add"
+        "with no vibecheck key the record is left unsigned"
     );
+
+    // With this machine's vibecheck key, the record is signed, so
+    // vibecheck evidence add can store it.
+    let cfg = r.dir.with_extension("cfg").join("vibecheck");
+    fs::create_dir_all(&cfg).unwrap();
+    fs::write(cfg.join("signing_key"), format!("{MACHINE_KEY}\n")).unwrap();
+    let (code, _, out) = r.compare(&base);
+    assert_eq!(code, 0);
+    let record: Value = serde_json::from_str(
+        &fs::read_to_string(out.join("evidence/threshold/record.json")).unwrap(),
+    )
+    .unwrap();
+    assert!(
+        record["signature"]["public_key"].is_string(),
+        "CLAIM-FAILED: with a vibecheck key the comparison record is still unsigned"
+    );
+    fs::remove_dir_all(r.dir.with_extension("cfg")).unwrap();
 
     // The same claim does not excuse a change to another part of the output.
     r.write(

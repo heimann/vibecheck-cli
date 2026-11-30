@@ -9,6 +9,7 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use crate::limits;
+use vibecheck_core::keys::{decode_signing_key, SIGNING_KEY_FILE};
 
 pub fn git(repo: &Path, args: &[&str]) -> Result<String, String> {
     let out = Command::new("git")
@@ -365,4 +366,21 @@ pub fn list_files(dir: &Path) -> Result<Vec<String>, String> {
     }
     out.sort();
     Ok(out)
+}
+
+/// This machine's vibecheck key, the one `vibecheck verify` signs with.
+pub fn signing_key() -> Result<ed25519_dalek::SigningKey, String> {
+    let dir = match std::env::var_os("XDG_CONFIG_HOME") {
+        Some(x) if !x.is_empty() => PathBuf::from(x).join("vibecheck"),
+        _ => PathBuf::from(std::env::var_os("HOME").ok_or("HOME is not set")?)
+            .join(".config/vibecheck"),
+    };
+    let path = dir.join(SIGNING_KEY_FILE);
+    let text = std::fs::read_to_string(&path).map_err(|e| {
+        format!(
+            "cannot read {} ({e}); run `vibecheck init` first",
+            path.display()
+        )
+    })?;
+    decode_signing_key(&text)
 }

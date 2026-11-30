@@ -10,6 +10,9 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde_json::{json, Value};
+use vibecheck_core::bundle::canonical_bytes;
+use vibecheck_core::flow::verify::strip_credentials;
+use vibecheck_core::keys::{encode_public_key, key_id, sign};
 
 use crate::claims::Declared;
 use crate::engine::{short, InputResult, Judged, Plan, Runs, Verdict};
@@ -226,17 +229,20 @@ fn not_proven(plan: &Plan, s: &Summary) -> Vec<String> {
     lines
 }
 
-/// One draft `comparison` record per claim with a behavior table. Unsigned:
-/// `vibecheck evidence add` checks, signs, and stores it.
+/// One `comparison` record per claim with a behavior table, signed with
+/// this machine's vibecheck key (`key`) so `vibecheck evidence add` can store
+/// it. With no key it is left unsigned, and evidence add refuses it.
 pub fn write_records(
     plan: &Plan,
     results: &[InputResult],
     s: &Summary,
     logs: &[(&str, String)],
+    key: Option<&ed25519_dalek::SigningKey>,
 ) -> Result<Vec<(String, String)>, String> {
+    // As verify writes it: no credentials, and "" with no origin remote.
     let repo_url = run::git(&plan.repo, &["remote", "get-url", "origin"])
-        .ok()
-        .map(|u| u.trim().to_string());
+        .map(|u| strip_credentials(u.trim()))
+        .unwrap_or_default();
     let tracked = run::tracked(&plan.repo, &plan.head)?;
     let mut written = Vec::new();
     if plan.outside_claims {
@@ -263,7 +269,7 @@ pub fn write_records(
         } else {
             "inconclusive"
         };
-        let record = json!({
+        let mut record = json!({
             "schema": "vibecheck/evidence/v1",
             "kind": "comparison",
             "claim": crate::claims::says_value(d),
@@ -290,10 +296,19 @@ pub fn write_records(
             let bytes = run::read_bounded(&plan.out.join(name), limits::MAX_FILE_BYTES * 8)?;
             run::write_atomic(&dir.join(name), &bytes)?;
         }
-        run::write_atomic(
-            &dir.join("record.json"),
-            format!("{}\n", json::canonical(&record)?).as_bytes(),
-        )?;
+        if let Some(key) = key {
+            let unsigned = canonical_bytes(&record)?;
+            let public = key.verifying_key();
+            record["signature"] = json!({
+                "alg": "ed25519",
+                "key_id": key_id(&public),
+                "public_key": encode_public_key(&public).trim_end(),
+                "sig": sign(key, &unsigned),
+            });
+        }
+        let mut bytes = canonical_bytes(&record)?;
+        bytes.push(b'\n');
+        run::write_atomic(&dir.join("record.json"), &bytes)?;
         written.push((d.claim.id.clone(), outcome.to_string()));
     }
     Ok(written)

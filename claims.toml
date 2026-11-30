@@ -94,8 +94,15 @@ files = ["behavior/tests/contract6.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
+# Replaces undeclared-behavior-is-a-finding, whose test asserted that a
+# comparison record is unsigned; records are now signed with this machine's
+# vibecheck key (comparison-records-pass-core-checker), so that old test
+# fails on the new code. Same sentence, and every old case stays: the test
+# runs with no key (unsigned, as before) and adds a case with a key, which
+# must be signed, so it fails on the old code. The old claim's records are
+# left in place; they name a claim no longer defined, so nothing counts them.
 [[claim]]
-id = "undeclared-behavior-is-a-finding"
+id = "comparison-finds-undeclared-behavior"
 says = "Comparing old and new code on the same inputs reports every difference no new or reworded claim declared as a finding, and never counts noisy parts or inputs that did not run on both as behaving the same."
 depends_on = ["behavior/**", "Cargo.toml", "Cargo.lock"]
 required_strength = "shown"
@@ -103,7 +110,7 @@ required_strength = "shown"
 [claim.test]
 run = "cargo test -p vibecheck-behavior --test compare --locked"
 files = ["behavior/tests/compare.rs"]
-fails_with = "did not match any packages"
+fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
 [[claim]]
@@ -1712,5 +1719,23 @@ required_strength = "shown"
 [claim.test]
 run = "cargo build -p vibecheck --locked && cargo test -p vibecheck-audit --test report_ledger_line --locked"
 files = ["compliance/tests/report_ledger_line.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# The README said evidence add would sign comparison records; it never did,
+# so a comparison record could not be stored (as with runtime records,
+# fixed by runtime-records-pass-core-checker).
+[[claim]]
+id = "comparison-records-pass-core-checker"
+says = "A comparison record vibecheck-behavior compare writes is signed with this machine's vibecheck key and accepted by the core's shared evidence checker, so vibecheck evidence add can store it beside the code."
+depends_on = ["behavior/**", "crates/vibecheck-core/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-behavior --test records_core --locked"
+# The test reads the record with the core's checker, which the old
+# vibecheck-behavior did not depend on, so the old code gets the new
+# dependency list too.
+files = ["behavior/tests/records_core.rs", "behavior/Cargo.toml", "Cargo.lock"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900

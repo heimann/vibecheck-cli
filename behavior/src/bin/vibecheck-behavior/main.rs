@@ -80,6 +80,7 @@ fn compare(args: engine::Args) -> Result<u8, (u8, String)> {
     let results = engine::judge_all(&plan, inputs, &old, &new).map_err(|e| (4, e))?;
     let s = report::summarize(&results);
     let (dups, per_source) = (ready.gathered.duplicates, &ready.gathered.per_source);
+    let key = run::signing_key();
     let write = || -> Result<Vec<(String, String)>, String> {
         let obs_sha = report::write_observations(&plan, &results, &old, &new)?;
         let value = report::comparison_value(&plan, &results, &s, dups, per_source);
@@ -99,6 +100,7 @@ fn compare(args: engine::Args) -> Result<u8, (u8, String)> {
                 ("comparison.json", cmp_sha),
                 ("observations.jsonl", obs_sha),
             ],
+            key.as_ref().ok(),
         )
     };
     let records = write().map_err(|e| (4, e))?;
@@ -110,7 +112,14 @@ fn compare(args: engine::Args) -> Result<u8, (u8, String)> {
         s.total, s.same, s.declared_only, s.findings, s.undeclared, s.noisy, s.not_compared
     ));
     for (id, outcome) in &records {
-        say(&format!("draft evidence for `{id}`: {outcome}"));
+        say(&format!("evidence for `{id}`: {outcome}"));
+    }
+    match (&key, records.is_empty()) {
+        (Ok(_), false) => say("evidence records signed with this machine's vibecheck key"),
+        (Err(e), false) => say(&format!(
+            "evidence records left unsigned, so vibecheck evidence add will refuse them: {e}"
+        )),
+        _ => {}
     }
     say(&format!("report: {}", plan.out.join("report.md").display()));
     Ok(u8::try_from(report::exit_code(&s)).unwrap_or(4))
