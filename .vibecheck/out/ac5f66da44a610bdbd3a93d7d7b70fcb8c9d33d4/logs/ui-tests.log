@@ -1,0 +1,24 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/user/.cache/vibecheck/worktrees/vibecheck-ac5f66da44a6-b8704809bd255893/examples/ui-app[39m
+
+[90mstdout[2m | test/offline.explore.test.ts[2m > [22m[2moffline-edit-kept[2m > [22m[2mno order of edits, network changes, account switches and sync results loses an edit
+[22m[39mvibecheck-inputs: 8723
+
+ [32m✓[39m test/offline.explore.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 5695[2mms[22m[39m
+   [32m✓[39m offline-edit-kept [2m(2)[22m
+     [33m[2m✓[22m[39m no order of edits, network changes, account switches and sync results loses an edit[33m 5691[2mms[22m[39m
+[90mstdout[2m | test/own-items.check.test.ts[2m > [22m[2mown-items-only[2m > [22m[2mno generated story shows one account another account's items
+[22m[39mvibecheck-inputs: 500
+
+ [32m✓[39m test/own-items.check.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 1381[2mms[22m[39m
+   [32m✓[39m own-items-only [2m(1)[22m
+     [33m[2m✓[22m[39m no generated story shows one account another account's items[33m 1379[2mms[22m[39m
+ [32m✓[39m test/move.play.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 45[2mms[22m[39m
+ [32m✓[39m test/offline.play.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 49[2mms[22m[39m
+ [32m✓[39m test/collections.play.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 34[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+[2m      Tests [22m [1m[32m8 passed[39m[22m[90m (8)[39m
+[2m   Start at [22m 08:44:08
+[2m   Duration [22m 9.40s[2m (tests 81%, import 17%, transform 1%)[22m
+

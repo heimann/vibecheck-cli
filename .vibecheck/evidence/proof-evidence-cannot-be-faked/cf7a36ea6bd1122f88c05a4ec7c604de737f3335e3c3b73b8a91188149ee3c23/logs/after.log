@@ -1,0 +1,9 @@
+   Compiling vibecheck-proof v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ac5f66da44a6-b8704809bd255893/proofs)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.27s
+     Running tests/tampered_proof.rs (target/debug/build/vibecheck-proof/3c1926a8a50f6629/out/tampered_proof-3c1926a8a50f6629)
+
+running 1 test
+test only_a_clean_strict_proof_of_the_pinned_statement_counts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,22 @@
+   Compiling vibecheck-behavior v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ac5f66da44a6-b8704809bd255893-base/behavior)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running tests/records_core.rs (target/debug/build/vibecheck-behavior/28dd857763e92125/out/records_core-28dd857763e92125)
+
+running 1 test
+test comparison_records_are_signed_so_the_core_checker_accepts_them ... FAILED
+
+failures:
+
+---- comparison_records_are_signed_so_the_core_checker_accepts_them stdout ----
+
+thread 'comparison_records_are_signed_so_the_core_checker_accepts_them' (2051276) panicked at behavior/tests/records_core.rs:143:29:
+CLAIM-FAILED: the core's checker refused the record: does not match vibecheck/evidence/v1: invalid type: null, expected a string
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    comparison_records_are_signed_so_the_core_checker_accepts_them
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.62s
+
+error: test failed, to rerun pass `-p vibecheck-behavior --test records_core`
