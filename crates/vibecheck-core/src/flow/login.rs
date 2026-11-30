@@ -599,7 +599,7 @@ fn device(
         .unwrap_or(600)
         .min(MAX_LOGIN_WAIT_SECS);
     w.proc.stderr_line(&format!(
-        "vibecheck: open this page and sign in with GitHub:\n  {page}\nIt must show the code {user_code}. Waiting up to {} minutes.",
+        "vibecheck: open this page and sign in with GitHub:\n  {page}\nCheck that the page shows {user_code}, then sign in. Waiting up to {} minutes.",
         expires.div_ceil(60)
     ));
     let mut request = Map::new();
