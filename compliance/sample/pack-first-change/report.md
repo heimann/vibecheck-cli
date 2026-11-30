@@ -1,8 +1,8 @@
 # Change evidence report
 
 Repository: https://example.com/sample/dose-calculator.git (as git reports it; self-reported)  
-Range: `e206b492a7a67b110ad57243affd004bf9133547..96dcc398fadb656eb351ac1cbdfc09fdb662f8b7`  
-Generated: 2026-11-29T14:12:28.406Z
+Range: `bd3aa7bb5784d1581b049bbd8c4f461aff876790..c8ec2613168640d2be40886d463b80059294089b`  
+Generated: 2026-11-30T08:04:14.594Z
 
 ## In short
 
@@ -33,7 +33,7 @@ Human sign-off: Expected in practice. CC8.1 asks for a process to approve change
 | [CC8.1 / tests changes](https://assets.ctfassets.net/rb9cdnjh59cm/5jT1narHNQNzt4JGlkd1gr/248661d08e42531329d147782a6f8854/Trust-services-criteria.pdf#page=46): System changes are tested before they are put into production (unit, integration, regression, static analysis or automated testing). | **shown** | For every commit in the range, the exact code was checked out clean and the configured checks ran on it; exit codes, timings and full logs are recorded and hash-checked. | that the checks test the right things: a test that asserts nothing still passes; that this code is what was deployed: the pack has no deploy records |
 | [CC8.1 / tracks and documents changes](https://assets.ctfassets.net/rb9cdnjh59cm/5jT1narHNQNzt4JGlkd1gr/248661d08e42531329d147782a6f8854/Trust-services-criteria.pdf#page=46): Changes are tracked prior to implementation, and documented. | partly shown | Every commit in the range is listed with its code (tree id), author and message as git records them, and whether evidence covers it. | why a change was made or who asked for it: tickets are not in the pack; author names and messages are whatever the committer typed |
 | [CC8.1 / approves changes](https://assets.ctfassets.net/rb9cdnjh59cm/5jT1narHNQNzt4JGlkd1gr/248661d08e42531329d147782a6f8854/Trust-services-criteria.pdf#page=46): A process approves system changes before implementation. | not shown | Nothing. Passing checks are not an approval. | who approved each change, or that anyone did: get pull-request approvals from the code host |
-| [CC8.1 / segregation when deploying](https://assets.ctfassets.net/rb9cdnjh59cm/5jT1narHNQNzt4JGlkd1gr/248661d08e42531329d147782a6f8854/Trust-services-criteria.pdf#page=46): Changes are deployed with segregation of responsibilities, so one person (or agent) cannot write, test and ship a change alone. | not shown | Nothing yet. The agent that wrote the change also ran and signed its checks. A ledger countersignature does not change that: it shows when the ledger saw a record, not who ran it. | that the checks were run by anyone other than the author; a ledger that re-runs or countersigns evidence is the planned fix |
+| [CC8.1 / segregation when deploying](https://assets.ctfassets.net/rb9cdnjh59cm/5jT1narHNQNzt4JGlkd1gr/248661d08e42531329d147782a6f8854/Trust-services-criteria.pdf#page=46): Changes are deployed with segregation of responsibilities, so one person (or agent) cannot write, test and ship a change alone. | not shown | Nothing. The agent that wrote the change also ran and signed its checks. A ledger countersignature does not change that: it shows when the ledger saw a record, not who ran it. Even when a ledger re-ran every run and agreed, it re-ran the checks the agent chose, and nothing here separates who ships the change. | that the checks were run by anyone other than the author, except for runs a pinned ledger re-ran and agreed on: the report lists which runs those are; that the agent did not also ship the change: the pack has no deploy records |
 | [CC8.1 / baseline configuration](https://assets.ctfassets.net/rb9cdnjh59cm/5jT1narHNQNzt4JGlkd1gr/248661d08e42531329d147782a6f8854/Trust-services-criteria.pdf#page=46): A baseline configuration of IT technology and control systems is created and maintained. | partly shown | The check configuration's hash is recorded for every run, and a change to it is flagged for a person. | infrastructure or production configuration: only the check config is tracked |
 | [Reliability of the evidence (information produced by the entity)](https://assets.ctfassets.net/rb9cdnjh59cm/2paxzm46AxmwDDSZGkdtFS/c01813c67d26de154898653c121a92ea/AAGSOP22E.pdf): Auditors must judge whether evidence the company produced itself is complete and accurate before relying on it. | partly shown | Every record is signed, every log is hash-checked, and anyone can re-check it offline with the included verifier. The producer keys were pinned by whoever ran the export. | that a record was not forged: the signing key sits on the machine the agent uses; completeness beyond the range: commits outside base..head are not examined |
 | [Records held outside the author's control](https://assets.ctfassets.net/rb9cdnjh59cm/2paxzm46AxmwDDSZGkdtFS/c01813c67d26de154898653c121a92ea/AAGSOP22E.pdf): Evidence an auditor relies on is protected from later change or selective deletion by the people (or agents) it is about. | partly shown | Every counted run has a receipt from a pinned ledger: the ledger received exactly this record at that time and keeps it in an append-only log with a signed tree head and inclusion proof. | that the record was not forged before it reached the ledger: the agent still held the producer key; that the ledger operator is independent of the company being audited; that no run was kept away from the ledger: check the ledger's own export for that |
@@ -117,26 +117,26 @@ Author, date and message are what git records, typed by whoever committed. "Reco
 
 | Commit | Code (tree) | Author (self-reported) | Message | Evidence |
 |---|---|---|---|---|
-| `fe732d751316` | `50320c1483e9` | coding agent <agent@example.com> | Cap a dose at its maximum | checks passed on this exact code (1 run) |
-| `60039eb6c602` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: pass for fe732d751316 | records only; checks passed on this exact code (1 run) |
-| `c8cc16cf27e5` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: ledger receipts for fe732d751316 | records only; checks passed on this exact code (1 run) |
-| `7aec4c2f85a0` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: ledger receipt for fe732d75131697c6b0957b769f05bb5051b773db | records only; checks passed on this exact code (1 run) |
-| `690502f913ae` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck review for 7aec4c2f85a0 | records only; checks passed on this exact code (1 run) |
-| `1710fcf33a59` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: review evidence for dose-is-capped | records only; checks passed on this exact code (1 run) |
-| `a77142f44473` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: review evidence for the first change, with verified sessions | records only; checks passed on this exact code (1 run) |
-| `96dcc398fadb` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: ledger receipts for review 1 | records only; checks passed on this exact code (1 run) |
+| `9432740b4f6d` | `50320c1483e9` | coding agent <agent@example.com> | Cap a dose at its maximum | checks passed on this exact code (1 run) |
+| `47f61a360e9b` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: pass for 9432740b4f6d | records only; checks passed on this exact code (1 run) |
+| `40ad322f67e9` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: ledger receipts for 9432740b4f6d | records only; checks passed on this exact code (1 run) |
+| `5fa0088b8061` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: ledger receipt for 9432740b4f6da76af0c0e2bcdeb593df40cbbc29 | records only; checks passed on this exact code (1 run) |
+| `124e1a2b08ce` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck review for 5fa0088b8061 | records only; checks passed on this exact code (1 run) |
+| `b2c2ca0c34ce` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: review evidence for dose-is-capped | records only; checks passed on this exact code (1 run) |
+| `acdbdcb6c4e6` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: review evidence for the first change, with verified sessions | records only; checks passed on this exact code (1 run) |
+| `c8ec26131686` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: ledger receipts for review 1 | records only; checks passed on this exact code (1 run) |
 
 ### Runs counted
 
 | Record | Code (tree) | Result | Checks | Finished | Signer | Ledger |
 |---|---|---|---|---|---|---|
-| `e29e2fad674e` | `50320c1483e9` | pass | tests ok, compile ok | 2026-11-29T14:11:50.119Z | `398d57fdbd19` (pinned key) | countersigned by `e9613292d200` at 2026-11-29T14:11:50.950Z (checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed); not re-run |
+| `9c7599897349` | `50320c1483e9` | pass | tests ok, compile ok | 2026-11-30T08:03:59.330Z | `f79869022d3c` (pinned key) | countersigned by `e9613292d200` at 2026-11-30T08:03:59.659Z (checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed); not re-run |
 
 ## Each claim
 
 Claim states come from the gate's own claim graph at each run's exact code, with every evidence record checked by the same checker the gate uses. Trust is shown beside each record and never rounded up.
 
-### Run `e29e2fad674e`
+### Run `9c7599897349`
 
 | Claim | State | Counted evidence | Still missing |
 |---|---|---|---|
@@ -151,7 +151,7 @@ None.
 
 ## What this evidence does not show
 
-- That anyone other than the agent made these records. The signing key sits on the machine the agent uses, so anything with that key could have signed them. A ledger receipt shows when the ledger received a record and that it has not changed since; it does not show who ran the checks, and no ledger re-runs them yet.
+- Who ran the checks, for every run no pinned ledger re-ran and agreed on. The signing key sits on the machine the agent uses, so anything with that key could have signed these records, and the agent chose what the checks are. Of the 1 counted run, 1 (9c7599897349) a pinned ledger countersigned without re-running: that shows when it received each one and that it has not changed since, not who ran it.
 - That any person reviewed or approved any change. vibecheck does not record approvals; take them from the code host.
 - That the checks are meaningful. A test that asserts nothing still passes, and a check's kind label is whatever the repo wrote.
 - That each change does what it was meant to. At most, that a claim's test failed before the change and passes after; the agent wrote both the sentence and the test.

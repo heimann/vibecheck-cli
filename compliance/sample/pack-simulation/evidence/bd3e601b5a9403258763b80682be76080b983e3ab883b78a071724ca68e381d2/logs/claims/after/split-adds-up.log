@@ -1,0 +1,11 @@
+vibecheck-sim: base seed 1058817182814404515, 1000 cases per property, 1 kept failures
+vibecheck-sim-report: {"t": "start", "property": "split-adds-up", "runner": "vibecheck-sim-sample-python", "seed": "3390163897", "cases": 1000}
+vibecheck-sim-report: {"t": "regression", "property": "split-adds-up", "id": "308228be4d3098aa", "outcome": "pass"}
+vibecheck-sim-report: {"t": "end", "property": "split-adds-up", "passed": 1000, "discarded": 0, "failed": 0, "labels": {}, "digest": "95f5af44530a8ff80a4b2c42db8df986579b67e40543aa227c185fb0c5c2e1bd", "checkpoints": {"1": "bac85b5ca4fae6609048a6ba80aacb64a21f2a29a109474c2ca6f32e272676ef", "10": "71d8643b6a8761db41af4d159b61937d2d11bf36c55697b06507c12a7b35a418", "100": "f22cc1a5664fa24040bf98704991491dbe368d86dd2eb9a6df170a1c655e6031", "1000": "95f5af44530a8ff80a4b2c42db8df986579b67e40543aa227c185fb0c5c2e1bd"}}
+vibecheck-sim: rerunning 100 cases with the same seed
+vibecheck-sim-rerun: {"t": "start", "property": "split-adds-up", "runner": "vibecheck-sim-sample-python", "seed": "3390163897", "cases": 100}
+vibecheck-sim-rerun: {"t": "regression", "property": "split-adds-up", "id": "308228be4d3098aa", "outcome": "pass"}
+vibecheck-sim-rerun: {"t": "end", "property": "split-adds-up", "passed": 100, "discarded": 0, "failed": 0, "labels": {}, "digest": "f22cc1a5664fa24040bf98704991491dbe368d86dd2eb9a6df170a1c655e6031", "checkpoints": {"1": "bac85b5ca4fae6609048a6ba80aacb64a21f2a29a109474c2ca6f32e272676ef", "10": "71d8643b6a8761db41af4d159b61937d2d11bf36c55697b06507c12a7b35a418", "100": "f22cc1a5664fa24040bf98704991491dbe368d86dd2eb9a6df170a1c655e6031"}}
+vibecheck-sim: split-adds-up (vibecheck-sim-sample-python, seed 3390163897): 1000 passed, 0 discarded
+vibecheck-sim: holds; 1 kept failures replayed
+vibecheck-inputs: 1000

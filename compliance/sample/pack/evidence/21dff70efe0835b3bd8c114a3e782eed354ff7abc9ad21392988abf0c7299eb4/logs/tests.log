@@ -1,0 +1,18 @@
+test_caps_at_maximum (test_cap.CapTest.test_caps_at_maximum) ... ok
+test_rejects_zero_weight (test_dose.DoseTest.test_rejects_zero_weight) ... ok
+test_scales_with_weight (test_dose.DoseTest.test_scales_with_weight) ... ok
+test_keeps_half_milligrams (test_dose.RoundingTest.test_keeps_half_milligrams) ... FAIL
+
+======================================================================
+FAIL: test_keeps_half_milligrams (test_dose.RoundingTest.test_keeps_half_milligrams)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp.AEVDUhoF7M/home/.cache/vibecheck/worktrees/vibecheck-6921f847c4d0-eecdd9e941940f48/test_dose.py", line 17, in test_keeps_half_milligrams
+    self.assertEqual(dose_mg(2.5, 1), 2.5)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 2.5
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+FAILED (failures=1)

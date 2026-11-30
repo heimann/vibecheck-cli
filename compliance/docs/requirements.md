@@ -4,7 +4,7 @@ Research notes behind `controls.toml`, as of 28 Nov 2026. Requirements are parap
 
 ## The one-line answer
 
-Every framework below wants **tested changes with records**, which vibecheck gives. Most also want **someone other than the author to approve or check the change**, which vibecheck does not give yet: the agent that writes the code also holds the key that signs the evidence. A countersigning ledger that re-runs evidence would close part of that gap. A named human's approval is still required by FDA rules and is strongly expected by SOC 2 and ISO 27001 auditors.
+Every framework below wants **tested changes with records**, which vibecheck gives. Most also want **someone other than the author to approve or check the change**, which vibecheck does not give yet: the agent that writes the code also holds the key that signs the evidence. A ledger that re-runs whole runs under its own account, for repos it mirrors, closes part of that gap for the runs it re-ran; the report lists which those are. A named human's approval is still required by FDA rules and is strongly expected by SOC 2 and ISO 27001 auditors.
 
 | Framework | Does it need a human to approve changes? |
 |---|---|

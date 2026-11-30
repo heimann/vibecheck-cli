@@ -1,6 +1,6 @@
 //! The auditor-readable report and the pack's README.
 
-use crate::collect::{Checked, Status};
+use crate::collect::{Checked, Collected, Status};
 use crate::controls::{Catalog, Fact, Facts, Judged, Level};
 use crate::pack::{counted, PackInput};
 
@@ -325,10 +325,62 @@ fn rejected_section(o: &mut String, input: &PackInput<'_>) {
     o.push('\n');
 }
 
+/// Who ran the checks, from each counted run's own receipt: which runs a
+/// pinned ledger re-ran (and what it found), which it only countersigned,
+/// and which rest on the agent's signature alone.
+fn ledger_line(c: &Collected) -> String {
+    let counted = counted(c);
+    if counted.is_empty() {
+        return "Who ran any checks: no run is counted.".to_string();
+    }
+    // agreed, disagreed, could not run, countersigned only, neither
+    let mut groups: [Vec<&str>; 5] = Default::default();
+    for (sha, _, _) in &counted {
+        let receipt = c
+            .evidence
+            .iter()
+            .find(|e| e.sha256 == *sha)
+            .and_then(|e| e.countersigned());
+        let group = match receipt.map(|r| r.rerun.as_ref().map(|(o, _)| o.as_str())) {
+            Some(Some("agrees")) => 0,
+            Some(Some("disagrees")) => 1,
+            Some(Some(_)) => 2,
+            Some(None) => 3,
+            None => 4,
+        };
+        groups[group].push(&sha[..12]);
+    }
+    let says = [
+        "a ledger whose key you pinned re-ran itself and agreed: the same code gave the same result on the ledger's machine, under its own account, though its toolchain, network and caches can differ from the agent's",
+        "a pinned ledger re-ran and got a different result, so they count as failed",
+        "a pinned ledger tried to re-run and could not, so they rest on its countersignature alone",
+        "a pinned ledger countersigned without re-running: that shows when it received each one and that it has not changed since, not who ran it",
+        "no pinned ledger countersigned: they rest on the agent's signature alone",
+    ];
+    let parts: Vec<String> = groups
+        .iter()
+        .zip(says)
+        .filter(|(ids, _)| !ids.is_empty())
+        .map(|(ids, says)| format!("{} ({}) {says}", ids.len(), ids.join(", ")))
+        .collect();
+    let all_agreed = groups[0].len() == counted.len();
+    format!(
+        "Who ran the checks{}. The signing key sits on the machine the agent uses, so anything with that key could have signed these records, and the agent chose what the checks are. Of the {} counted run{}, {}.",
+        if all_agreed {
+            " beyond the ledger's re-runs"
+        } else {
+            ", for every run no pinned ledger re-ran and agreed on"
+        },
+        counted.len(),
+        if counted.len() == 1 { "" } else { "s" },
+        parts.join("; ")
+    )
+}
+
 fn limits_section(o: &mut String, input: &PackInput<'_>) {
     line(o, "## What this evidence does not show\n");
     let mut lines = vec![
-        "That anyone other than the agent made these records. The signing key sits on the machine the agent uses, so anything with that key could have signed them. A ledger receipt shows when the ledger received a record and that it has not changed since; it does not show who ran the checks, and no ledger re-runs them yet.".to_string(),
+        ledger_line(input.collected),
         "That any person reviewed or approved any change. vibecheck does not record approvals; take them from the code host.".to_string(),
         "That the checks are meaningful. A test that asserts nothing still passes, and a check's kind label is whatever the repo wrote.".to_string(),
         "That each change does what it was meant to. At most, that a claim's test failed before the change and passes after; the agent wrote both the sentence and the test.".to_string(),
@@ -483,3 +535,7 @@ evidence stronger: see \"What this evidence does not show\" in `report.md`.
 "
     .to_string()
 }
+
+#[cfg(test)]
+#[path = "report_ledger_tests.rs"]
+mod ledger_tests;

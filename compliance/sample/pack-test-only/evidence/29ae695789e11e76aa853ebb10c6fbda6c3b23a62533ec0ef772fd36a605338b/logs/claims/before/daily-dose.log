@@ -1,0 +1,14 @@
+test_three_times_a_day (test_daily.DailyTest.test_three_times_a_day) ... ERROR
+
+======================================================================
+ERROR: test_three_times_a_day (test_daily.DailyTest.test_three_times_a_day)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp.AEVDUhoF7M/home/.cache/vibecheck/worktrees/vibecheck-0e325a388653-26aedc15423308be-base/test_daily.py", line 6, in test_three_times_a_day
+    from dose import daily_dose_mg
+ImportError: cannot import name 'daily_dose_mg' from 'dose' (/tmp/tmp.AEVDUhoF7M/home/.cache/vibecheck/worktrees/vibecheck-0e325a388653-26aedc15423308be-base/dose.py). Did you mean: 'capped_dose_mg'?
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (errors=1)

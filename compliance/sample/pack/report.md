@@ -1,8 +1,8 @@
 # Change evidence report
 
 Repository: https://example.com/sample/dose-calculator.git (as git reports it; self-reported)  
-Range: `e206b492a7a67b110ad57243affd004bf9133547..b5089bdae9bcd1084ed35cb1eff0412903f927b3`  
-Generated: 2026-11-29T14:12:26.859Z
+Range: `bd3aa7bb5784d1581b049bbd8c4f461aff876790..c9f6d054f5bff3672aaa17b09c2b18a3f942290b`  
+Generated: 2026-11-30T08:04:13.984Z
 
 ## In short
 
@@ -33,7 +33,7 @@ Human sign-off: Expected in practice. CC8.1 asks for a process to approve change
 | [CC8.1 / tests changes](https://assets.ctfassets.net/rb9cdnjh59cm/5jT1narHNQNzt4JGlkd1gr/248661d08e42531329d147782a6f8854/Trust-services-criteria.pdf#page=46): System changes are tested before they are put into production (unit, integration, regression, static analysis or automated testing). | not shown (would be shown if every change in the range has passing evidence on its exact code) | For every commit in the range, the exact code was checked out clean and the configured checks ran on it; exit codes, timings and full logs are recorded and hash-checked. | that the checks test the right things: a test that asserts nothing still passes; that this code is what was deployed: the pack has no deploy records |
 | [CC8.1 / tracks and documents changes](https://assets.ctfassets.net/rb9cdnjh59cm/5jT1narHNQNzt4JGlkd1gr/248661d08e42531329d147782a6f8854/Trust-services-criteria.pdf#page=46): Changes are tracked prior to implementation, and documented. | partly shown | Every commit in the range is listed with its code (tree id), author and message as git records them, and whether evidence covers it. | why a change was made or who asked for it: tickets are not in the pack; author names and messages are whatever the committer typed |
 | [CC8.1 / approves changes](https://assets.ctfassets.net/rb9cdnjh59cm/5jT1narHNQNzt4JGlkd1gr/248661d08e42531329d147782a6f8854/Trust-services-criteria.pdf#page=46): A process approves system changes before implementation. | not shown | Nothing. Passing checks are not an approval. | who approved each change, or that anyone did: get pull-request approvals from the code host |
-| [CC8.1 / segregation when deploying](https://assets.ctfassets.net/rb9cdnjh59cm/5jT1narHNQNzt4JGlkd1gr/248661d08e42531329d147782a6f8854/Trust-services-criteria.pdf#page=46): Changes are deployed with segregation of responsibilities, so one person (or agent) cannot write, test and ship a change alone. | not shown | Nothing yet. The agent that wrote the change also ran and signed its checks. A ledger countersignature does not change that: it shows when the ledger saw a record, not who ran it. | that the checks were run by anyone other than the author; a ledger that re-runs or countersigns evidence is the planned fix |
+| [CC8.1 / segregation when deploying](https://assets.ctfassets.net/rb9cdnjh59cm/5jT1narHNQNzt4JGlkd1gr/248661d08e42531329d147782a6f8854/Trust-services-criteria.pdf#page=46): Changes are deployed with segregation of responsibilities, so one person (or agent) cannot write, test and ship a change alone. | not shown | Nothing. The agent that wrote the change also ran and signed its checks. A ledger countersignature does not change that: it shows when the ledger saw a record, not who ran it. Even when a ledger re-ran every run and agreed, it re-ran the checks the agent chose, and nothing here separates who ships the change. | that the checks were run by anyone other than the author, except for runs a pinned ledger re-ran and agreed on: the report lists which runs those are; that the agent did not also ship the change: the pack has no deploy records |
 | [CC8.1 / baseline configuration](https://assets.ctfassets.net/rb9cdnjh59cm/5jT1narHNQNzt4JGlkd1gr/248661d08e42531329d147782a6f8854/Trust-services-criteria.pdf#page=46): A baseline configuration of IT technology and control systems is created and maintained. | not shown (would be partly shown if no counted run flags a change to the check config) | The check configuration's hash is recorded for every run, and a change to it is flagged for a person. | infrastructure or production configuration: only the check config is tracked |
 | [Reliability of the evidence (information produced by the entity)](https://assets.ctfassets.net/rb9cdnjh59cm/2paxzm46AxmwDDSZGkdtFS/c01813c67d26de154898653c121a92ea/AAGSOP22E.pdf): Auditors must judge whether evidence the company produced itself is complete and accurate before relying on it. | partly shown | Every record is signed, every log is hash-checked, and anyone can re-check it offline with the included verifier. The producer keys were pinned by whoever ran the export. | that a record was not forged: the signing key sits on the machine the agent uses; completeness beyond the range: commits outside base..head are not examined |
 | [Records held outside the author's control](https://assets.ctfassets.net/rb9cdnjh59cm/2paxzm46AxmwDDSZGkdtFS/c01813c67d26de154898653c121a92ea/AAGSOP22E.pdf): Evidence an auditor relies on is protected from later change or selective deletion by the people (or agents) it is about. | partly shown | Every counted run has a receipt from a pinned ledger: the ledger received exactly this record at that time and keeps it in an append-only log with a signed tree head and inclusion proof. | that the record was not forged before it reached the ledger: the agent still held the producer key; that the ledger operator is independent of the company being audited; that no run was kept away from the ledger: check the ledger's own export for that |
@@ -117,38 +117,51 @@ Author, date and message are what git records, typed by whoever committed. "Reco
 
 | Commit | Code (tree) | Author (self-reported) | Message | Evidence |
 |---|---|---|---|---|
-| `fe732d751316` | `50320c1483e9` | coding agent <agent@example.com> | Cap a dose at its maximum | checks passed on this exact code (1 run) |
-| `60039eb6c602` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: pass for fe732d751316 | records only; checks passed on this exact code (1 run) |
-| `c8cc16cf27e5` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: ledger receipts for fe732d751316 | records only; checks passed on this exact code (1 run) |
-| `7aec4c2f85a0` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: ledger receipt for fe732d75131697c6b0957b769f05bb5051b773db | records only; checks passed on this exact code (1 run) |
-| `46dda4063585` | `f3ca41b286a1` | coding agent <agent@example.com> | Round doses to whole milligrams | checks failed on this exact code (1 run) |
-| `f447c84a0f87` | `f3ca41b286a1` | coding agent <agent@example.com> | vibecheck: fail for 46dda4063585 | records only; checks failed on this exact code (1 run) |
-| `74abac173c93` | `f3ca41b286a1` | coding agent <agent@example.com> | vibecheck: ledger receipts for 46dda4063585 | records only; checks failed on this exact code (1 run) |
-| `fcb72e4e88c6` | `f3ca41b286a1` | coding agent <agent@example.com> | vibecheck: ledger receipt for 46dda4063585e403aa0da78725a3753934e38e61 | records only; checks failed on this exact code (1 run) |
-| `6eebd764d4bb` | `dfb8cc0785ca` | coding agent <agent@example.com> | Round doses to the nearest half milligram | checks passed on this exact code (1 run) |
-| `dd69e432360e` | `dfb8cc0785ca` | coding agent <agent@example.com> | vibecheck: pass for 6eebd764d4bb | records only; checks passed on this exact code (1 run) |
-| `b4a2423dcb0b` | `dfb8cc0785ca` | coding agent <agent@example.com> | vibecheck: ledger receipts for 6eebd764d4bb | records only; checks passed on this exact code (1 run) |
-| `4f853e05ceed` | `dfb8cc0785ca` | coding agent <agent@example.com> | vibecheck: ledger receipt for 6eebd764d4bbd12480e8274ada5a022272331b9d | records only; checks passed on this exact code (1 run) |
-| `0bcad9c86854` | `cbebcd402bc3` | coding agent <agent@example.com> | Daily dose; make the compile check optional | checks passed on this exact code (1 run) |
-| `c54c38354d62` | `cbebcd402bc3` | coding agent <agent@example.com> | vibecheck: pass for 0bcad9c86854 | records only; checks passed on this exact code (1 run) |
-| `3dc32f74e54d` | `cbebcd402bc3` | coding agent <agent@example.com> | vibecheck: ledger receipts for 0bcad9c86854 | records only; checks passed on this exact code (1 run) |
-| `676c2fc1906e` | `cbebcd402bc3` | coding agent <agent@example.com> | vibecheck: ledger receipt for 0bcad9c86854727478255e3cf681e9f6955418ad | records only; checks passed on this exact code (1 run) |
-| `b5089bdae9bc` | `f78bdcc293f9` | coding agent <agent@example.com> | Say the unit in the module docstring | no accepted evidence for this code |
+| `9432740b4f6d` | `50320c1483e9` | coding agent <agent@example.com> | Cap a dose at its maximum | checks passed on this exact code (1 run) |
+| `47f61a360e9b` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: pass for 9432740b4f6d | records only; checks passed on this exact code (1 run) |
+| `40ad322f67e9` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: ledger receipts for 9432740b4f6d | records only; checks passed on this exact code (1 run) |
+| `5fa0088b8061` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: ledger receipt for 9432740b4f6da76af0c0e2bcdeb593df40cbbc29 | records only; checks passed on this exact code (1 run) |
+| `6921f847c4d0` | `f3ca41b286a1` | coding agent <agent@example.com> | Round doses to whole milligrams | checks failed on this exact code (1 run) |
+| `2ad0c67204cc` | `f3ca41b286a1` | coding agent <agent@example.com> | vibecheck: fail for 6921f847c4d0 | records only; checks failed on this exact code (1 run) |
+| `53a641c03338` | `f3ca41b286a1` | coding agent <agent@example.com> | vibecheck: ledger receipts for 6921f847c4d0 | records only; checks failed on this exact code (1 run) |
+| `510747c56316` | `f3ca41b286a1` | coding agent <agent@example.com> | vibecheck: ledger receipt for 6921f847c4d07baf0eaeef49e3e09797eae1755b | records only; checks failed on this exact code (1 run) |
+| `66734c28fbde` | `dfb8cc0785ca` | coding agent <agent@example.com> | Round doses to the nearest half milligram | checks passed on this exact code (1 run) |
+| `db4fd13d4163` | `dfb8cc0785ca` | coding agent <agent@example.com> | vibecheck: pass for 66734c28fbde | records only; checks passed on this exact code (1 run) |
+| `a80b6bb1c805` | `dfb8cc0785ca` | coding agent <agent@example.com> | vibecheck: ledger receipts for 66734c28fbde | records only; checks passed on this exact code (1 run) |
+| `d07f047e1aaa` | `dfb8cc0785ca` | coding agent <agent@example.com> | vibecheck: ledger receipt for 66734c28fbde91277bfa1362fc0d3484181c7166 | records only; checks passed on this exact code (1 run) |
+| `0e325a388653` | `cbebcd402bc3` | coding agent <agent@example.com> | Daily dose; make the compile check optional | checks passed on this exact code (1 run) |
+| `17b29515cf47` | `cbebcd402bc3` | coding agent <agent@example.com> | vibecheck: pass for 0e325a388653 | records only; checks passed on this exact code (1 run) |
+| `2f1f440f62e5` | `cbebcd402bc3` | coding agent <agent@example.com> | vibecheck: ledger receipts for 0e325a388653 | records only; checks passed on this exact code (1 run) |
+| `d7337fa09d85` | `cbebcd402bc3` | coding agent <agent@example.com> | vibecheck: ledger receipt for 0e325a388653eb0300882d3f90cd3ae59e21132c | records only; checks passed on this exact code (1 run) |
+| `c9f6d054f5bf` | `f78bdcc293f9` | coding agent <agent@example.com> | Say the unit in the module docstring | no accepted evidence for this code |
 
 ### Runs counted
 
 | Record | Code (tree) | Result | Checks | Finished | Signer | Ledger |
 |---|---|---|---|---|---|---|
-| `419116c6daf3` | `cbebcd402bc3` | pass | tests ok, compile ok | 2026-11-29T14:11:56.780Z | `398d57fdbd19` (pinned key) | countersigned by `e9613292d200` at 2026-11-29T14:11:57.899Z (checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed); not re-run |
-| `5981d7950d80` | `f3ca41b286a1` | fail | tests FAILED, compile ok | 2026-11-29T14:11:52.016Z | `398d57fdbd19` (pinned key) | countersigned by `e9613292d200` at 2026-11-29T14:11:52.714Z (checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed); not re-run |
-| `7c04b2abff02` | `dfb8cc0785ca` | pass | tests ok, compile ok | 2026-11-29T14:11:53.859Z | `398d57fdbd19` (pinned key) | countersigned by `e9613292d200` at 2026-11-29T14:11:54.807Z (checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed); not re-run |
-| `e29e2fad674e` | `50320c1483e9` | pass | tests ok, compile ok | 2026-11-29T14:11:50.119Z | `398d57fdbd19` (pinned key) | countersigned by `e9613292d200` at 2026-11-29T14:11:50.950Z (checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed); not re-run |
+| `102f96f9b3f2` | `dfb8cc0785ca` | pass | tests ok, compile ok | 2026-11-30T08:04:00.815Z | `f79869022d3c` (pinned key) | countersigned by `e9613292d200` at 2026-11-30T08:04:01.211Z (checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed); not re-run |
+| `21dff70efe08` | `f3ca41b286a1` | fail | tests FAILED, compile ok | 2026-11-30T08:04:00.059Z | `f79869022d3c` (pinned key) | countersigned by `e9613292d200` at 2026-11-30T08:04:00.324Z (checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed); not re-run |
+| `29ae695789e1` | `cbebcd402bc3` | pass | tests ok, compile ok | 2026-11-30T08:04:01.999Z | `f79869022d3c` (pinned key) | countersigned by `e9613292d200` at 2026-11-30T08:04:02.475Z (checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed); not re-run |
+| `9c7599897349` | `50320c1483e9` | pass | tests ok, compile ok | 2026-11-30T08:03:59.330Z | `f79869022d3c` (pinned key) | countersigned by `e9613292d200` at 2026-11-30T08:03:59.659Z (checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed); not re-run |
 
 ## Each claim
 
 Claim states come from the gate's own claim graph at each run's exact code, with every evidence record checked by the same checker the gate uses. Trust is shown beside each record and never rounded up.
 
-### Run `419116c6daf3`
+### Run `102f96f9b3f2`
+
+| Claim | State | Counted evidence | Still missing |
+|---|---|---|---|
+| dose-is-capped | old_cases_only | test holds checked (countersigned) | evidence about this change: it touched code this claim depends on and only the claim's existing test cases ran, which says nothing about the new code (old_cases_only); add a test case that covers the change, or other evidence at this code; evidence that a test passes on this code (checked), at least self-signed |
+| half-mg-rounding | holds | test holds shown (countersigned) |  |
+
+### Run `21dff70efe08`
+
+| Claim | State | Counted evidence | Still missing |
+|---|---|---|---|
+| dose-is-capped | old_cases_only | test holds checked (countersigned) | evidence about this change: it touched code this claim depends on and only the claim's existing test cases ran, which says nothing about the new code (old_cases_only); add a test case that covers the change, or other evidence at this code; evidence that a test passes on this code (checked), at least self-signed |
+
+### Run `29ae695789e1`
 
 | Claim | State | Counted evidence | Still missing |
 |---|---|---|---|
@@ -156,20 +169,7 @@ Claim states come from the gate's own claim graph at each run's exact code, with
 | half-mg-rounding | old_cases_only | test holds checked (countersigned) | evidence about this change: it touched code this claim depends on and only the claim's existing test cases ran, which says nothing about the new code (old_cases_only); add a test case that covers the change, or other evidence at this code; evidence that a test passes on this code (checked), at least self-signed |
 | daily-dose | holds | test holds shown (countersigned) |  |
 
-### Run `5981d7950d80`
-
-| Claim | State | Counted evidence | Still missing |
-|---|---|---|---|
-| dose-is-capped | old_cases_only | test holds checked (countersigned) | evidence about this change: it touched code this claim depends on and only the claim's existing test cases ran, which says nothing about the new code (old_cases_only); add a test case that covers the change, or other evidence at this code; evidence that a test passes on this code (checked), at least self-signed |
-
-### Run `7c04b2abff02`
-
-| Claim | State | Counted evidence | Still missing |
-|---|---|---|---|
-| dose-is-capped | old_cases_only | test holds checked (countersigned) | evidence about this change: it touched code this claim depends on and only the claim's existing test cases ran, which says nothing about the new code (old_cases_only); add a test case that covers the change, or other evidence at this code; evidence that a test passes on this code (checked), at least self-signed |
-| half-mg-rounding | holds | test holds shown (countersigned) |  |
-
-### Run `e29e2fad674e`
+### Run `9c7599897349`
 
 | Claim | State | Counted evidence | Still missing |
 |---|---|---|---|
@@ -184,7 +184,7 @@ None.
 
 ## What this evidence does not show
 
-- That anyone other than the agent made these records. The signing key sits on the machine the agent uses, so anything with that key could have signed them. A ledger receipt shows when the ledger received a record and that it has not changed since; it does not show who ran the checks, and no ledger re-runs them yet.
+- Who ran the checks, for every run no pinned ledger re-ran and agreed on. The signing key sits on the machine the agent uses, so anything with that key could have signed these records, and the agent chose what the checks are. Of the 4 counted runs, 4 (102f96f9b3f2, 21dff70efe08, 29ae695789e1, 9c7599897349) a pinned ledger countersigned without re-running: that shows when it received each one and that it has not changed since, not who ran it.
 - That any person reviewed or approved any change. vibecheck does not record approvals; take them from the code host.
 - That the checks are meaningful. A test that asserts nothing still passes, and a check's kind label is whatever the repo wrote.
 - That each change does what it was meant to. At most, that a claim's test failed before the change and passes after; the agent wrote both the sentence and the test.
@@ -192,6 +192,6 @@ None.
 - That this code was deployed. The pack has no deploy records.
 - That the range is complete. Only commits in base..head are examined, and a pack can be withheld or made again; only a ledger would prevent that.
 - Times, author names, commit messages, the repo URL and agent session ids, which are self-reported.
-- That the change kept these claims: dose-is-capped, half-mg-rounding in run 419116c6daf3; dose-is-capped in run 5981d7950d80; dose-is-capped in run 7c04b2abff02. Each one's test still passes, but the change touched code the claim depends on, so the pass covers only the cases the test already had (old cases only), and no other evidence at that code (such as a review) makes up for it. They count as not shown for the change.
-- That changes to the check config did not weaken the checks. These runs flag such a change: 419116c6daf3. A person should read it.
+- That the change kept these claims: dose-is-capped in run 102f96f9b3f2; dose-is-capped in run 21dff70efe08; dose-is-capped, half-mg-rounding in run 29ae695789e1. Each one's test still passes, but the change touched code the claim depends on, so the pass covers only the cases the test already had (old cases only), and no other evidence at that code (such as a review) makes up for it. They count as not shown for the change.
+- That changes to the check config did not weaken the checks. These runs flag such a change: 29ae695789e1. A person should read it.
 

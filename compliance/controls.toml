@@ -128,8 +128,11 @@ requires = "Changes are deployed with segregation of responsibilities, so one pe
 source = "https://assets.ctfassets.net/rb9cdnjh59cm/5jT1narHNQNzt4JGlkd1gr/248661d08e42531329d147782a6f8854/Trust-services-criteria.pdf#page=46"
 ceiling = "not_shown"
 needs = ["independently_re_run"]
-shows = "Nothing yet. The agent that wrote the change also ran and signed its checks. A ledger countersignature does not change that: it shows when the ledger saw a record, not who ran it."
-does_not_show = ["that the checks were run by anyone other than the author; a ledger that re-runs or countersigns evidence is the planned fix"]
+shows = "Nothing. The agent that wrote the change also ran and signed its checks. A ledger countersignature does not change that: it shows when the ledger saw a record, not who ran it. Even when a ledger re-ran every run and agreed, it re-ran the checks the agent chose, and nothing here separates who ships the change."
+does_not_show = [
+  "that the checks were run by anyone other than the author, except for runs a pinned ledger re-ran and agreed on: the report lists which runs those are",
+  "that the agent did not also ship the change: the pack has no deploy records",
+]
 
 [[control]]
 framework = "soc2"
