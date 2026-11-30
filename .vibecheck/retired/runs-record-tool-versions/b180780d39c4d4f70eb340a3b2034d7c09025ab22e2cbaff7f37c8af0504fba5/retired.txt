@@ -1,0 +1,1 @@
+Replaced by runs-record-the-tool-versions-the-checks-ran: this claim recorded vibecheck's own PATH, which named the wrong Elixir for links' 961489b replay.
