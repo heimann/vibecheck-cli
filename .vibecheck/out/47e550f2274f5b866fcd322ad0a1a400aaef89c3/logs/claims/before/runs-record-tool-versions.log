@@ -1,0 +1,30 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-47e550f2274f-707e5f96d279d9a8-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-47e550f2274f-707e5f96d279d9a8-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-47e550f2274f-707e5f96d279d9a8-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-47e550f2274f-707e5f96d279d9a8-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-47e550f2274f-707e5f96d279d9a8-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-47e550f2274f-707e5f96d279d9a8-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-47e550f2274f-707e5f96d279d9a8-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-47e550f2274f-707e5f96d279d9a8-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-47e550f2274f-707e5f96d279d9a8-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.40s
+     Running tests/claim_tools.rs (target/debug/build/vibecheck/7fd004da53e1cfa6/out/claim_tools-7fd004da53e1cfa6)
+
+running 1 test
+test a_run_records_the_versions_the_checks_path_gives ... FAILED
+
+failures:
+
+---- a_run_records_the_versions_the_checks_path_gives stdout ----
+
+thread 'a_run_records_the_versions_the_checks_path_gives' (275600) panicked at crates/vibecheck/tests/claim_tools.rs:85:5:
+CLAIM-FAILED: the run did not record node's version: null
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_run_records_the_versions_the_checks_path_gives
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_tools`
