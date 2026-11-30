@@ -1,0 +1,47 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b290e4bbfb18-8cdf35255b5edaac-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b290e4bbfb18-8cdf35255b5edaac-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b290e4bbfb18-8cdf35255b5edaac-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b290e4bbfb18-8cdf35255b5edaac-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b290e4bbfb18-8cdf35255b5edaac-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b290e4bbfb18-8cdf35255b5edaac-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b290e4bbfb18-8cdf35255b5edaac-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b290e4bbfb18-8cdf35255b5edaac-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b290e4bbfb18-8cdf35255b5edaac-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.90s
+     Running tests/claim_rerun_names_result.rs (target/debug/build/vibecheck/abd13f58be25d8d0/out/claim_rerun_names_result-abd13f58be25d8d0)
+
+running 1 test
+test an_agreeing_re_run_says_which_result_it_agreed_on ... FAILED
+
+failures:
+
+---- an_agreeing_re_run_says_which_result_it_agreed_on stdout ----
+
+thread 'an_agreeing_re_run_says_which_result_it_agreed_on' (3298719) panicked at crates/vibecheck/tests/claim_rerun_names_result.rs:169:5:
+CLAIM-FAILED: the ledger agreed with a failing run, but the line does not say FAIL: "RE-RUN AGREES: the ledger ran the checks itself and got the same results"
+ok: sent the bundle and 1 logs to http://127.0.0.1:33073
+ok: receipt checked: entry 0 in a log of 1, received 2026-11-29T00:00:00Z, submitted as "test"
+ok: countersigned by pinned ledger key fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef43fb33e252ef7ff552263889
+ledger checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed
+ledger did not check: tree_matches, claim_matches_repo, re_ran
+not proven: that the run was not forged by something holding the agent's key
+receipt: /tmp/vibecheck-claim-rerun-fail-3298718/repo/.vibecheck/out/b92939e7cd22013bbaefa2d6c54f4fda10beb43f/receipt.json
+ok: ledger receipt committed as 64392e38878f
+ok: ledger re-run receipt committed as d6160a997879
+re-run by the ledger: agrees: same results
+ledger checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed, re_ran
+ledger did not check: tree_matches, claim_matches_repo
+receipt: /tmp/vibecheck-claim-rerun-fail-3298718/repo/.vibecheck/out/b92939e7cd22013bbaefa2d6c54f4fda10beb43f/receipt.json (the re-run receipt)
+RE-RUN AGREES: the ledger ran the checks itself and got the same results
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    an_agreeing_re_run_says_which_result_it_agreed_on
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_rerun_names_result`

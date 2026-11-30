@@ -1,0 +1,35 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b290e4bbfb18-8cdf35255b5edaac-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.45s
+     Running tests/claim_lookup_signed_session.rs (target/debug/build/vibecheck/b4c0afd803553b3d/out/claim_lookup_signed_session-b4c0afd803553b3d)
+
+running 1 test
+test a_lookup_names_the_signed_in_session_and_whether_it_checked_out ... FAILED
+
+failures:
+
+---- a_lookup_names_the_signed_in_session_and_whether_it_checked_out stdout ----
+
+thread 'a_lookup_names_the_signed_in_session_and_whether_it_checked_out' (3298884) panicked at crates/vibecheck/tests/claim_lookup_signed_session.rs:107:5:
+CLAIM-FAILED: a run by a signed-in agent does not name its session as unchecked (exit 0): "  run by:  no session given · signed with this machine's own key (c3f92b08f91b)"
+262904d749fe "change"  by t (self-reported), 2026-11-30 15:55 UTC
+[+] PROVEN HERE: the latest run passed, and this machine re-checked its evidence
+  1 of 1 required checks passed · 0.0s of check time · finished 2026-11-30 15:55 UTC
+  run said: PASS: nothing else broke; no claims.toml, so the change is not shown
+  claims: no claims.toml, so nothing about the change itself is shown
+  no new claim; reason given (self-reported): text only
+  change:  1 files, +1 -1 against c7e161d3a889 · check list unchanged
+  run by:  no session given · signed with this machine's own key (c3f92b08f91b)
+  found in: .vibecheck/out/262904d749fe30fa9518c72f4029e068123ecb10 in this checkout
+Not proven: that the checks are meaningful (a test that asserts nothing still passes) · that the bundle was not forged by something with access to the signing key · that the environment was hermetic (global toolchain, network, and shared caches can differ from CI) · the repo URL and the agent session id, which are self-reported · that the change really has nothing to show (the reason is self-reported) · that the change does what it was meant to do
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_lookup_names_the_signed_in_session_and_whether_it_checked_out
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_lookup_signed_session`
