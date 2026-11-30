@@ -65,6 +65,9 @@ struct RawRuns {
 struct RawEnv {
     #[serde(default)]
     pass: Vec<String>,
+    /// Fixed values for every step, such as `CI = "true"`.
+    #[serde(default)]
+    set: std::collections::BTreeMap<String, String>,
     #[serde(default)]
     cache_dirs: Vec<String>,
 }
@@ -111,6 +114,8 @@ pub struct Step {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Config {
     pub env_pass: Vec<String>,
+    /// `[env] set`: fixed values every step gets, sorted by name.
+    pub env_set: Vec<(String, String)>,
     pub cache_dirs: Vec<String>,
     pub setup: Vec<Step>,
     pub checks: Vec<Step>,
@@ -182,6 +187,7 @@ pub fn parse(bytes: &[u8]) -> Result<Config, String> {
         ));
     }
     let env_pass = check_env_pass(raw.env.pass)?;
+    let env_set = check_env_set(raw.env.set, &env_pass)?;
     let cache_dirs = check_cache_dirs(raw.env.cache_dirs)?;
     let setup = convert_setup(raw.setup)?;
     let checks = convert_checks(raw.check)?;
@@ -191,6 +197,7 @@ pub fn parse(bytes: &[u8]) -> Result<Config, String> {
     let claim_locks = check_claim_locks(raw.claims.locks)?;
     let config = Config {
         env_pass,
+        env_set,
         cache_dirs,
         setup,
         checks,
@@ -247,17 +254,49 @@ pub fn runs_for(when_changed: &[String], paths: &[String]) -> bool {
             .any(|p| when_changed.iter().any(|w| path_matches(w, p)))
 }
 
+fn valid_var_name(name: &str) -> bool {
+    let valid_first = name
+        .bytes()
+        .next()
+        .is_some_and(|b| b == b'_' || b.is_ascii_alphabetic());
+    let valid_rest = name.bytes().all(|b| b == b'_' || b.is_ascii_alphanumeric());
+    valid_first && valid_rest && name.len() <= MAX_ID_BYTES
+}
+
+/// `[env] set`: valid names, bounded values, none also passed, and never
+/// the variable vibecheck sets itself.
+fn check_env_set(
+    set: std::collections::BTreeMap<String, String>,
+    pass: &[String],
+) -> Result<Vec<(String, String)>, String> {
+    if set.len() > MAX_ENV_PASS {
+        return Err(format!("env.set lists more than {MAX_ENV_PASS} variables"));
+    }
+    for (name, value) in &set {
+        if !valid_var_name(name) {
+            return Err(format!("env.set: invalid variable name {name:?}"));
+        }
+        if pass.contains(name) {
+            return Err(format!(
+                "env.set: {name} is also in env.pass; pass it or set it, not both"
+            ));
+        }
+        if name == "VIBECHECK_BASE_COMMIT" {
+            return Err("env.set: VIBECHECK_BASE_COMMIT is set by vibecheck".into());
+        }
+        if value.len() > crate::limits::MAX_ENV_VALUE_BYTES {
+            return Err(format!("env.set: {name}'s value is too long"));
+        }
+    }
+    Ok(set.into_iter().collect())
+}
+
 fn check_env_pass(names: Vec<String>) -> Result<Vec<String>, String> {
     if names.len() > MAX_ENV_PASS {
         return Err(format!("env.pass lists more than {MAX_ENV_PASS} variables"));
     }
     for (i, name) in names.iter().enumerate() {
-        let valid_first = name
-            .bytes()
-            .next()
-            .is_some_and(|b| b == b'_' || b.is_ascii_alphabetic());
-        let valid_rest = name.bytes().all(|b| b == b'_' || b.is_ascii_alphanumeric());
-        if !valid_first || !valid_rest || name.len() > MAX_ID_BYTES {
+        if !valid_var_name(name) {
             return Err(format!("env.pass: invalid variable name {name:?}"));
         }
         if names[..i].contains(name) {

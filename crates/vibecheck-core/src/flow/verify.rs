@@ -375,11 +375,7 @@ fn run_in_worktree(
         w.fs.read(&config_path, MAX_CONFIG_BYTES)
             .map_err(|e| Stop::Usage(format!("cannot read {CONFIG_FILE} at {}: {e}", plan.head)))?;
     let config = config::parse(&config_bytes).map_err(Stop::Usage)?;
-    let mut env = child_env(w, &config)?;
-    // Checks may compare against the base, such as a check that kept
-    // regression seeds were not deleted. Recorded in env_passed like the rest.
-    env.retain(|(k, _)| k != BASE_VAR);
-    env.push((BASE_VAR.to_string(), plan.base.clone()));
+    let (env, gitconfig) = step_env(w, plan, worktree, &config)?;
     let numstat = w
         .git
         .diff_numstat(&plan.repo, &plan.base, &plan.head)
@@ -423,6 +419,9 @@ fn run_in_worktree(
         assemble_and_publish(w, args, plan, &config, parts)
     });
     let result = result.map(|bundle| (bundle, config.runs.clone()));
+    if let Some(path) = &gitconfig {
+        warn(w, "could not remove", path, w.fs.remove_file(path));
+    }
     if result.is_err() {
         // A staging dir never holds a file named attestation.json, so validate
         // rejects it anyway; this is only tidying.
@@ -1801,8 +1800,96 @@ fn child_env(w: &World, config: &Config) -> Result<Vec<(String, String)>, Stop> 
             env.push((name.clone(), value));
         }
     }
+    env.extend(config.env_set.iter().cloned());
     Ok(env)
 }
+
+/// Name and value of each variable a step gets.
+type StepEnv = Vec<(String, String)>;
+
+/// Every step's environment: what the config passes and sets, the base
+/// commit, and the run's own global git config (`run_gitconfig`), whose
+/// path is returned so the run can remove it.
+fn step_env(
+    w: &World,
+    plan: &Plan,
+    worktree: &Path,
+    config: &Config,
+) -> Result<(StepEnv, Option<PathBuf>), Stop> {
+    let mut env = child_env(w, config)?;
+    // Checks may compare against the base, such as a check that kept
+    // regression seeds were not deleted. Recorded in env_passed like the rest.
+    env.retain(|(k, _)| k != BASE_VAR);
+    env.push((BASE_VAR.to_string(), plan.base.clone()));
+    let gitconfig = run_gitconfig(w, worktree, &env)?;
+    if let Some(path) = &gitconfig {
+        env.push((
+            GIT_CONFIG_VAR.to_string(),
+            path.to_string_lossy().into_owned(),
+        ));
+    }
+    Ok((env, gitconfig))
+}
+
+pub const GIT_CONFIG_VAR: &str = "GIT_CONFIG_GLOBAL";
+
+/// The run's own global git config, beside its worktree (never in the
+/// bundle dir, which is committed): the machine's XDG git config, then
+/// `~/.gitconfig`, in the order git reads them. Every step gets
+/// GIT_CONFIG_GLOBAL pointing at it, so a check's `git config --global`
+/// changes only this run's copy. None when the config passes or sets
+/// GIT_CONFIG_GLOBAL itself.
+fn run_gitconfig(
+    w: &World,
+    worktree: &Path,
+    env: &[(String, String)],
+) -> Result<Option<PathBuf>, Stop> {
+    if env.iter().any(|(k, _)| k == GIT_CONFIG_VAR) {
+        return Ok(None);
+    }
+    let mut sources = Vec::new();
+    match w
+        .proc
+        .env_var("XDG_CONFIG_HOME")
+        .filter(|x| Path::new(x).is_absolute())
+    {
+        Some(xdg) => sources.push(Path::new(&xdg).join("git/config")),
+        None => {
+            if let Some(home) = w
+                .proc
+                .env_var("HOME")
+                .filter(|h| Path::new(h).is_absolute())
+            {
+                sources.push(Path::new(&home).join(".config/git/config"));
+            }
+        }
+    }
+    if let Some(home) = w
+        .proc
+        .env_var("HOME")
+        .filter(|h| Path::new(h).is_absolute())
+    {
+        sources.push(Path::new(&home).join(".gitconfig"));
+    }
+    let mut bytes = Vec::new();
+    for src in sources {
+        if w.fs.exists(&src).map_err(internal)? {
+            let part = w.fs.read(&src, MAX_GITCONFIG_BYTES).map_err(|e| {
+                Stop::Usage(format!("cannot copy {} for the run: {e}", src.display()))
+            })?;
+            bytes.extend_from_slice(&part);
+            bytes.push(b'\n');
+        }
+    }
+    let mut path = worktree.as_os_str().to_owned();
+    path.push(".gitconfig");
+    let path = PathBuf::from(path);
+    w.fs.write_atomic(&path, &bytes, true).map_err(internal)?;
+    Ok(Some(path))
+}
+
+/// The most of the machine's git config a run copies.
+const MAX_GITCONFIG_BYTES: u64 = 1024 * 1024;
 
 /// Cache dirs live in a vibecheck-owned directory per repo, never in the
 /// user's checkout (invariant 6). Each is moved into the worktree for the run

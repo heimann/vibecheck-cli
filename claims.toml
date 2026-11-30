@@ -1770,18 +1770,48 @@ files = ["compliance/tests/rerun_attempts.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
-# Queued from the overnight list: checks can change settings outside the repo
-# (git config --global, ~/.npmrc, shell startup files) that change what this
-# and later runs do; a run now says so instead of passing silently.
+# Replaces runs-say-when-checks-change-global-settings: its test changed
+# ~/.gitconfig with git config --global, which checks-get-their-own-global-git-config
+# now sends to the run's own copy, so that old test fails on the new code. This
+# claim keeps every case (a check that changes ~/.gitconfig is named, the
+# verdict holds, show lists it, only names are kept), changes it by writing
+# the file directly, adds ~/.npmrc, and adds that git config --global leaves
+# the machine alone and is not named, which fails on the old code.
 [[claim]]
-id = "runs-say-when-checks-change-global-settings"
-says = "When a run's checks change a global settings file outside the repo, such as ~/.gitconfig, ~/.npmrc, a cargo or pip config, a shell startup file, ~/.ssh/config or ~/.netrc, vibecheck verify warns, the bundle records which files changed (only their names; their contents are compared by hash and never stored), and show lists it as not proven; the verdict does not change."
+id = "runs-say-when-checks-change-global-settings-files"
+says = "When a run's checks change a global settings file outside the repo, such as ~/.gitconfig, ~/.npmrc, a cargo or pip config, a shell startup file, ~/.ssh/config or ~/.netrc, vibecheck verify warns, the bundle records which files changed (only their names; their contents are compared by hash and never stored), and show lists it as not proven; the verdict does not change. A check's git config --global changes only the run's own copy, so it leaves the machine's file alone and is not named."
 depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
 required_strength = "shown"
 
 [claim.test]
-run = "cargo test -p vibecheck --test claim_global_settings --locked"
-files = ["crates/vibecheck/tests/claim_global_settings.rs"]
+run = "cargo test -p vibecheck --test claim_global_settings_files --locked"
+files = ["crates/vibecheck/tests/claim_global_settings_files.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# Asked for by adopt: its commands carried a 190-character prefix to give each
+# job its own git config and CI=true; the runner now does both for every run.
+[[claim]]
+id = "checks-get-their-own-global-git-config"
+says = "Every step of a run gets GIT_CONFIG_GLOBAL pointing at the run's own copy of the machine's global git config (the XDG one, then ~/.gitconfig), kept outside the repo and removed after the run, so a check reads the machine's settings but its git config --global never changes the machine; a config that passes or sets GIT_CONFIG_GLOBAL itself keeps its own."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_run_gitconfig --locked"
+files = ["crates/vibecheck/tests/claim_run_gitconfig.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "config-sets-fixed-variables"
+says = "vibecheck.toml's [env] set table gives every step fixed values, such as CI = \"true\", and the bundle names them among the variables the checks were given; a name both passed and set, or VIBECHECK_BASE_COMMIT, is a config error."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_env_set --locked"
+files = ["crates/vibecheck/tests/claim_env_set.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
