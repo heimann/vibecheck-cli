@@ -1098,6 +1098,47 @@ fn a_failure_both_caught_counts_in_a_job_that_starts_services() {
     );
 }
 
+/// CI pins node 22 and failed once; this repo's own vibecheck.toml checks
+/// no node version, and its runs record the `node` on PATH, here a fake
+/// that says `version`.
+fn replays_with_recorded_node(name: &str, version: &str) -> String {
+    let r = Repo::new(name);
+    let pinned = WORKFLOW.replace(
+        "actions/cache@v4\n        with:\n          path: deps",
+        "actions/setup-node@v4\n        with:\n          node-version: 22",
+    );
+    r.write(".github/workflows/ci.yml", &pinned);
+    let node = r.root.join("bin/node");
+    std::fs::write(&node, format!("#!/bin/sh\necho {version}\n")).unwrap();
+    std::fs::set_permissions(&node, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    r.write(
+        "vibecheck.toml",
+        "version = 0\n\n[env]\npass = [\"PATH\", \"HOME\"]\n\n[[check]]\nid = \"tests\"\nkind = \"test\"\nrun = \"MODE=strict ./check.sh\"\nrequired = true\n",
+    );
+    let _ = r.vc(&["adopt", "--no-github"]);
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let good = r.git(&["rev-parse", "HEAD"]);
+    let bad = r.commit("broken\n");
+    r.ci_said(&[(&bad, "failure"), (&good, "success")]);
+    r.vc(&["adopt", "--replay", "5", "--need", "2"]).1
+}
+
+#[test]
+fn a_recorded_toolchain_version_decides_whether_a_failure_counts() {
+    let same = replays_with_recorded_node("node-same", "v22.4.0");
+    let other = replays_with_recorded_node("node-other", "v20.1.0");
+    assert!(
+        line_for(&same, "Unit tests").contains("[+] SAFE TO SWITCH OFF")
+            && same.contains("2 runs agree (1 of them a failure both caught)")
+            && line_for(&other, "Unit tests").contains("[~] NOT YET")
+            && other.contains("vibecheck's run there used node 20.1.0, and this job uses node 22")
+            && other.contains("(none of them a failure both caught)"),
+        "CLAIM-FAILED: the toolchain version a run recorded did not decide whether its failure counts:\n\
+         --- node 22 ---\n{same}\n--- node 20 ---\n{other}"
+    );
+}
+
 /// Like links: CI failed at the test step on an old commit and passed on
 /// another, and both are replayed with today's vibecheck.toml, whose setup
 /// (or check) needs a tool those old commits don't have.
@@ -1147,6 +1188,27 @@ fn a_replay_that_could_not_set_up_is_not_compared() {
             && missing.contains("0 runs agree"),
         "CLAIM-FAILED: a replay whose setup crashed or whose tool was missing counted as evidence:\n\
          --- setup crashed ---\n{crashed}\n--- tool missing ---\n{missing}"
+    );
+}
+
+#[test]
+fn the_elixir_example_claim_names_a_marker_every_failure_prints() {
+    let r = only_ci(
+        "exunit",
+        ".github/workflows/ci.yml",
+        "on: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: mix test\n",
+    );
+    let (_, text) = r.vc(&["adopt", "--no-github"]);
+    let agents = std::fs::read_to_string(r.repo().join("AGENTS.md")).unwrap_or_default();
+    let claims = std::fs::read_to_string(r.repo().join("claims.toml")).unwrap_or_default();
+    let shows = |t: &str| {
+        t.contains("fails_with = \"CLAIM-FAILED\"")
+            && t.contains("start the test's assert message with CLAIM-FAILED")
+            && !t.contains("Assertion with")
+    };
+    assert!(
+        shows(&agents) && shows(&claims),
+        "CLAIM-FAILED: the Elixir example claim expects text an ExUnit assert with its own message never prints:\n{agents}\n{claims}\n{text}"
     );
 }
 

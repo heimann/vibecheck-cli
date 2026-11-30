@@ -152,8 +152,11 @@ of vibecheck.toml's `[[setup]]` steps failed, when a mirrored step could
 not start a command (exit 126 or 127, as when an old commit pins no
 toolchain and the tool is missing), or when this machine's toolchain is
 not the version CI used. A pinned toolchain (node, python, go, elixir)
-becomes a version check; when vibecheck's run has no such check, its
-failures there are not compared, since they may be the toolchain's. CI
+becomes a version check. When vibecheck's run has no such check, the
+versions its record says the checks' PATH gave decide: the same version
+counts, another is not compared, and a tool the record leaves out (as in
+runs from before vibecheck recorded them) is not compared either, since its
+failures there may be the toolchain's. CI
 failing where vibecheck passed stays a disagreement. `--replay` picks only runs where a job vibecheck
 can compare passed or failed, CI's failures first.
 

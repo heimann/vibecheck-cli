@@ -716,7 +716,17 @@ fn vibecheck_run(
         source: r.source.clone(),
         replay: false,
         steps: steps_of(&r.bundle, |p| evidence::read_log(w, cx, &r.loc, p)),
+        tools: tools_of(&r.bundle),
     }))
+}
+
+/// The toolchain versions the run's signed bundle recorded.
+fn tools_of(b: &Attestation) -> Vec<(String, String)> {
+    b.environment
+        .tools
+        .iter()
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect()
 }
 
 /// The run's steps, each failed one with the line of its log, read by
@@ -801,6 +811,7 @@ fn replay_run(
         source: rel,
         replay: true,
         steps,
+        tools: tools_of(&bundle),
     }))
 }
 

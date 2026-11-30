@@ -1519,6 +1519,7 @@ timeout_secs = 900
 
 # Asked for by adopt: CI pins toolchain versions, and a vibecheck failure
 # can only be compared with CI's when the run says which version it used.
+
 [[claim]]
 id = "runs-record-tool-versions"
 says = "Each run's bundle records the version line of each common toolchain (elixir, erlang, node, python3, go, rustc) found on the checks' PATH, asked in the worktree with the checks' environment after setup; a tool that gives no version is left out, and lookups show what was recorded."
@@ -1552,5 +1553,29 @@ required_strength = "shown"
 [claim.test]
 run = "cargo test -p vibecheck --test review_unjudged_named --locked"
 files = ["crates/vibecheck/tests/review_unjudged_named.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-uses-recorded-toolchain-versions"
+says = "Where CI pins a toolchain version and vibecheck's run has no check of it, the version the run's signed record gives for that tool decides: the same version lets its failure count as one both caught, another version leaves the run not compared, and a tool the record leaves out stays not compared."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked a_recorded_toolchain_version_decides_whether_a_failure_counts"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-example-claims-use-a-marker-every-failure-prints"
+says = "The example claim vibecheck adopt writes for an Elixir (mix test) repo, in AGENTS.md and claims.toml, uses fails_with = CLAIM-FAILED and tells agents to start the test's assert message with it, instead of ExUnit's Assertion with, which an assert with its own message never prints."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked the_elixir_example_claim_names_a_marker_every_failure_prints"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900

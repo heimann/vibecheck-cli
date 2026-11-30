@@ -16,6 +16,9 @@ struct Example {
     fails_with: &'static str,
 }
 
+/// A marker the claim's test prints in its own assertion message.
+const OWN_MARKER: &str = "CLAIM-FAILED";
+
 const EXAMPLES: &[(&str, Example)] = &[
     (
         "mix test",
@@ -23,7 +26,9 @@ const EXAMPLES: &[(&str, Example)] = &[
             lang: "Elixir",
             run: "mix test test/my_app/archive_test.exs",
             file: "test/my_app/archive_test.exs",
-            fails_with: "Assertion with",
+            // ExUnit prints "Assertion with" only for an assert without a
+            // message of its own; the test's own message always prints.
+            fails_with: OWN_MARKER,
         },
     ),
     (
@@ -32,7 +37,7 @@ const EXAMPLES: &[(&str, Example)] = &[
             lang: "Rust",
             run: "cargo test --test archive_keeps_collections",
             file: "tests/archive_keeps_collections.rs",
-            fails_with: "CLAIM-FAILED",
+            fails_with: OWN_MARKER,
         },
     ),
     (
@@ -123,8 +128,15 @@ fn claim_toml(e: &Example, comment: &str) -> String {
          {c}says = \"Archiving an entry removes it from the inbox but not from its collections.\"\n\
          {c}depends_on = [\"<the files the behavior lives in>\"]   # optional: the default is the whole repo\n\
          {c}required_strength = \"shown\"\n{c}\n{c}[claim.test]\n{c}run = \"{}\"\n{c}files = [\"{}\"]\n\
-         {c}fails_with = \"{}\"\n",
-        e.run, e.file, e.fails_with
+         {c}fails_with = \"{}\"\n{}",
+        e.run,
+        e.file,
+        e.fails_with,
+        if e.fails_with == OWN_MARKER {
+            format!("{c}# start the test's assert message with {OWN_MARKER}, so every failure prints it\n")
+        } else {
+            String::new()
+        }
     )
 }
 

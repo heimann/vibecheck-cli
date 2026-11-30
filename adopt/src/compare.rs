@@ -68,6 +68,9 @@ pub struct VcRun {
     /// Run by `vibecheck adopt --replay` on CI's code plus vibecheck.toml.
     pub replay: bool,
     pub steps: Vec<VcStep>,
+    /// The toolchain versions the run recorded, by tool (`node`, `go`, ...):
+    /// the first line each printed. A tool left out is unknown.
+    pub tools: Vec<(String, String)>,
 }
 
 /// What CI and vibecheck said about one commit.
@@ -166,6 +169,40 @@ fn wanted_version(t: &crate::translate::Translated) -> String {
         .to_string()
 }
 
+enum Recorded {
+    Same,
+    Other(String),
+    Unknown,
+}
+
+/// What the run recorded of the toolchain a version check `t` wants, such
+/// as node 22: the same version, another, or nothing, which is unknown and
+/// never the same.
+fn recorded(vc: &VcRun, t: &crate::translate::Translated) -> Recorded {
+    let wanted = wanted_version(t);
+    let Some((tool, version)) = wanted.split_once(' ') else {
+        return Recorded::Unknown;
+    };
+    let Some((_, line)) = vc.tools.iter().find(|(k, _)| k == tool) else {
+        return Recorded::Unknown;
+    };
+    // "v26.13.1", "Python 3.13.5", "go version go1.22.0 linux/amd64",
+    // "Elixir 1.18.3 (compiled with Erlang/OTP 27)": the first word that,
+    // without a leading v or go, starts with a digit.
+    let Some(got) = line
+        .split_whitespace()
+        .map(|w| w.trim_start_matches("go").trim_start_matches('v'))
+        .find(|w| w.starts_with(|c: char| c.is_ascii_digit()))
+    else {
+        return Recorded::Unknown;
+    };
+    if got == version || got.starts_with(&format!("{version}.")) {
+        Recorded::Same
+    } else {
+        Recorded::Other(format!("{tool} {got}"))
+    }
+}
+
 /// Why a failed vibecheck step of `ix` says nothing about CI's code, when
 /// one does: it could not start a command, or it failed on the
 /// vibecheck.toml a replay added to CI's commit.
@@ -236,7 +273,16 @@ fn vibecheck_side(plan: &JobPlan, vc: &VcRun) -> Result<Vec<(usize, String)>, St
                     wanted_version(t)
                 ));
             }
-            None if crate::translate::optional(t) => unshown.push(wanted_version(t)),
+            None if crate::translate::optional(t) => match recorded(vc, t) {
+                Recorded::Same => {}
+                Recorded::Other(v) => {
+                    return Err(format!(
+                        "vibecheck's run there used {v}, and this job uses {}",
+                        wanted_version(t)
+                    ))
+                }
+                Recorded::Unknown => unshown.push(wanted_version(t)),
+            },
             // A setup step vibecheck did differently cannot make the two
             // agree falsely: a CI failure there is one vibecheck did not
             // have at that step, so the run reads as a disagreement.
@@ -537,6 +583,7 @@ mod tests {
 
     fn vc(test_ok: bool) -> VcRun {
         VcRun {
+            tools: Vec::new(),
             source: "b".into(),
             replay: false,
             steps: vec![
@@ -662,6 +709,7 @@ mod tests {
             other => panic!("{other:?}"),
         };
         let v = VcRun {
+            tools: Vec::new(),
             source: "b".into(),
             replay: false,
             steps: vec![
@@ -739,6 +787,7 @@ mod tests {
                 jobs: &jobs,
                 plans: &plans,
                 vc: &VcRun {
+                    tools: Vec::new(),
                     source: "b".into(),
                     replay: true,
                     steps,
@@ -784,6 +833,7 @@ mod tests {
             ..job("success", None)
         }];
         let v = VcRun {
+            tools: Vec::new(),
             source: "b".into(),
             replay: false,
             steps: commands
@@ -813,6 +863,44 @@ mod tests {
             "{:?}",
             s.iter().map(|s| &s.why).collect::<Vec<_>>()
         );
+    }
+
+    #[test]
+    fn a_recorded_version_matches_only_the_version_pinned() {
+        let wants = |tool: &str, v: &str| crate::translate::Translated {
+            kind: "environment".into(),
+            command: format!("v=$(x) && echo \"CI uses {tool} {v}\"; exit 1"),
+            script: String::new(),
+            timeout_secs: None,
+            required: true,
+        };
+        let run = |tools: &[(&str, &str)]| VcRun {
+            tools: tools
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect(),
+            source: String::new(),
+            replay: false,
+            steps: Vec::new(),
+        };
+        let go = run(&[("go", "go version go1.22.0 linux/amd64")]);
+        let ex = run(&[("elixir", "Elixir 1.18.3 (compiled with Erlang/OTP 27)")]);
+        let py = run(&[("python3", "Python 3.13.5")]);
+        assert!(matches!(
+            recorded(&go, &wants("go", "1.22")),
+            Recorded::Same
+        ));
+        assert!(matches!(
+            recorded(&ex, &wants("elixir", "1.18")),
+            Recorded::Same
+        ));
+        assert!(
+            matches!(recorded(&py, &wants("python3", "3.1")), Recorded::Other(v) if v == "python3 3.13.5")
+        );
+        assert!(matches!(
+            recorded(&py, &wants("node", "22")),
+            Recorded::Unknown
+        ));
     }
 
     #[test]
