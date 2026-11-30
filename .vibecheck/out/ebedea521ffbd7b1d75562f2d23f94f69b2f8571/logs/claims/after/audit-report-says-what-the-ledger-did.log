@@ -1,0 +1,11 @@
+    Blocking waiting for file lock on build directory
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.33s
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ebedea521ffb-6b3fa815ab9fc3e7/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running tests/report_ledger_line.rs (target/debug/build/vibecheck-audit/745c101e17265b9f/out/report_ledger_line-745c101e17265b9f)
+
+running 1 test
+test the_report_names_what_the_ledger_did_for_each_run ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.84s
+

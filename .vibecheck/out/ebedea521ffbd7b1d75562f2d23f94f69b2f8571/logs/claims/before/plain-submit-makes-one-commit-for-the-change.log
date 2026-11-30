@@ -1,0 +1,35 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ebedea521ffb-6b3fa815ab9fc3e7-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.57s
+     Running tests/claim_submit_plain.rs (target/debug/build/vibecheck/cea8bb213bcb3f4c/out/claim_submit_plain-cea8bb213bcb3f4c)
+
+running 1 test
+test plain_submit_sends_the_changes_run_and_commits_once_naming_it ... FAILED
+
+failures:
+
+---- plain_submit_sends_the_changes_run_and_commits_once_naming_it stdout ----
+
+thread 'plain_submit_sends_the_changes_run_and_commits_once_naming_it' (3968829) panicked at crates/vibecheck/tests/claim_submit_plain.rs:190:5:
+CLAIM-FAILED: plain submit did not send the change's run and commit every receipt once, named for the change (exit 2, 0 new commits, subject "vibecheck: pass for 86721887d804\n"):
+.vibecheck/evidence/names-link/62d15008bde1389e89c713d1f100b07599bfd73cb65467f68c6374797f3617f7/logs/after.log
+.vibecheck/evidence/names-link/62d15008bde1389e89c713d1f100b07599bfd73cb65467f68c6374797f3617f7/logs/before.log
+.vibecheck/evidence/names-link/62d15008bde1389e89c713d1f100b07599bfd73cb65467f68c6374797f3617f7/record.json
+.vibecheck/out/86721887d80421c819d7c590c323e26f60eab360/attestation.json
+.vibecheck/out/86721887d80421c819d7c590c323e26f60eab360/logs/claims/after/names-link.log
+.vibecheck/out/86721887d80421c819d7c590c323e26f60eab360/logs/claims/before/names-link.log
+.vibecheck/out/86721887d80421c819d7c590c323e26f60eab360/logs/ok.log
+
+
+--- stderr ---
+vibecheck: submit needs a bundle path
+vibecheck help lists the commands.
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    plain_submit_sends_the_changes_run_and_commits_once_naming_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_submit_plain`

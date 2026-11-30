@@ -1,0 +1,11 @@
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ebedea521ffb-6b3fa815ab9fc3e7/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.58s
+     Running tests/claim_plain_run.rs (target/debug/build/vibecheck/3e91eca0921bce15/out/claim_plain_run-3e91eca0921bce15)
+
+running 2 tests
+test a_run_and_its_lookup_say_passed_with_short_ids_and_name_the_users_change ... ok
+test show_markdown_on_a_commit_prints_the_markdown_block ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
