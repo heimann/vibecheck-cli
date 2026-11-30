@@ -1,0 +1,54 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2b78fe530b83-48791564aedccdeb-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2b78fe530b83-48791564aedccdeb-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2b78fe530b83-48791564aedccdeb-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2b78fe530b83-48791564aedccdeb-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2b78fe530b83-48791564aedccdeb-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2b78fe530b83-48791564aedccdeb-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2b78fe530b83-48791564aedccdeb-base/gate/cli)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2b78fe530b83-48791564aedccdeb-base/reviewer)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2b78fe530b83-48791564aedccdeb-base/adopt)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.20s
+     Running tests/claim_global_settings_files.rs (target/debug/build/vibecheck/f65d5b7e6a36f667/out/claim_global_settings_files-f65d5b7e6a36f667)
+
+running 1 test
+test a_check_that_writes_global_settings_files_is_named_but_still_passes ... FAILED
+
+failures:
+
+---- a_check_that_writes_global_settings_files_is_named_but_still_passes stdout ----
+
+thread 'a_check_that_writes_global_settings_files_is_named_but_still_passes' (2971180) panicked at crates/vibecheck/tests/claim_global_settings_files.rs:72:5:
+CLAIM-FAILED: a check's git config --global reached the machine's ~/.gitconfig:
+vibecheck: PASS: nothing else broke; no claims.toml, so the change is not shown
+  head 346461c586e8d2808b1dff61c5b5db0ef1a3e02b (tree 2bcbc44d7856d2ef08301b2b320d9bd5cf8cbad3)
+  base e6b0ee17df2d1df2808ca681f13b243a6eee59eb
+  change: 1 files, +2 -2; vibecheck.toml CHANGED, review it
+  ok           ok                0.0s  required  logs/ok.log
+  claims: no claims.toml, so nothing about the change itself is shown
+  no new claim; reason given (self-reported): x
+not proven:
+  - that the checks are meaningful (a test that asserts nothing still passes)
+  - that the bundle was not forged by something with access to the signing key
+  - that the environment was hermetic (global toolchain, network, and shared caches can differ from CI)
+  - that the checks left global settings alone: ~/.gitconfig changed during the run, which can change what this and later runs do
+  - the repo URL and the agent session id, which are self-reported
+  - that the change to vibecheck.toml did not weaken the checks
+  - that the change really has nothing to show (the reason is self-reported)
+  - that the change does what it was meant to do
+bundle: /tmp/vibecheck-claim-global-files-2971179/repo/.vibecheck/out/346461c586e8d2808b1dff61c5b5db0ef1a3e02b/attestation.json
+
+--- stderr ---
+vibecheck: checking 346461c586e8d2808b1dff61c5b5db0ef1a3e02b in /tmp/vibecheck-claim-global-files-2971179/home/.cache/vibecheck/worktrees/vibecheck-346461c586e8-b095f0869b8482d1
+vibecheck: running ok: git config --global vibecheck.test changed && echo ok
+vibecheck: warning: not proven that the checks left global settings alone: ~/.gitconfig changed during the run, which can change what this and later runs do
+vibecheck: proof committed as 74c14840903b
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_check_that_writes_global_settings_files_is_named_but_still_passes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_global_settings_files`

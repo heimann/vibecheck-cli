@@ -1,0 +1,11 @@
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2b78fe530b83-48791564aedccdeb/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.48s
+     Running tests/claim_adopt_version_conflict.rs (target/debug/build/vibecheck/9e48bb670bd6972f/out/claim_adopt_version_conflict-9e48bb670bd6972f)
+
+running 2 tests
+test two_jobs_wanting_different_go_versions_are_called_out ... ok
+test one_matrix_combination_that_agrees_gives_no_warning ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+

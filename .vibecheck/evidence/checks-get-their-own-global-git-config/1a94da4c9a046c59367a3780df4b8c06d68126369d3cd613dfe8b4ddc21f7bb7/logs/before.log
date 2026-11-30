@@ -1,0 +1,25 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2b78fe530b83-48791564aedccdeb-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+     Running tests/claim_run_gitconfig.rs (target/debug/build/vibecheck/25a8910f44b2b4ac/out/claim_run_gitconfig-25a8910f44b2b4ac)
+
+running 1 test
+test a_checks_global_git_config_change_stays_in_the_run ... FAILED
+
+failures:
+
+---- a_checks_global_git_config_change_stays_in_the_run stdout ----
+
+thread 'a_checks_global_git_config_change_stays_in_the_run' (2971362) panicked at crates/vibecheck/tests/claim_run_gitconfig.rs:28:5:
+CLAIM-FAILED: a check's git config --global changed the machine's ~/.gitconfig:
+[user]
+	name = changed
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_checks_global_git_config_change_stays_in_the_run
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_run_gitconfig`

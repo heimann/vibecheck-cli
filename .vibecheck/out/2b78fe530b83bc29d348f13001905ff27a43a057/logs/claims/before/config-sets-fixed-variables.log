@@ -1,0 +1,32 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2b78fe530b83-48791564aedccdeb-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+     Running tests/claim_env_set.rs (target/debug/build/vibecheck/a882bfc64f8a526d/out/claim_env_set-a882bfc64f8a526d)
+
+running 1 test
+test every_step_gets_the_values_env_set_names ... FAILED
+
+failures:
+
+---- every_step_gets_the_values_env_set_names stdout ----
+
+thread 'every_step_gets_the_values_env_set_names' (2971518) panicked at crates/vibecheck/tests/claim_env_set.rs:22:5:
+CLAIM-FAILED: the check did not get CI and MIX_ENV from [env] set (exit 2):
+
+--- stderr ---
+vibecheck: checking 33bd300140964091867406a51e7fb24ef15a5a37 in /tmp/vibecheck-claim-env-set-2971517/home/.cache/vibecheck/worktrees/vibecheck-33bd30014096-9d787e7ad69eb77c
+vibecheck: vibecheck.toml: TOML parse error at line 4, column 1
+  |
+4 | set = { CI = "true", MIX_ENV = "test" }
+  | ^^^
+unknown field `set`, expected `pass` or `cache_dirs`
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    every_step_gets_the_values_env_set_names
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_env_set`
