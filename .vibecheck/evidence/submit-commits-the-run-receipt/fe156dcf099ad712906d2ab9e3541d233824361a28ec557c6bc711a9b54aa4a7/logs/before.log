@@ -1,0 +1,42 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0794d0c84cc0-0eb0c018e76d767e-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0794d0c84cc0-0eb0c018e76d767e-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0794d0c84cc0-0eb0c018e76d767e-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0794d0c84cc0-0eb0c018e76d767e-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0794d0c84cc0-0eb0c018e76d767e-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0794d0c84cc0-0eb0c018e76d767e-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0794d0c84cc0-0eb0c018e76d767e-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0794d0c84cc0-0eb0c018e76d767e-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0794d0c84cc0-0eb0c018e76d767e-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.36s
+     Running tests/claim_submit_run_receipt.rs (target/debug/build/vibecheck/05b79664eaf10ad4/out/claim_submit_run_receipt-05b79664eaf10ad4)
+
+running 1 test
+test a_clone_carries_the_run_receipt ... FAILED
+
+failures:
+
+---- a_clone_carries_the_run_receipt stdout ----
+
+thread 'a_clone_carries_the_run_receipt' (1417015) panicked at crates/vibecheck/tests/claim_submit_run_receipt.rs:177:5:
+CLAIM-FAILED: .vibecheck/out/c97f6329466b5c7d315c0796627249c37afa72fc/receipt.json was saved but never committed, so a clone has no receipt:
+ok: sent the bundle and 3 logs to http://127.0.0.1:38373
+ok: receipt checked: entry 0 in a log of 1, received 2026-11-29T00:00:00Z, submitted as "test"
+ok: countersigned by pinned ledger key fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef43fb33e252ef7ff552263889
+ledger checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed
+ledger did not check: tree_matches, claim_matches_repo, re_ran
+not proven: that the run was not forged by something holding the agent's key
+receipt: /tmp/vibecheck-claim-run-receipt-1417014/repo/.vibecheck/out/c97f6329466b5c7d315c0796627249c37afa72fc/receipt.json
+ok: record .vibecheck/evidence/names-link/00e01c15550626e5bd432a7231a04c8f0db5ca27913aba43701d27fb06e2291b: countersigned by pinned ledger key fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef43fb33e252ef7ff552263889
+ok: 1 record receipts committed as c073de7e2623
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_clone_carries_the_run_receipt
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_submit_run_receipt`
