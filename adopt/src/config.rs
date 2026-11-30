@@ -268,9 +268,8 @@ fn text(setup: &[Entry], checks: &[Entry]) -> String {
     let list = |v: &[&str]| v.iter().map(|s| toml_str(s)).collect::<Vec<_>>().join(", ");
     let mut out = String::from(
         "version = 0\n\
-         # Written by `vibecheck adopt` from .github/workflows/. Each step names the\n\
-         # CI job and step it mirrors. Edit freely: `vibecheck adopt` finds CI's\n\
-         # steps here by their commands, so a reworded check stops counting as one.\n\
+         # Written by `vibecheck adopt` from your CI. Edit freely. Each check names\n\
+         # the CI step it copies; adopt matches them by command when it compares.\n\
          # Checks run one at a time; raise `parallel` once they can share a machine.\n\
          parallel = 1\n\n[env]\n",
     );

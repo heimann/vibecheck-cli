@@ -254,7 +254,7 @@ fn job_notes(j: &Job, combos: usize, combo: &[String], runs_on: &str) -> Vec<Str
     }
     if !j.services.is_empty() {
         notes.push(format!(
-            "CI starts services ({}); vibecheck uses whatever this machine runs",
+            "CI starts its services ({}); vibecheck uses the ones on this machine",
             j.services.join(", ")
         ));
     }

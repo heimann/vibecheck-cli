@@ -677,7 +677,7 @@ fn sources(
         match slug_for(w, repo, args)? {
             Some(slug) => srcs.push(Source::GitHub(slug)),
             None => why_not.push(
-                "GitHub Actions results not read: the origin remote is not on github.com; pass --repo owner/name".into(),
+                "couldn't read GitHub Actions results: the remote isn't on github.com. To compare, pass --repo owner/name".into(),
             ),
         }
     }
@@ -689,9 +689,8 @@ fn sources(
                     project: project.clone(),
                 });
             }
-            _ => why_not.push(
-                "GitLab CI results not read: the origin remote is not a GitLab project".into(),
-            ),
+            _ => why_not
+                .push("couldn't read GitLab CI results: the remote isn't a GitLab project".into()),
         }
     }
     if let Some(wf) = workflows
@@ -712,7 +711,8 @@ fn sources(
                 });
             }
             _ => why_not.push(
-                "CircleCI results not read: the origin remote is not on github.com or bitbucket.org".into(),
+                "couldn't read CircleCI results: the remote isn't on github.com or bitbucket.org"
+                    .into(),
             ),
         }
     }

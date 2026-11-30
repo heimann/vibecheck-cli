@@ -112,7 +112,7 @@ fn ignore_vibecheck_dir(w: &World, repo: &Path) -> Result<String, Stop> {
     text.push_str(".vibecheck/\n");
     w.fs.write_atomic(&path, text.as_bytes(), false)
         .map_err(internal)?;
-    Ok("added .vibecheck/ to .gitignore (commit it)\n".into())
+    Ok("added .vibecheck/ to .gitignore\n".into())
 }
 
 /// Creates the key if needed and prints how other machines treat it.

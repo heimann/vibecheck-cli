@@ -1960,3 +1960,19 @@ timeout_secs = 900
 # Terminal screens lose their last line, READY.
 [claim.compare]
 declared = ["messages"]
+
+[[claim]]
+id = "adopt-summary-is-plain"
+says = "vibecheck adopt's summary names a service CI starts once, says in one line why it could not read CI's results, has no not-proven list, key id or aside to commit .gitignore, and the vibecheck.toml it writes opens with a plain header."
+depends_on = ["adopt/src/**", "crates/vibecheck-core/src/flow/init.rs", "crates/vibecheck-core/src/flow/mod.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt_plain --locked"
+files = ["crates/vibecheck/tests/claim_adopt_plain.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# adopt's summary is shorter and reworded; the --json report still lists not_proven.
+[claim.compare]
+declared = ["messages", "files_written"]

@@ -117,7 +117,12 @@ fn job_lines(j: &JobReport, out: &mut String) {
         }
     }
     if !matches!(j.verdict, Verdict::Keep(_)) {
-        for n in &j.notes {
+        // Services and containers are listed once, under what this machine provides.
+        for n in j
+            .notes
+            .iter()
+            .filter(|n| !n.contains("services") && !n.contains("container"))
+        {
             out.push_str(&format!("      note: {n}\n"));
         }
     }
@@ -140,24 +145,24 @@ fn jobs(a: &Adoption, out: &mut String) {
         out.push_str(&format!("  [?] CAN'T READ          {path}: {why}\n"));
     }
     if !a.assumptions.is_empty() {
-        out.push_str("\nTaken from this machine (CI sets these up itself)\n");
+        out.push_str("\nCI sets these up itself; vibecheck uses this machine's\n");
         for l in &a.assumptions {
             out.push_str(&format!("  - {l}\n"));
         }
     }
     if !a.left_out.is_empty() {
         out.push_str(&format!(
-            "Left out, since they decide nothing: {}\n",
+            "Left out, since they can't fail a change: {}\n",
             a.left_out.join(", ")
         ));
     }
 }
 
 fn side_by_side(a: &Adoption, out: &mut String) {
-    out.push_str("\nSide by side\n");
+    out.push_str("\nCI's results\n");
     match &a.github {
-        Github::Off => out.push_str("  CI results not read (--no-github)\n"),
-        Github::Unavailable(why) => out.push_str(&format!("  CI results not read: {why}\n")),
+        Github::Off => out.push_str("  not read (--no-github)\n"),
+        Github::Unavailable(why) => out.push_str(&format!("  {why}\n")),
         Github::Read {
             repo,
             runs,
@@ -223,10 +228,6 @@ pub fn text(a: &Adoption) -> String {
     out.push_str("\nNext\n");
     for (i, n) in a.next.iter().enumerate() {
         out.push_str(&format!("  {}. {n}\n", i + 1));
-    }
-    out.push_str("\nnot proven:\n");
-    for n in not_proven() {
-        out.push_str(&format!("  - {n}\n"));
     }
     out
 }
