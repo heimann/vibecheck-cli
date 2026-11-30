@@ -1,0 +1,145 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-503b65cfc83f-21f435c582c19450-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-503b65cfc83f-21f435c582c19450-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-503b65cfc83f-21f435c582c19450-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-503b65cfc83f-21f435c582c19450-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-503b65cfc83f-21f435c582c19450-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-503b65cfc83f-21f435c582c19450-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-503b65cfc83f-21f435c582c19450-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-503b65cfc83f-21f435c582c19450-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-503b65cfc83f-21f435c582c19450-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 20s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/62f5b72ff9011e7b/out/claim_adopt-62f5b72ff9011e7b)
+
+running 1 test
+test adopt_writes_the_repos_license_header_into_its_files ... FAILED
+
+failures:
+
+---- adopt_writes_the_repos_license_header_into_its_files stdout ----
+
+thread 'adopt_writes_the_repos_license_header_into_its_files' (1227174) panicked at crates/vibecheck/tests/claim_adopt.rs:752:5:
+CLAIM-FAILED: the files adopt wrote failed the repo's own license header check:
+vibecheck adopt: 1 CI job that checks merges; 1 mirrored by vibecheck, 0 safe to switch off
+read: .gitlab-ci.yml
+
+CI jobs
+  [~] NOT YET             .gitlab-ci.yml / tests
+      0 runs agree (none of them a failure both caught); 2 needed
+      3 runs, most often not compared: vibecheck's `./check.sh` failed on vibecheck.toml, the file a replay adds to CI's commit (its log: `vibecheck.toml`), so CI's run never had it to fail on; once vibecheck.toml is committed this check fails on it in CI too, so make the file pass it
+  [-] KEEP IN CI          .gitlab-ci.yml / release-edge
+      a release or deploy: it runs in the release stage
+
+Side by side
+  3 finished CI runs read from gitlab.com/example/app; 3 on code vibecheck also ran (3 replayed here)
+
+Files
+  kept vibecheck.toml (already there; vibecheck adopt never rewrites it)
+  runs here are signed with key 61092d6465f4d2fe
+  kept claims.toml (already there)
+  kept AGENTS.md (its vibecheck section is current)
+
+Next
+  1. Run `vibecheck adopt --replay 5` to run vibecheck on 5 of CI's commits (CI's failures first) and compare. A job needs a failure both caught before it is safe.
+  2. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+vibecheck adopt: replaying CI's commit dcea117da60a with this vibecheck.toml
+vibecheck: checking 65d22250087fb9d76b5a4f45c26b8121dce6e086 in /tmp/vibecheck-claim-adopt-license-1227132/home/.cache/vibecheck/worktrees/vibecheck-65d22250087f-7da4bb087c93c40c
+vibecheck: running tests-before-script: export MODE=strict && test -f status.txt
+vibecheck: running tests-script: export MODE=strict && ./check.sh
+vibecheck adopt: replaying CI's commit 3f019149972c with this vibecheck.toml
+vibecheck: checking daa3201a4000b9731293ba2945b621ca7daae5e8 in /tmp/vibecheck-claim-adopt-license-1227132/home/.cache/vibecheck/worktrees/vibecheck-daa3201a4000-65a1e8eae292af02
+vibecheck: running tests-before-script: export MODE=strict && test -f status.txt
+vibecheck: running tests-script: export MODE=strict && ./check.sh
+vibecheck adopt: replaying CI's commit 0ad601b42fd4 with this vibecheck.toml
+vibecheck: checking 4db342c856648748c5250cbe9d025bb0bba66f03 in /tmp/vibecheck-claim-adopt-license-1227132/home/.cache/vibecheck/worktrees/vibecheck-4db342c85664-4af8cc34d32f5b33
+vibecheck: running tests-before-script: export MODE=strict && test -f status.txt
+vibecheck: running tests-script: export MODE=strict && ./check.sh
+
+--- vibecheck.toml ---
+version = 0
+# Written by `vibecheck adopt` from .github/workflows/. Each step names the
+# CI job and step it mirrors. Edit freely: `vibecheck adopt` finds CI's
+# steps here by their commands, so a reworded check stops counting as one.
+# Checks run one at a time; raise `parallel` once they can share a machine.
+parallel = 1
+
+[env]
+pass = ["PATH", "HOME", "LANG"]
+set = { CI = "true" }
+cache_dirs = []
+
+# CI: .gitlab-ci.yml / tests / before_script
+[[check]]
+id = "tests-before-script"
+kind = "test"
+run = "export MODE=strict && test -f status.txt"
+required = true
+timeout_secs = 900
+
+# CI: .gitlab-ci.yml / tests / script
+[[check]]
+id = "tests-script"
+kind = "static-analysis"
+run = "export MODE=strict && ./check.sh"
+required = true
+timeout_secs = 900
+
+--- claims.toml ---
+version = 0
+
+# What this repo promises, one claim per behavior, each with evidence.
+# A change that does something new adds a claim here whose test, in its
+# own file, fails on the old code with the `fails_with` text and passes
+# on the new. `vibecheck verify` runs that test on both, and every claim
+# here again on every later change. An example in your test runner:
+#
+# [[claim]]
+# id = "archive-keeps-collections"
+# says = "Archiving an entry removes it from the inbox but not from its collections."
+# depends_on = ["<the files the behavior lives in>"]   # optional: the default is the whole repo
+# required_strength = "shown"
+#
+# [claim.test]
+# run = "<the command that runs just this test>"
+# files = ["<the test file>"]
+# fails_with = "<text the old code's failure prints, such as AssertionError>"
+
+vibecheck: FAIL
+  head 6cbfa5500fb15bdc61a2962ac65ceee323aa8ec5 (tree e0bb25f8439449323c39ea9f25b2f923b58d28ac)
+  base 3f019149972c0f086c897a7b2b908d503fee1687
+  change: 4 files, +109 -0; vibecheck.toml CHANGED, review it
+  tests-before-script ok                0.0s  required  logs/tests-before-script.log
+  tests-script exit 1            0.0s  required  logs/tests-script.log
+  no new claim; reason given (self-reported): adopting CI
+not proven:
+  - that the checks are meaningful (a test that asserts nothing still passes)
+  - that the bundle was not forged by something with access to the signing key
+  - that the environment was hermetic (global toolchain, network, and shared caches can differ from CI)
+  - the repo URL and the agent session id, which are self-reported
+  - that the change to vibecheck.toml did not weaken the checks
+  - that the change really has nothing to show (the reason is self-reported)
+  - that the change does what it was meant to do
+bundle: /tmp/vibecheck-claim-adopt-license-1227132/repo/.vibecheck/out/6cbfa5500fb15bdc61a2962ac65ceee323aa8ec5/attestation.json
+
+--- stderr ---
+vibecheck: checking 6cbfa5500fb15bdc61a2962ac65ceee323aa8ec5 in /tmp/vibecheck-claim-adopt-license-1227132/home/.cache/vibecheck/worktrees/vibecheck-6cbfa5500fb1-90bb9c004b794e59
+vibecheck: running tests-before-script: export MODE=strict && test -f status.txt
+vibecheck: running tests-script: export MODE=strict && ./check.sh
+vibecheck: proof committed as dea49e1a4736
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    adopt_writes_the_repos_license_header_into_its_files
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 4.20s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`
