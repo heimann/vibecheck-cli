@@ -1,0 +1,30 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ece125e45293-678173a83f672b76-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ece125e45293-678173a83f672b76-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ece125e45293-678173a83f672b76-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ece125e45293-678173a83f672b76-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ece125e45293-678173a83f672b76-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ece125e45293-678173a83f672b76-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ece125e45293-678173a83f672b76-base/gate/cli)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ece125e45293-678173a83f672b76-base/reviewer)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ece125e45293-678173a83f672b76-base/adopt)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.57s
+     Running tests/claim_tools_ran.rs (target/debug/build/vibecheck/0a8d3f907df15d57/out/claim_tools_ran-0a8d3f907df15d57)
+
+running 1 test
+test a_run_records_the_versions_its_checks_ran_not_vibechecks_own ... FAILED
+
+failures:
+
+---- a_run_records_the_versions_its_checks_ran_not_vibechecks_own stdout ----
+
+thread 'a_run_records_the_versions_its_checks_ran_not_vibechecks_own' (918633) panicked at crates/vibecheck/tests/claim_tools_ran.rs:93:5:
+CLAIM-FAILED: the record does not name the node the check ran: {"elixir":"Elixir 1.18.3 (compiled with Erlang/OTP 27)","erlang":"Erlang/OTP 27","node":"true (GNU coreutils) 9.7","python3":"true (GNU coreutils) 9.7"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_run_records_the_versions_its_checks_ran_not_vibechecks_own
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.59s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_tools_ran`

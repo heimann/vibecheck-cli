@@ -1,0 +1,108 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/62f5b72ff9011e7b/out/claim_adopt-62f5b72ff9011e7b)
+
+running 1 test
+test a_version_file_setup_names_the_toolchain_a_run_must_have_ran ... FAILED
+
+failures:
+
+---- a_version_file_setup_names_the_toolchain_a_run_must_have_ran stdout ----
+
+thread 'a_version_file_setup_names_the_toolchain_a_run_must_have_ran' (919763) panicked at crates/vibecheck/tests/claim_adopt.rs:1241:5:
+CLAIM-FAILED: the Elixir version CI read from .tool-versions did not decide by what the run's checks ran:
+--- elixir 1.20 ---
+vibecheck adopt: 2 CI jobs that check merges; 1 mirrored by vibecheck, 0 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [~] NOT YET             ci.yml / Unit tests
+      0 runs agree (none of them a failure both caught); 2 needed
+      2 runs, most often not compared: vibecheck's run there used elixir 1.18.3, and this job uses elixir 1.20.5
+  [-] KEEP IN CI          ci.yml / release
+      deploys (environment "production")
+  [ ] NOT MIRRORED        ci.yml / docs
+      - step "Run someone/publish-docs@v2": it uses the action someone/publish-docs, which vibecheck can't run; add a [[check]] that does the same by hand
+Left out, since they decide nothing: 1 checkout step
+
+Side by side
+  2 finished CI runs read from github.com/example/app; 2 on code vibecheck also ran (2 replayed here)
+  GitHub's pull request runs are left out: they test a merge with the base, but name the pull request's commit
+
+Files
+  kept vibecheck.toml (already there; vibecheck adopt never rewrites it)
+  runs here are signed with key e5334004dde1aedd
+  kept claims.toml (already there)
+  kept AGENTS.md (its vibecheck section is current)
+
+Next
+  1. For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.
+  2. Run `vibecheck adopt --replay 5` to run vibecheck on 5 of CI's commits (CI's failures first) and compare. A job needs a failure both caught before it is safe.
+  3. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+vibecheck adopt: replaying CI's commit 0aecde529a98 with this vibecheck.toml
+vibecheck: checking 9d3644189a644db953303e5ce28a160968b02ab0 in /tmp/vibecheck-claim-adopt-beam-same-919762/home/.cache/vibecheck/worktrees/vibecheck-9d3644189a64-cd98643c9de3cad7
+vibecheck: running tests: /tmp/vibecheck-claim-adopt-beam-same-919762/own/beam.smp -root /tmp/vibecheck-claim-adopt-beam-same-919762/own/erl -elixir_root /tmp/vibecheck-claim-adopt-beam-same-919762/own/elixir/lib && MODE=strict ./check.sh
+vibecheck adopt: replaying CI's commit 60b1d7fe1f69 with this vibecheck.toml
+vibecheck: checking e2746182e6a862cc3ffc1e241a2b0c0585a6faa5 in /tmp/vibecheck-claim-adopt-beam-same-919762/home/.cache/vibecheck/worktrees/vibecheck-e2746182e6a8-e899171fcbbaab39
+vibecheck: running tests: /tmp/vibecheck-claim-adopt-beam-same-919762/own/beam.smp -root /tmp/vibecheck-claim-adopt-beam-same-919762/own/erl -elixir_root /tmp/vibecheck-claim-adopt-beam-same-919762/own/elixir/lib && MODE=strict ./check.sh
+
+--- elixir 1.18 ---
+vibecheck adopt: 2 CI jobs that check merges; 1 mirrored by vibecheck, 1 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [+] SAFE TO SWITCH OFF  ci.yml / Unit tests
+      2 runs agree (1 of them a failure both caught); 2 needed
+      latest at 8f4cde3: both failed; CI https://github.com/example/app/actions/runs/1000/job/1, vibecheck .vibecheck/adopt/8f4cde39f2b7
+  [-] KEEP IN CI          ci.yml / release
+      deploys (environment "production")
+  [ ] NOT MIRRORED        ci.yml / docs
+      - step "Run someone/publish-docs@v2": it uses the action someone/publish-docs, which vibecheck can't run; add a [[check]] that does the same by hand
+Left out, since they decide nothing: 1 checkout step
+
+Side by side
+  2 finished CI runs read from github.com/example/app; 2 on code vibecheck also ran (2 replayed here)
+  GitHub's pull request runs are left out: they test a merge with the base, but name the pull request's commit
+
+Files
+  kept vibecheck.toml (already there; vibecheck adopt never rewrites it)
+  runs here are signed with key 6ebe9bec03543211
+  kept claims.toml (already there)
+  kept AGENTS.md (its vibecheck section is current)
+
+Next
+  1. For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.
+  2. Switch off "Unit tests": delete it from its CI file and from the checks merges require (GitHub's branch protection or ruleset, or GitLab's "pipelines must succeed"), and require the "vibecheck" check instead (`vibecheck adopt --gate` writes that workflow).
+  3. Merge queue: require "vibecheck" for the queue too. It passes only when the queued code is code vibecheck ran on, so a pull request must already be on top of main when it enters the queue, and batches larger than one will fail.
+  4. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+vibecheck adopt: replaying CI's commit 8f4cde39f2b7 with this vibecheck.toml
+vibecheck: checking 916f3783eb37b953edcd5c01743ad39713431913 in /tmp/vibecheck-claim-adopt-beam-other-919762/home/.cache/vibecheck/worktrees/vibecheck-916f3783eb37-75dd6b8bf0feed1f
+vibecheck: running tests: /tmp/vibecheck-claim-adopt-beam-other-919762/own/beam.smp -root /tmp/vibecheck-claim-adopt-beam-other-919762/own/erl -elixir_root /tmp/vibecheck-claim-adopt-beam-other-919762/own/elixir/lib && MODE=strict ./check.sh
+vibecheck adopt: replaying CI's commit a90fde6b7ff6 with this vibecheck.toml
+vibecheck: checking 0df2c692ce8cf4091c50077db5eb68a45b069b39 in /tmp/vibecheck-claim-adopt-beam-other-919762/home/.cache/vibecheck/worktrees/vibecheck-0df2c692ce8c-58425fada6bc1b68
+vibecheck: running tests: /tmp/vibecheck-claim-adopt-beam-other-919762/own/beam.smp -root /tmp/vibecheck-claim-adopt-beam-other-919762/own/erl -elixir_root /tmp/vibecheck-claim-adopt-beam-other-919762/own/elixir/lib && MODE=strict ./check.sh
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_version_file_setup_names_the_toolchain_a_run_must_have_ran
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 5.29s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`
