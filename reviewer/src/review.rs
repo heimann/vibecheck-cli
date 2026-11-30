@@ -605,12 +605,58 @@ fn change_name(w: &World, plan: &Plan) -> String {
         .unwrap_or_else(|| plan.head[..7].to_string())
 }
 
-/// "findings: 4, one of them the BLOCKS line above", with how many are
-/// still open only when some are not.
-fn findings_line(findings: &[Finding], led: bool) -> String {
-    let open = findings.iter().filter(|f| f.status == Status::Open).count();
-    let mut s = format!("findings: {}", findings.len());
-    if open < findings.len() {
+/// The lines under the findings count, one per finding except the BLOCKS
+/// line's, with new code no claim tests gathered into one note. Each comes
+/// with whether it is still open.
+fn finding_lines(findings: &[Finding], lead: Option<&Finding>) -> Vec<(bool, String)> {
+    let mut out = Vec::new();
+    // Code no claim tests is one note, not one sentence per file.
+    let untested: Vec<&str> = findings
+        .iter()
+        .filter(|f| f.kind == Kind::UncoveredChange && f.status == Status::Open)
+        .filter_map(|f| f.path.as_deref())
+        .collect();
+    if !untested.is_empty() {
+        let files = if untested.len() == 1 {
+            "1 file".to_string()
+        } else {
+            format!("{} files", untested.len())
+        };
+        out.push((
+            true,
+            format!(
+                "   Note: no claim tests the new code in {files}: {}\n",
+                untested.join(", ")
+            ),
+        ));
+    }
+    for f in findings {
+        if f.kind == Kind::UncoveredChange && f.status == Status::Open && f.path.is_some() {
+            continue;
+        }
+        if lead.is_some_and(|l| std::ptr::eq(l, f)) {
+            continue;
+        }
+        let open = f.status == Status::Open;
+        let mark = if f.blocking && open { "!" } else { " " };
+        let closed = if open {
+            String::new()
+        } else {
+            format!("({}) ", f.status.plain())
+        };
+        out.push((open, format!(" {mark} {closed}{}\n", f.says)));
+    }
+    out
+}
+
+/// "findings: 4, one of them the BLOCKS line above", counting what is
+/// shown, with how many are still open only when some are not.
+fn findings_line(lines: &[(bool, String)], led: bool) -> String {
+    let lead = usize::from(led);
+    let open = lines.iter().filter(|(o, _)| *o).count() + lead;
+    let shown = lines.len() + lead;
+    let mut s = format!("findings: {shown}");
+    if open < shown {
         s.push_str(&format!(", {open} open"));
     }
     if led {
@@ -637,42 +683,10 @@ fn summary(w: &World, plan: &Plan, rows: &[Row], findings: &[Finding]) -> String
         };
         s.push_str(&format!("  {}: {}{verdict}\n", r.id, r.label));
     }
-    s.push_str(&findings_line(findings, lead.is_some()));
-    // Code no claim tests is one line, not one sentence per file.
-    let untested: Vec<&str> = findings
-        .iter()
-        .filter(|f| f.kind == Kind::UncoveredChange && f.status == Status::Open)
-        .filter_map(|f| f.path.as_deref())
-        .collect();
-    if !untested.is_empty() {
-        s.push_str(&format!(
-            " ! no claim tests the new code in {}: {}\n",
-            if untested.len() == 1 {
-                "1 file".to_string()
-            } else {
-                format!("{} files", untested.len())
-            },
-            untested.join(", ")
-        ));
-    }
-    for f in findings {
-        if f.kind == Kind::UncoveredChange && f.status == Status::Open && f.path.is_some() {
-            continue;
-        }
-        if lead.is_some_and(|l| std::ptr::eq(l, f)) {
-            continue;
-        }
-        let mark = if f.blocking && f.status == Status::Open {
-            "!"
-        } else {
-            " "
-        };
-        let closed = if f.status == Status::Open {
-            String::new()
-        } else {
-            format!("({}) ", f.status.plain())
-        };
-        s.push_str(&format!(" {mark} {closed}{}\n", f.says));
+    let lines = finding_lines(findings, lead);
+    s.push_str(&findings_line(&lines, lead.is_some()));
+    for (_, line) in &lines {
+        s.push_str(line);
     }
     s.push_str(&format!(
         "report: {}\n",

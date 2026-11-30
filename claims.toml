@@ -2160,3 +2160,15 @@ run = "cargo test -p vibecheck-audit --test claim_audit_saved_ledger_key --locke
 files = ["compliance/tests/claim_audit_saved_ledger_key.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "review-untested-code-is-a-note"
+says = "New code that no claim tests is one note in vibecheck review, naming every such file, never a BLOCKS line or a failing exit, as the gate lists it without counting it; the findings count is the number of lines shown under it."
+depends_on = ["reviewer/src/report.rs", "reviewer/src/review.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test review_untested_note --locked"
+files = ["crates/vibecheck/tests/review_untested_note.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

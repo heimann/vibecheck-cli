@@ -18,7 +18,8 @@ pub const ANSWERS_FILE: &str = "review-answers.toml";
 pub enum Kind {
     /// A deliberate break got past a claim's test.
     WeakTest,
-    /// Changed code that no claim with a runnable test depends on.
+    /// Changed code that no claim with a runnable test depends on. A note,
+    /// never blocking: the gate lists it and does not count it.
     UncoveredChange,
     /// Changed code the reviewer could not break or did not get to.
     UnprobedChange,
@@ -45,7 +46,6 @@ impl Kind {
         matches!(
             self,
             Kind::WeakTest
-                | Kind::UncoveredChange
                 | Kind::BaselineFailed
                 | Kind::ReadingMismatch
                 | Kind::SelfReview
