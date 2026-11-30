@@ -144,6 +144,16 @@ branch, never the working copy; the team server pins it, so a later edit to
 the repo cannot make another key count. An export that needs a token reads
 it from `--export-token-file`. Only the team's owner can add a watch.
 
+`vibecheck watch check [<app>]` asks the team server to check a watched app
+now, without waiting for the next round: its live-use check, then every
+outside check set up for the app. It prints one line per claim, such as
+`collection-names-link holds in live use: 24 checks, none failed (20 needed)`
+or `signin-page-loads is BROKEN`. The counts come from the signed record and
+show only on records that carry them. It exits non-zero when a claim is
+broken, a check could not tell or could not run, or no claim was checked.
+Any signed-in team member can run it; name the app when the team watches
+more than one.
+
 ## Claims
 
     [[claim]]

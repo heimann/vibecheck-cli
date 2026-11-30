@@ -67,6 +67,7 @@ const USAGE: &str = "usage:
   vibecheck token create <label> [--days <n>] [--read-only] [--server <url>]   an agent token for your team
   vibecheck team add <github-login> [--server <url>]   the team's owner adds a teammate as a member
   vibecheck watch <export url> [--environment production] [--ref main] [--every <minutes>] [--export-token-file <file>] [--server <url>]
+  vibecheck watch check [<app>] [--server <url>]   checks a watched app now: live use and outside checks, on the team server
                    the team's owner has the team server check a running app's signed records against the claims
   vibecheck adopt [--replay <n>] [--replay-commit <sha>]... [--need <n>] [--runs <n>] [--repo <owner/name>] [--main <branch>]
                   [--matrix <key=value>]... [--gate [--vibecheck-rev <commit>]] [--no-github] [--json]
@@ -100,6 +101,7 @@ enum Command {
     TokenCreate(vibecheck_core::flow::login::TokenArgs),
     TeamAdd(vibecheck_core::flow::login::TeamAddArgs),
     Watch(vibecheck_core::flow::login::WatchArgs),
+    WatchCheck(vibecheck_core::flow::login::WatchCheckArgs),
     Version,
     Help(&'static str),
 }
@@ -168,6 +170,7 @@ fn run(command: &Command) -> Exit {
             stdout: (*text).to_string(),
         },
         Command::Watch(a) => flow::login::run_watch(&world, a),
+        Command::WatchCheck(a) => flow::login::run_watch_check(&world, a),
         Command::Version => Exit {
             code: flow::EXIT_PASS,
             stdout: version_line(),
@@ -207,6 +210,9 @@ fn parse(args: &[String]) -> Result<Command, String> {
         "whoami" => login_cmd::parse_server(rest, "whoami").map(Command::Whoami),
         "token" => login_cmd::parse_token(rest).map(Command::TokenCreate),
         "team" => login_cmd::parse_team(rest).map(Command::TeamAdd),
+        "watch" if rest.first().is_some_and(|a| a == "check") => {
+            login_cmd::parse_watch_check(&rest[1..]).map(Command::WatchCheck)
+        }
         "watch" => login_cmd::parse_watch(rest).map(Command::Watch),
         "-h" | "--help" | "help" => match rest {
             [] => Ok(Command::Help(HELP)),

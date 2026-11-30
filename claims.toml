@@ -2013,9 +2013,8 @@ files = ["crates/vibecheck/tests/claim_watch.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
-# Asked for by the recording review (G5, I29, I30, G6, G7): submit made four
-# commits, needed a path built from a hash and the URL again, and printed 14
-# lines of internal labels and full hashes.
+# Asked for by the re-shoot's live-use part (G17, one step further): seeing a
+# watched app's claims checked took two curl calls and reading signed JSON.
 
 [[claim]]
 id = "plain-submit-makes-one-commit-for-the-change"
@@ -2213,3 +2212,19 @@ run = "cargo test -p vibecheck --test claim_lookup_signed_session_plainly --lock
 files = ["crates/vibecheck/tests/claim_lookup_signed_session_plainly.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "watch-check-runs-live-use-and-outside-checks-plainly"
+says = "vibecheck watch check [<app>] has the signed-in team server run its live-use check and every outside check for the watched app now, and prints one plain line per claim (holds, is BROKEN, not shown) with how many checks live use saw when the signed record says; it exits non-zero when a claim is broken, a check could not tell or could not run, or no claim was checked, and checks nothing for an app the team server does not watch."
+depends_on = ["crates/vibecheck-core/src/flow/login.rs", "crates/vibecheck/src/login_cmd.rs", "crates/vibecheck/src/main.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_watch_check --locked"
+files = ["crates/vibecheck/tests/claim_watch_check.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# Asked for by the recording review (G5, I29, I30, G6, G7): submit made four
+# commits, needed a path built from a hash and the URL again, and printed 14
+# lines of internal labels and full hashes.

@@ -85,6 +85,14 @@ pub struct TeamAddArgs {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WatchCheckArgs {
+    pub server: Option<String>,
+    /// The app's name or the watch's id; needed when the team watches more
+    /// than one app.
+    pub watch: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WatchArgs {
     pub server: Option<String>,
     /// The app's signed evidence export.
@@ -135,6 +143,10 @@ pub fn run_token_create(w: &World, args: &TokenArgs) -> Exit {
 
 pub fn run_watch(w: &World, args: &WatchArgs) -> Exit {
     finish(w, watch(w, args))
+}
+
+pub fn run_watch_check(w: &World, args: &WatchCheckArgs) -> Exit {
+    finish(w, watch_check(w, args))
 }
 
 pub fn run_team_add(w: &World, args: &TeamAddArgs) -> Exit {
@@ -549,6 +561,219 @@ fn runtime_key(bytes: &[u8], environment: &str) -> Result<(Option<String>, Strin
             "more than one [[evidence_key]] for environment {environment:?}"
         )),
     }
+}
+
+/// Seconds the team server may spend on a live-use check, inside the time
+/// one request to it may take.
+const WATCH_CHECK_WAIT_SECS: u64 = 50;
+
+/// Asks the team server to check a watched app now: its live-use check of
+/// the app's signed export, then every outside check the team server's
+/// operator set up for it. Prints one plain line per claim, as the team
+/// server reports it, and fails when any claim is broken or a check could
+/// not run.
+fn watch_check(w: &World, args: &WatchCheckArgs) -> Result<Exit, Stop> {
+    let all = load(w)?;
+    let server = pick_server(&all, args.server.as_deref())?;
+    let token = token_for(w, &server)?;
+    with_work(w, Some(&token), |s| {
+        let (status, body) = call(
+            w,
+            s,
+            "watches",
+            "GET",
+            &format!("{server}/v1/watches"),
+            None,
+        )?;
+        if status != 200 {
+            return Ok(refused("to list the team's watches", status, &body));
+        }
+        let watch = pick_watch(&json_of(&body)?, args.watch.as_deref()).map_err(Stop::Usage)?;
+        let id = watch["id"].as_str().unwrap_or_default();
+        let app = watch["app"].as_str().unwrap_or(id);
+        let env = watch["pinned_key"]["environment"]
+            .as_str()
+            .unwrap_or("production");
+        let mut out = format!("Live use of {app} ({env}), checked by the team server now:\n");
+        let mut ok = live_use(w, s, &server, id, &mut out)?;
+        let target = format!("{server}/v1/watches/{id}/probes/run");
+        let (status, body) = call(w, s, "probes", "POST", &target, None)?;
+        if status == 200 {
+            ok &= outside_checks(&json_of(&body)?, &mut out);
+        } else {
+            out.push_str(&format!(
+                "Outside checks did not run (HTTP {status}): {}\n",
+                reason(&body)
+            ));
+            ok = false;
+        }
+        Ok(if ok { pass(out) } else { fail(out) })
+    })
+}
+
+/// The active watch named `given` (its app or id), or the only one.
+fn pick_watch(list: &Value, given: Option<&str>) -> Result<Value, String> {
+    let active: Vec<&Value> = list["watches"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|w| w["active"] != json!(false))
+        .filter(|w| {
+            w["id"]
+                .as_str()
+                .is_some_and(|i| !i.is_empty() && i.bytes().all(|b| b.is_ascii_alphanumeric()))
+        })
+        .collect();
+    let named: Vec<&&Value> = active
+        .iter()
+        .filter(|w| given.is_none_or(|g| w["id"] == json!(g) || w["app"] == json!(g)))
+        .collect();
+    match (named.as_slice(), given) {
+        ([one], _) => Ok((**one).clone()),
+        ([], Some(g)) => Err(format!("the team server watches no app called {g:?}")),
+        ([], None) => Err(
+            "the team server watches no app yet: vibecheck watch <export url> starts one".into(),
+        ),
+        (_, _) => Err(format!(
+            "the team server watches more than one app; name one: {}",
+            active
+                .iter()
+                .filter_map(|w| w["app"].as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        )),
+    }
+}
+
+/// Runs the live-use check and adds its lines; false when it found a
+/// broken claim or could not finish.
+fn live_use(w: &World, s: &Work, server: &str, id: &str, out: &mut String) -> Result<bool, Stop> {
+    let target = format!("{server}/v1/watches/{id}/check?wait_secs={WATCH_CHECK_WAIT_SECS}");
+    let (status, body) = call(w, s, "check", "POST", &target, None)?;
+    if status == 504 {
+        out.push_str(&format!(
+            "  the check took longer than {WATCH_CHECK_WAIT_SECS} seconds; the team server still records it\n"
+        ));
+        return Ok(false);
+    }
+    if status != 200 {
+        out.push_str(&format!(
+            "  the check did not run (HTTP {status}): {}\n",
+            reason(&body)
+        ));
+        return Ok(false);
+    }
+    let sha = json_of(&body)?["entry"]["document_sha256"]
+        .as_str()
+        .filter(|h| h.len() == 64 && h.bytes().all(|b| b.is_ascii_hexdigit()))
+        .map(str::to_string)
+        .ok_or_else(|| Stop::Internal("the team server's answer names no record".into()))?;
+    let (status, body) = call(
+        w,
+        s,
+        "record",
+        "GET",
+        &format!("{server}/v1/records/{sha}"),
+        None,
+    )?;
+    if status != 200 {
+        out.push_str(&format!(
+            "  its record could not be read (HTTP {status}): {}\n",
+            reason(&body)
+        ));
+        return Ok(false);
+    }
+    Ok(live_lines(&json_of(&body)?, out))
+}
+
+/// One line per claim of a signed live-use record, with how much it saw
+/// when the record says; false unless nothing is broken and the check ran.
+fn live_lines(doc: &Value, out: &mut String) -> bool {
+    let outcome = doc["outcome"].as_str().unwrap_or_default();
+    let mut ok = outcome == "no_contradiction";
+    if !matches!(outcome, "no_contradiction" | "contradicted") {
+        let reason = doc["reason"].as_str().unwrap_or("no reason given");
+        out.push_str(&format!("  the check could not finish: {reason}\n"));
+    }
+    let claims: Vec<&Value> = doc["claims"].as_array().into_iter().flatten().collect();
+    if claims.is_empty() {
+        out.push_str("  no claims were checked\n");
+        ok = false;
+    }
+    for c in claims {
+        let id = c["id"].as_str().unwrap_or("?");
+        let state = match c["standing"].as_str().unwrap_or_default() {
+            "holding" => "holds in live use".to_string(),
+            "contradicted" => {
+                ok = false;
+                "is BROKEN in live use".to_string()
+            }
+            "not_enough" => "is not shown yet: too few checks so far".to_string(),
+            "not_observed" => "has not been seen in live use yet".to_string(),
+            other => format!("is {}", other.replace('_', " ")),
+        };
+        out.push_str(&format!("  {id} {state}{}\n", seen_words(&c["seen"])));
+    }
+    ok
+}
+
+/// ": 24 checks, none failed (20 needed)", or nothing for a record made
+/// before records said how much they saw.
+fn seen_words(seen: &Value) -> String {
+    let (Some(checked), Some(failed), Some(needed)) = (
+        seen["checked"].as_u64(),
+        seen["failed"].as_u64(),
+        seen["needed"].as_u64(),
+    ) else {
+        return String::new();
+    };
+    let checks = if checked == 1 {
+        "1 check".to_string()
+    } else {
+        format!("{checked} checks")
+    };
+    let failed = if failed == 0 {
+        "none".to_string()
+    } else {
+        failed.to_string()
+    };
+    format!(": {checks}, {failed} failed ({needed} needed)")
+}
+
+/// One line per outside check the team server ran; false when one found
+/// its claim broken or did not run.
+fn outside_checks(answer: &Value, out: &mut String) -> bool {
+    let results: Vec<&Value> = answer["results"].as_array().into_iter().flatten().collect();
+    if results.is_empty() {
+        out.push_str("No outside checks are set up for this app.\n");
+        return true;
+    }
+    out.push_str("Outside checks, run by the team server now:\n");
+    let mut ok = true;
+    for r in results {
+        let claim = r["claim"].as_str().unwrap_or("?");
+        let line = match (r["outcome"].as_str(), r["error"].as_str()) {
+            (Some("holds"), _) => format!("{claim} holds"),
+            (Some("broken"), _) => {
+                ok = false;
+                format!("{claim} is BROKEN")
+            }
+            (Some("inconclusive"), _) => {
+                ok = false;
+                format!("{claim} is not shown: the check could not tell")
+            }
+            (Some(other), _) => {
+                ok = false;
+                format!("{claim}: {}", other.replace('_', " "))
+            }
+            (None, e) => {
+                ok = false;
+                format!("{claim}: did not run: {}", e.unwrap_or("no reason given"))
+            }
+        };
+        out.push_str(&format!("  {line}\n"));
+    }
+    ok
 }
 
 /// A GitHub login as the server keeps it: 1 to 39 letters, digits and

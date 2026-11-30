@@ -1,7 +1,7 @@
 //! Arguments for `login`, `logout`, `whoami` and `token create`.
 
 use vibecheck_core::flow::login::{
-    LoginArgs, Method, ServerArgs, TeamAddArgs, TokenArgs, WatchArgs,
+    LoginArgs, Method, ServerArgs, TeamAddArgs, TokenArgs, WatchArgs, WatchCheckArgs,
 };
 
 fn value<'a>(it: &mut std::slice::Iter<'a, String>, flag: &str) -> Result<&'a str, String> {
@@ -80,6 +80,25 @@ pub fn parse_team(rest: &[String]) -> Result<TeamAddArgs, String> {
     }
     if a.login.is_empty() {
         return Err("team add needs a GitHub login, such as octocat".into());
+    }
+    Ok(a)
+}
+
+pub fn parse_watch_check(rest: &[String]) -> Result<WatchCheckArgs, String> {
+    let mut a = WatchCheckArgs {
+        server: None,
+        watch: None,
+    };
+    let mut it = rest.iter();
+    while let Some(arg) = it.next() {
+        match arg.as_str() {
+            "--server" => a.server = Some(value(&mut it, arg)?.into()),
+            flag if flag.starts_with('-') => {
+                return Err(format!("watch check: unexpected flag {flag:?}"))
+            }
+            app if a.watch.is_none() => a.watch = Some(app.into()),
+            other => return Err(format!("watch check: unexpected argument {other:?}")),
+        }
     }
     Ok(a)
 }
