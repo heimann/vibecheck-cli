@@ -123,7 +123,7 @@ refuses stays self-signed and is reported; it does not change the exit code.
 
 `vibecheck login` saves the team server's public key to
 `~/.config/vibecheck/ledger_keys`, so its countersignatures count with no
-step by hand. It takes the key on trust from the server it signed in to,
+step by hand. It takes the key on trust from the team server it signed in to,
 and refuses one that did not sign the login's session. While signed in,
 `claims` and `gate` read that file when no `--ledger-key` is given, and
 plain `vibecheck gate` requires re-run (the team server ran the checks

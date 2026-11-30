@@ -110,17 +110,17 @@ If the check is red with "the team server has not countersigned this run", the
 team server is up but never got this run. Send it with `vibecheck submit`, then
 re-run the job.
 
-What the server adds:
+What the team server adds:
 
 - **someone other than the agent saw this exact run, and when.** A record
-  can't be made later and dated back, or swapped after the fact. The server's
+  can't be made later and dated back, or swapped after the fact. The team server's
   log would not match;
 - **with a team set, it came from your team's account,** not from any key on
   the internet;
-- **the server recomputed the result from the logs.**
+- **the team server recomputed the result from the logs.**
 
 What it still does not show: that the run wasn't faked by whoever holds the
-agent's key before it was sent. A server that re-runs the checks itself would
+agent's key before it was sent. A team server that re-runs the checks itself would
 close that, and it isn't turned on yet.
 
 ## Details
