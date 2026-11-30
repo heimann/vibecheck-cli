@@ -1907,3 +1907,20 @@ run = "cargo test -p vibecheck --test claim_team_add --locked"
 files = ["crates/vibecheck/tests/claim_team_add.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "help-and-first-errors-are-plain"
+says = "vibecheck help (and --help, -h) prints a short list of the first commands and exits 0, with every option under vibecheck help all; a usage error names the problem in a line and points to vibecheck help instead of printing every option; an unknown name, a first commit with nothing to compare with, and signing out or asking who you are while signed out each read as one plain sentence, and logout while signed out is not an error."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_plain_help --locked"
+files = ["crates/vibecheck/tests/claim_plain_help.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# Help now exits 0 on stdout, usage errors no longer print the option list,
+# and four messages are reworded.
+[claim.compare]
+declared = ["exit_code", "error_text", "messages"]

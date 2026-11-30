@@ -23,6 +23,22 @@ use vibecheck_core::limits::MAX_HISTORY_COMMITS;
 use vibecheck_core::screen::Style;
 use vibecheck_core::traits::World;
 
+/// What `vibecheck help` prints: the commands a new user needs first.
+const HELP: &str = "vibecheck runs your repo's checks on a clean copy of each commit and commits a signed record of what passed.
+
+  vibecheck                       check the commit you're on
+  vibecheck adopt                 set up vibecheck from your CI
+  vibecheck <commit>              did this commit pass?
+  vibecheck explain <commit>      why it passed or failed
+  vibecheck logs <commit> <check> one check's log
+  vibecheck history               every commit on main and whether it passed
+  vibecheck claims                every claim and whether it holds
+  vibecheck gate                  is this change ready to ship?
+  vibecheck login --server <url>  sign in to your team server
+
+Every command and option: vibecheck help all
+";
+
 const USAGE: &str = "usage:
   vibecheck [--rerun] [--json] [verify flags]   check what you're on (skips the run if it is already proven)
   vibecheck <commit|jj change|branch> [--base <ref>] [--json] [--offline] [--ledger <url> [--ledger-team <team>]]
@@ -82,6 +98,7 @@ enum Command {
     TokenCreate(vibecheck_core::flow::login::TokenArgs),
     TeamAdd(vibecheck_core::flow::login::TeamAddArgs),
     Version,
+    Help(&'static str),
 }
 
 fn main() {
@@ -93,7 +110,7 @@ fn main() {
     let exit = match parse(&args) {
         Ok(command) => run(&command),
         Err(message) => {
-            eprintln!("vibecheck: {message}\n{USAGE}");
+            eprintln!("vibecheck: {message}\nvibecheck help lists the commands.");
             Exit {
                 code: EXIT_USAGE,
                 stdout: String::new(),
@@ -143,6 +160,10 @@ fn run(command: &Command) -> Exit {
         Command::Whoami(a) => flow::login::run_whoami(&world, a),
         Command::TokenCreate(a) => flow::login::run_token_create(&world, a),
         Command::TeamAdd(a) => flow::login::run_team_add(&world, a),
+        Command::Help(text) => Exit {
+            code: flow::EXIT_PASS,
+            stdout: (*text).to_string(),
+        },
         Command::Version => Exit {
             code: flow::EXIT_PASS,
             stdout: version_line(),
@@ -182,7 +203,11 @@ fn parse(args: &[String]) -> Result<Command, String> {
         "whoami" => login_cmd::parse_server(rest, "whoami").map(Command::Whoami),
         "token" => login_cmd::parse_token(rest).map(Command::TokenCreate),
         "team" => login_cmd::parse_team(rest).map(Command::TeamAdd),
-        "-h" | "--help" | "help" => Err("help".into()),
+        "-h" | "--help" | "help" => match rest {
+            [] => Ok(Command::Help(HELP)),
+            [all] if all == "all" => Ok(Command::Help(USAGE)),
+            _ => Err(format!("{name} takes nothing, or all")),
+        },
         _ => parse_lookup(args, "lookup").map(Command::Lookup),
     }
 }

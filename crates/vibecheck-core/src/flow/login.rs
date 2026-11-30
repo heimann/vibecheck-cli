@@ -201,6 +201,9 @@ fn login(w: &World, args: &LoginArgs) -> Result<Exit, Stop> {
 
 fn logout(w: &World, args: &ServerArgs) -> Result<Exit, Stop> {
     let mut all = load(w)?;
+    if all.is_empty() && args.server.is_none() {
+        return Ok(pass("Not signed in.\n".to_string()));
+    }
     let url = pick_server(&all, args.server.as_deref())?;
     let Some(saved) = all.remove(&url) else {
         return Err(Stop::Usage(format!("not signed in to {url}")));
@@ -795,7 +798,8 @@ fn pick_server(all: &BTreeMap<String, Saved>, given: Option<&str>) -> Result<Str
     match (urls.next(), urls.next()) {
         (Some(only), None) => Ok(only.clone()),
         (None, _) => Err(Stop::Usage(
-            "not signed in anywhere: run vibecheck login --server <url>".into(),
+            "not signed in. Sign in with vibecheck login --server <your team server's address>"
+                .into(),
         )),
         _ => Err(Stop::Usage(format!(
             "signed in to several servers; say which with --server ({})",

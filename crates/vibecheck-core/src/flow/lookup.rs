@@ -135,8 +135,12 @@ pub fn resolve(w: &World, cx: &Context, is_jj: bool, name: &str) -> Result<Targe
         (Kind::Commit, c, None)
     } else {
         return Err(Stop::Usage(format!(
-            "{name:?} names no commit, branch{} here",
-            if is_jj { ", or jj change" } else { "" }
+            "no commit{} called {name:?} here",
+            if is_jj {
+                ", branch or jj change"
+            } else {
+                " or branch"
+            }
         )));
     };
     let info = w.git.commit_info(repo, &commit).map_err(internal)?;
@@ -1543,16 +1547,9 @@ fn default_base(w: &World, cx: &Context, base: &str, head: &str) -> Result<Strin
         return Ok(c.clone());
     }
     Err(Stop::Usage(if is_change.is_empty() {
-        format!(
-            "no branch to compare this change with: none of {} exists here. Pass --base <the commit or branch this change starts from>, such as --base HEAD~1",
-            candidates.join(", ")
-        )
+        "no main or master branch here to compare this change with. Pass --base <the commit this change starts from>, such as --base HEAD~1".to_string()
     } else {
-        format!(
-            "{} is this change itself, and nothing else to compare with exists ({}). Pass --base <the commit this change starts from>, such as --base HEAD~1",
-            is_change.join(" and "),
-            candidates.join(", ")
-        )
+        "nothing to compare this change with yet. Pass --base <the commit before it>, such as --base HEAD~1".to_string()
     }))
 }
 
