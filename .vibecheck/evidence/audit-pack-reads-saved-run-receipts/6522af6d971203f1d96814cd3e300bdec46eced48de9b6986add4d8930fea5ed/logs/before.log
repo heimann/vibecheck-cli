@@ -1,0 +1,27 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-43b92927f9b8-24dce52305af07b4-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-43b92927f9b8-24dce52305af07b4-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-43b92927f9b8-24dce52305af07b4-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-43b92927f9b8-24dce52305af07b4-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-43b92927f9b8-24dce52305af07b4-base/gate/core)
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-43b92927f9b8-24dce52305af07b4-base/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.42s
+     Running tests/saved_run_receipts.rs (target/debug/build/vibecheck-audit/f8251289a1b70332/out/saved_run_receipts-f8251289a1b70332)
+
+running 1 test
+test saved_run_receipts_are_carried ... FAILED
+
+failures:
+
+---- saved_run_receipts_are_carried stdout ----
+
+thread 'saved_run_receipts_are_carried' (2237028) panicked at compliance/tests/saved_run_receipts.rs:19:5:
+CLAIM-FAILED: the pack leaves out the run receipt submit saved beside a committed bundle
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    saved_run_receipts_are_carried
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+error: test failed, to rerun pass `-p vibecheck-audit --test saved_run_receipts`

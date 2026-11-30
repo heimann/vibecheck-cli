@@ -1,0 +1,10 @@
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-43b92927f9b8-24dce52305af07b4/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.96s
+     Running tests/review_author_bundle.rs (target/debug/build/vibecheck/b7470df372f51529/out/review_author_bundle-b7470df372f51529)
+
+running 1 test
+test the_review_attaches_the_author_bundle_only_when_it_matches ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.53s
+

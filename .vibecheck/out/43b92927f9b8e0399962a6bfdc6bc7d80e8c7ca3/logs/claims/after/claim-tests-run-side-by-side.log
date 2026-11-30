@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-43b92927f9b8-24dce52305af07b4/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running tests/claim_parallel.rs (target/debug/build/vibecheck/8971a5fccb20cc46/out/claim_parallel-8971a5fccb20cc46)
+
+running 1 test
+test claim_tests_run_together_but_never_two_sharing_a_lock ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.21s
+
