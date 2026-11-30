@@ -1,0 +1,35 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-67e9ba92e31d-4068db252f65b9e0-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-67e9ba92e31d-4068db252f65b9e0-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-67e9ba92e31d-4068db252f65b9e0-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-67e9ba92e31d-4068db252f65b9e0-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-67e9ba92e31d-4068db252f65b9e0-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-67e9ba92e31d-4068db252f65b9e0-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-67e9ba92e31d-4068db252f65b9e0-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-67e9ba92e31d-4068db252f65b9e0-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-67e9ba92e31d-4068db252f65b9e0-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.15s
+     Running tests/claim_watch.rs (target/debug/build/vibecheck/c967228fe6066de1/out/claim_watch-c967228fe6066de1)
+
+running 1 test
+test watch_registers_the_key_committed_on_the_branch_and_nothing_else ... FAILED
+
+failures:
+
+---- watch_registers_the_key_committed_on_the_branch_and_nothing_else stdout ----
+
+thread 'watch_registers_the_key_committed_on_the_branch_and_nothing_else' (3833912) panicked at crates/vibecheck/tests/claim_watch.rs:122:5:
+CLAIM-FAILED: watch did not register main's committed key, without the remote's password (exit 2): null
+
+--- stderr ---
+vibecheck: lookup: unexpected argument "https://box-office.example/api/evidence"
+vibecheck help lists the commands.
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    watch_registers_the_key_committed_on_the_branch_and_nothing_else
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_watch`

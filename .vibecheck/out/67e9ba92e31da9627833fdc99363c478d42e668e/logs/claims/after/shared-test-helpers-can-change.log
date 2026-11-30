@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-67e9ba92e31d-4068db252f65b9e0/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.71s
+     Running tests/claim_shared_helper.rs (target/debug/build/vibecheck/ac80df9e2dd9bd0c/out/claim_shared_helper-ac80df9e2dd9bd0c)
+
+running 1 test
+test a_new_claim_may_edit_a_test_helper_the_old_code_already_has ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.15s
+
