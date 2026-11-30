@@ -1,0 +1,10 @@
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-bb1617899af4-f260580252a4d773/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.64s
+     Running tests/claim_tools.rs (target/debug/build/vibecheck/7fd004da53e1cfa6/out/claim_tools-7fd004da53e1cfa6)
+
+running 1 test
+test a_run_records_the_versions_the_checks_path_gives ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
