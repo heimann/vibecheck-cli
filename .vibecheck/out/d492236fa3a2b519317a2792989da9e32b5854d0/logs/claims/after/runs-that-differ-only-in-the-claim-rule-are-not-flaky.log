@@ -1,0 +1,10 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-d492236fa3a2-65be8f0434712f9a/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+     Running tests/claim_disagree_claim_rule.rs (target/debug/build/vibecheck/e524a36bfeecf0e4/out/claim_disagree_claim_rule-e524a36bfeecf0e4)
+
+running 2 tests
+test a_check_that_failed_then_passed_is_still_called_flaky ... ok
+test a_claim_rule_failure_then_a_reason_is_not_called_flaky ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
