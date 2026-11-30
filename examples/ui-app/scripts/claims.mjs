@@ -7,12 +7,23 @@
 //
 //   node examples/ui-app/scripts/claims.mjs [--base origin/main]
 //
-// Exits 0 only when every claim reaches its required strength. Logs go to
+// Under vibecheck verify, the base is the run's own ($VIBECHECK_BASE_COMMIT),
+// whatever --base says, so both compare against the same commit.
+//
+// A kept claim (unchanged since the base) is judged as verify judges it:
+// its test must pass on the new code, and its strength comes from the
+// evidence records committed for it, which this script does not read, so it
+// says "kept" rather than holds. When the change touched what a kept claim
+// depends on, it reads "old cases only": its test passing shows only that
+// the old cases still pass.
+//
+// Exits 0 unless a claim's test fails on the new code, or a new or
+// redefined claim does not reach its required strength. Logs go to
 // $TMPDIR/vibecheck-claims/<head>/, never into the repo.
 import { execFileSync, spawnSync } from "node:child_process"
 import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { dirname, join } from "node:path"
+import { dirname, join, matchesGlob } from "node:path"
 import { parse } from "smol-toml"
 
 const claimsPath = "examples/ui-app/claims.toml"
@@ -32,7 +43,8 @@ if (dirty !== "") {
   process.exit(3)
 }
 const head = git("rev-parse", "HEAD")
-const base = git("merge-base", baseArg, head)
+const base = process.env.VIBECHECK_BASE_COMMIT || git("merge-base", baseArg, head)
+const touched = git("diff", "--name-only", base, head).split("\n").filter((p) => p !== "")
 
 const claimsAt = (commit) => {
   try {
@@ -104,6 +116,14 @@ const results = []
 for (const claim of headClaims) {
   const isNew = baseClaims.get(claim.id) !== canonical(claim)
   const row = { id: claim.id, isNew, required: claim.required_strength, labels: [], notes: [] }
+  if (!isNew) {
+    const own = new Set(claim.test?.files ?? [])
+    const hit = touched.filter((p) => !own.has(p) && (claim.depends_on ?? []).some((g) => matchesGlob(p, g)))
+    if (hit.length > 0) {
+      row.oldCasesOnly = true
+      row.notes.push(`this change touched ${hit.slice(0, 5).join(", ")}${hit.length > 5 ? ", ..." : ""}: its test passing shows only the old cases`)
+    }
+  }
   results.push(row)
   if (claim.test === undefined) {
     row.notes.push("no test: needs outside evidence")
@@ -150,15 +170,23 @@ for (const claim of headClaims) {
 }
 
 const order = ["checked", "shown", "shown_broadly"]
-const meets = (row) =>
-  !row.broken && row.labels.some((label) =>
+const earned = (row) =>
+  row.labels.some((label) =>
     label === row.required ||
     (order.includes(row.required) && order.indexOf(label) >= order.indexOf(row.required))
   )
+// A kept claim's strength is in its committed records, not in this run.
+const meets = (row) => !row.broken && (row.isNew ? earned(row) : row.labels.includes("checked"))
+const stateOf = (row) =>
+  row.broken ? "broken"
+  : !row.isNew ? (row.labels.includes("checked") ? (row.oldCasesOnly ? "old-only" : "kept") : "unproven")
+  : earned(row) ? "holds"
+  : row.labels.length > 0 ? "weak"
+  : "unproven"
 
 console.log(`claims at ${head.slice(0, 12)}, base ${base.slice(0, 12)}`)
 for (const row of results) {
-  const state = row.broken ? "broken" : meets(row) ? "holds" : row.labels.length > 0 ? "weak" : "unproven"
+  const state = stateOf(row)
   console.log(
     `  ${state.padEnd(8)} ${row.id}${row.isNew ? " (new)" : ""}: ` +
       `${row.labels.join(", ") || "nothing"} (needs ${row.required})`
