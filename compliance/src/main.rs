@@ -98,7 +98,15 @@ fn export(args: &Args) -> Result<String, String> {
         None => PathBuf::from(std::env::var("HOME").map_err(|_| "HOME is not set; pass --key")?)
             .join(".config/vibecheck/signing_key"),
     };
-    let key = decode_signing_key(&read_small(&key_path)?)?;
+    if args.key.is_none() && !key_path.exists() {
+        return Err(format!(
+            "an audit pack is signed with this machine's vibecheck key, and there is none at {}. \
+             Run `vibecheck init` to make one, or pass --key <file>.",
+            key_path.display()
+        ));
+    }
+    let key = decode_signing_key(&read_small(&key_path)?)
+        .map_err(|e| format!("{} is not a vibecheck signing key: {e}", key_path.display()))?;
     let mut trust = Trust::default();
     if !args.trusted.is_empty() {
         let mut listed = Vec::new();

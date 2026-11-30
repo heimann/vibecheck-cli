@@ -1826,3 +1826,15 @@ run = "cargo test -p vibecheck-reviewer --test impl_not_broken --locked"
 files = ["reviewer/tests/impl_not_broken.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "audit-export-says-how-to-make-a-key"
+says = "On a machine with no vibecheck signing key, vibecheck-audit export stops without writing a pack and says that an audit pack is signed with this machine's vibecheck key and that vibecheck init makes one, instead of only naming a missing file."
+depends_on = ["compliance/src/main.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-audit --test export_without_key --locked"
+files = ["compliance/tests/export_without_key.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
