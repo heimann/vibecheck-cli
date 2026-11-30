@@ -1,0 +1,13 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-99faf0fd023a-6466703296987ccf/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.81s
+     Running tests/claim_global_settings.rs (target/debug/build/vibecheck/38ba3bc66f799309/out/claim_global_settings-38ba3bc66f799309)
+
+running 1 test
+test a_check_that_edits_the_global_git_config_is_named_but_still_passes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+
