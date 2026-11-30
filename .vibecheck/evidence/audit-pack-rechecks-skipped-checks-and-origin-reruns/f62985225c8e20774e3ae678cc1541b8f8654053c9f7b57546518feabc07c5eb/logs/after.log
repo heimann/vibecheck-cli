@@ -1,0 +1,10 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0ddf1d9e8aee-afa16e968fcfa42a/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s
+     Running tests/skipped_and_origin.rs (target/debug/build/vibecheck-audit/9e66e89a4e471297/out/skipped_and_origin-9e66e89a4e471297)
+
+running 1 test
+test skipped_checks_and_origin_reruns_are_rechecked ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.36s
+

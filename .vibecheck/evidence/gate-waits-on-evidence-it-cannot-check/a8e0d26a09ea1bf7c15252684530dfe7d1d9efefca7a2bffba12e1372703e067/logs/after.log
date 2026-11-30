@@ -1,0 +1,9 @@
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0ddf1d9e8aee-afa16e968fcfa42a/gate/cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.52s
+     Running tests/cant_tell.rs (target/debug/build/vibecheck-gate/38d0cef4345c1808/out/cant_tell-38d0cef4345c1808)
+
+running 1 test
+test a_record_that_fails_its_checks_keeps_the_change_waiting ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+

@@ -1,0 +1,12 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0ddf1d9e8aee-afa16e968fcfa42a/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
+     Running tests/saved_run_receipts.rs (target/debug/build/vibecheck-audit/f8251289a1b70332/out/saved_run_receipts-f8251289a1b70332)
+
+running 1 test
+test saved_run_receipts_are_carried ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+

@@ -1,0 +1,14 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.73s
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0ddf1d9e8aee-afa16e968fcfa42a/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.29s
+     Running tests/rerun_attempts.rs (target/debug/build/vibecheck-audit/e95c4d9d8ef22491/out/rerun_attempts-e95c4d9d8ef22491)
+
+running 1 test
+test the_later_rerun_decides_and_earlier_attempts_show ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+
