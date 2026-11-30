@@ -105,7 +105,7 @@ pub fn headline(b: &Attestation) -> String {
                         format!("{} claims hold only for their old cases", old.len())
                     },
                     if old.len() == 1 { "it" } else { "them" },
-                    old.join(", ")
+                    first_few(&old)
                 ),
                 Some(e) => format!("PASSED, {}", e.headline()),
                 None => "PASSED".into(),
@@ -114,6 +114,20 @@ pub fn headline(b: &Attestation) -> String {
         (_, Verdict::Pass) => "PASSED".into(),
         (_, Verdict::Fail) => "FAILED".into(),
     }
+}
+
+/// Up to three claim ids, then how many more and where to see them all, so
+/// a change that touches many claims still fits on one line.
+pub fn first_few(ids: &[&str]) -> String {
+    const SHOWN: usize = 3;
+    if ids.len() <= SHOWN {
+        return ids.join(", ");
+    }
+    format!(
+        "{} and {} more (vibecheck explain lists them)",
+        ids[..SHOWN].join(", "),
+        ids.len() - SHOWN
+    )
 }
 
 /// Each claim the run checked, with why it counts or not.
@@ -318,6 +332,9 @@ pub const EVERY_RUN: [&str; 4] = [
     "who ran it: the run says so itself",
 ];
 
+/// The not-proven line for kept claims whose code the change touched, before their ids.
+const TOUCHED: &str = "that new code this change added to what a claim depends on keeps it: ";
+
 /// The not-proven lines particular to this run, and where the rest are.
 pub fn not_proven_here(b: &Attestation) -> String {
     let mut out = String::new();
@@ -325,8 +342,14 @@ pub fn not_proven_here(b: &Attestation) -> String {
         let own = l
             .strip_prefix("  - ")
             .is_some_and(|t| !EVERY_RUN.contains(&t));
-        if own {
-            out.push_str(&format!("{l}\n"));
+        match l.strip_prefix("  - ").and_then(|t| t.strip_prefix(TOUCHED)) {
+            // explain lists every claim; here, a few and how many more.
+            Some(ids) => {
+                let ids: Vec<&str> = ids.split(", ").collect();
+                out.push_str(&format!("  - {TOUCHED}{}\n", first_few(&ids)));
+            }
+            None if own => out.push_str(&format!("{l}\n")),
+            None => {}
         }
     }
     if !out.is_empty() {
@@ -342,7 +365,7 @@ pub fn signer_text(signer: Signer) -> &'static str {
         Signer::Own => "signed by this machine's own key",
         Signer::Listed => "signed by a key in your trusted keys",
         Signer::Unvouched => {
-            "signed by a key nobody vouched for: who produced this bundle is not proven"
+            "signed by a key nobody vouched for: who made this record is not proven"
         }
     }
 }
@@ -389,10 +412,7 @@ pub fn not_proven(b: &Attestation) -> String {
             .map(|k| k.id.as_str())
             .collect();
         if !touched.is_empty() {
-            lines.push(format!(
-                "that new code this change added to what a claim depends on keeps it: {}",
-                touched.join(", ")
-            ));
+            lines.push(format!("{TOUCHED}{}", touched.join(", ")));
         }
         if c.reason.is_some() {
             lines.push(

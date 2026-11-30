@@ -425,7 +425,7 @@ fn old_cases_line(f: &Findings) -> String {
         n => format!(
             "[!] NOT PROVEN FOR THIS CHANGE: {n} claims hold only for their old cases; the change \
              touched code they depend on: {}\n",
-            old.join(", ")
+            crate::flow::show::first_few(&old)
         ),
     }
 }
