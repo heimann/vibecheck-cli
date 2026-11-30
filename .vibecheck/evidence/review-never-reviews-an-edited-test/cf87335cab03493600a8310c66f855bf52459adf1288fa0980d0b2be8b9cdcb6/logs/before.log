@@ -1,0 +1,41 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-d2d477112cc3-b6464d1cb85a599f-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-d2d477112cc3-b6464d1cb85a599f-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-d2d477112cc3-b6464d1cb85a599f-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-d2d477112cc3-b6464d1cb85a599f-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-d2d477112cc3-b6464d1cb85a599f-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-d2d477112cc3-b6464d1cb85a599f-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-d2d477112cc3-b6464d1cb85a599f-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-d2d477112cc3-b6464d1cb85a599f-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-d2d477112cc3-b6464d1cb85a599f-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.55s
+     Running tests/review_edited_test.rs (target/debug/build/vibecheck/bcb55b6f98c6b66c/out/review_edited_test-bcb55b6f98c6b66c)
+
+running 1 test
+test an_edited_test_never_reads_holds_reviewed ... FAILED
+
+failures:
+
+---- an_edited_test_never_reads_holds_reviewed stdout ----
+
+thread 'an_edited_test_never_reads_holds_reviewed' (1548362) panicked at crates/vibecheck/tests/review_edited_test.rs:136:5:
+CLAIM-FAILED: a change that dropped a guard and weakened the test reads holds: vibecheck review of 7a298387b60c
+  big: noticed 4 of 4 deliberate breaks -> holds, reviewed
+findings: 0 (0 open)
+This report is for people; the gate counts only the evidence records, and only by their own rule.
+report: /tmp/vibecheck-edited-weak-1548361/repo/.vibecheck/r/report.json
+vibecheck review: reviewing 7a298387b60c0029c2c19e636849a6c47d15bd18 in /tmp/vibecheck-edited-weak-1548361/.cache/vibecheck/worktrees/vibecheck-review-7a298387b60c-17f6bfb55ed817fd
+vibecheck review: big: running its test as committed
+vibecheck review: big: break 1 at price.py:3 (return-value)
+vibecheck review: big: break 2 at price.py:3 (arithmetic)
+vibecheck review: big: break 3 at price.py:3 (number)
+vibecheck review: big: break 4 at price.py:3 (number)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    an_edited_test_never_reads_holds_reviewed
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.18s
+
+error: test failed, to rerun pass `-p vibecheck --test review_edited_test`

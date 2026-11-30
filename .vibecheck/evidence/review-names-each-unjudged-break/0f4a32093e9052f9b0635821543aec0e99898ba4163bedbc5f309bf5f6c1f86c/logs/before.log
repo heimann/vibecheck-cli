@@ -1,0 +1,22 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-d2d477112cc3-b6464d1cb85a599f-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+     Running tests/review_unjudged_named.rs (target/debug/build/vibecheck/f30e15345332e551/out/review_unjudged_named-f30e15345332e551)
+
+running 1 test
+test each_unjudged_break_is_named_with_where_and_why ... FAILED
+
+failures:
+
+---- each_unjudged_break_is_named_with_where_and_why stdout ----
+
+thread 'each_unjudged_break_is_named_with_where_and_why' (1548656) panicked at crates/vibecheck/tests/review_unjudged_named.rs:105:5:
+CLAIM-FAILED: the unjudged finding does not name each break with its file, line and why: 9 of the breaks tried against big could not be judged: the test failed without saying a test failed, timed out, changed tracked files, or the code did not build.
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    each_unjudged_break_is_named_with_where_and_why
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.14s
+
+error: test failed, to rerun pass `-p vibecheck --test review_unjudged_named`
