@@ -1992,3 +1992,18 @@ run = "cargo test -p vibecheck --test claim_login_trusts_server --locked"
 files = ["crates/vibecheck/tests/claim_login_trusts_server.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+# Asked for by the recording review (G17): watching an app was a hand-built
+# JSON body and curl with the login token pulled out of credentials.json.
+
+[[claim]]
+id = "watch-registers-the-committed-key"
+says = "vibecheck watch <export url> asks the signed-in team server to watch the app with the key runtime-keys.toml lists for the environment as committed on the branch it names (main by default), never one from another branch or the working copy, with the origin URL stripped of passwords and no export token unless given; an environment with no listed key sends nothing, and a refusal says REFUSED with the server's reason and exits non-zero."
+depends_on = ["crates/vibecheck-core/src/flow/login.rs", "crates/vibecheck/src/login_cmd.rs", "crates/vibecheck/src/main.rs", "crates/vibecheck-core/src/flow/verify.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_watch --locked"
+files = ["crates/vibecheck/tests/claim_watch.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

@@ -1,6 +1,8 @@
 //! Arguments for `login`, `logout`, `whoami` and `token create`.
 
-use vibecheck_core::flow::login::{LoginArgs, Method, ServerArgs, TeamAddArgs, TokenArgs};
+use vibecheck_core::flow::login::{
+    LoginArgs, Method, ServerArgs, TeamAddArgs, TokenArgs, WatchArgs,
+};
 
 fn value<'a>(it: &mut std::slice::Iter<'a, String>, flag: &str) -> Result<&'a str, String> {
     it.next()
@@ -78,6 +80,40 @@ pub fn parse_team(rest: &[String]) -> Result<TeamAddArgs, String> {
     }
     if a.login.is_empty() {
         return Err("team add needs a GitHub login, such as octocat".into());
+    }
+    Ok(a)
+}
+
+pub fn parse_watch(rest: &[String]) -> Result<WatchArgs, String> {
+    let mut a = WatchArgs {
+        server: None,
+        url: String::new(),
+        environment: "production".into(),
+        git_ref: "main".into(),
+        every_minutes: 5,
+        export_token_file: None,
+    };
+    let mut it = rest.iter();
+    while let Some(arg) = it.next() {
+        match arg.as_str() {
+            "--server" => a.server = Some(value(&mut it, arg)?.into()),
+            "--environment" => a.environment = value(&mut it, arg)?.into(),
+            "--ref" => a.git_ref = value(&mut it, arg)?.into(),
+            "--every" => {
+                a.every_minutes = value(&mut it, arg)?
+                    .parse()
+                    .map_err(|_| "--every needs a number of minutes".to_string())?;
+            }
+            "--export-token-file" => a.export_token_file = Some(value(&mut it, arg)?.into()),
+            flag if flag.starts_with('-') => {
+                return Err(format!("watch: unexpected flag {flag:?}"))
+            }
+            url if a.url.is_empty() => a.url = url.into(),
+            other => return Err(format!("watch: unexpected argument {other:?}")),
+        }
+    }
+    if a.url.is_empty() {
+        return Err("watch needs the app's evidence export URL".into());
     }
     Ok(a)
 }

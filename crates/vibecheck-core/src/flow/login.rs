@@ -30,9 +30,9 @@ use crate::keys::{
     parse_trusted_keys, signing_key_from_seed,
 };
 use crate::limits::{
-    LEDGER_TIMEOUT_SECS, LOGIN_POLL_SECS, MAX_CREDENTIALS_BYTES, MAX_ID_TOKEN_BYTES,
-    MAX_KEY_FILE_BYTES, MAX_LOGIN_RESPONSE_BYTES, MAX_LOGIN_WAIT_SECS, MAX_SAVED_LOGINS,
-    MAX_TOKEN_BYTES, MAX_TOKEN_DAYS,
+    LEDGER_TIMEOUT_SECS, LOGIN_POLL_SECS, MAX_CONFIG_BYTES, MAX_CREDENTIALS_BYTES,
+    MAX_ID_TOKEN_BYTES, MAX_KEY_FILE_BYTES, MAX_LOGIN_RESPONSE_BYTES, MAX_LOGIN_WAIT_SECS,
+    MAX_SAVED_LOGINS, MAX_TOKEN_BYTES, MAX_TOKEN_DAYS,
 };
 use crate::receipt::LEDGER_KEYS_FILE;
 use crate::session::{self, Statement};
@@ -47,6 +47,10 @@ const ACTIONS_TOKEN_VAR: &str = "ACTIONS_ID_TOKEN_REQUEST_TOKEN";
 const GITHUB_TOKEN_VARS: [&str; 2] = ["GH_TOKEN", "GITHUB_TOKEN"];
 const MAX_TEAM_BYTES: usize = 64;
 const MAX_LABEL_BYTES: usize = 64;
+/// Where an app's evidence keys are listed, beside claims.toml.
+const RUNTIME_KEYS_FILE: &str = "runtime-keys.toml";
+/// The longest gap `vibecheck watch --every` takes: a day.
+const MAX_WATCH_MINUTES: u64 = 24 * 60;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Method {
@@ -78,6 +82,19 @@ pub struct TeamAddArgs {
     pub server: Option<String>,
     /// A GitHub login, without `@`.
     pub login: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WatchArgs {
+    pub server: Option<String>,
+    /// The app's signed evidence export.
+    pub url: String,
+    pub environment: String,
+    /// The branch the team server reads claims.toml and runtime-keys.toml at.
+    pub git_ref: String,
+    pub every_minutes: u64,
+    /// A file holding the export's bearer token, if it needs one.
+    pub export_token_file: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -114,6 +131,10 @@ pub fn run_whoami(w: &World, args: &ServerArgs) -> Exit {
 
 pub fn run_token_create(w: &World, args: &TokenArgs) -> Exit {
     finish(w, token_create(w, args))
+}
+
+pub fn run_watch(w: &World, args: &WatchArgs) -> Exit {
+    finish(w, watch(w, args))
 }
 
 pub fn run_team_add(w: &World, args: &TeamAddArgs) -> Exit {
@@ -402,6 +423,130 @@ fn team_add(w: &World, args: &TeamAddArgs) -> Result<Exit, Stop> {
              `vibecheck login --server {url} --team {team}`\n"
         )))
     })
+}
+
+/// Asks the team server to watch a running app: it fetches the app's signed
+/// export on a schedule and checks it against the claims at `git_ref`. The
+/// key it will accept is the one runtime-keys.toml lists for the environment
+/// as committed at that branch, never the working copy, and the team server
+/// pins it, so a later edit to the repo cannot make another key count.
+fn watch(w: &World, args: &WatchArgs) -> Result<Exit, Stop> {
+    let all = load(w)?;
+    let server = pick_server(&all, args.server.as_deref())?;
+    let app_url = base_url(&args.url, "the app's export URL")?;
+    if args.every_minutes == 0 || args.every_minutes > MAX_WATCH_MINUTES {
+        return Err(Stop::Usage(format!(
+            "--every takes minutes from 1 to {MAX_WATCH_MINUTES}"
+        )));
+    }
+    let (app, request) = watch_request(w, args, &app_url)?;
+    let token = token_for(w, &server)?;
+    with_work(w, Some(&token), |s| {
+        let target = format!("{server}/v1/watches");
+        let (status, body) = call(w, s, "watch", "POST", &target, Some(&request))?;
+        if status != 200 && status != 201 {
+            return Ok(refused(&format!("to watch {app_url}"), status, &body));
+        }
+        let every = match args.every_minutes {
+            1 => "minute".to_string(),
+            n => format!("{n} minutes"),
+        };
+        Ok(pass(format!(
+            "ok: watching {app} ({}) every {every}: the team server checks {app_url} \
+             against the claims on {}, and accepts only the key {RUNTIME_KEYS_FILE} lists there now\n",
+            args.environment, args.git_ref
+        )))
+    })
+}
+
+/// The app's name and the watch request, from what is committed at
+/// `args.git_ref` and the origin remote, credentials removed.
+fn watch_request(w: &World, args: &WatchArgs, app_url: &str) -> Result<(String, Value), Stop> {
+    let cwd = w.fs.current_dir().map_err(internal)?;
+    let repo = w.git.repo_root(&cwd).map_err(Stop::Usage)?;
+    let commit = [
+        format!("refs/heads/{}", args.git_ref),
+        format!("refs/remotes/origin/{}", args.git_ref),
+    ]
+    .iter()
+    .find_map(|r| w.git.resolve_commit(&repo, r).ok().flatten())
+    .ok_or_else(|| {
+        Stop::Usage(format!(
+            "no branch {} here; pass --ref <branch>",
+            args.git_ref
+        ))
+    })?;
+    let keys = w
+        .git
+        .read_file_at(&repo, &commit, RUNTIME_KEYS_FILE, MAX_CONFIG_BYTES)
+        .map_err(internal)?
+        .ok_or_else(|| {
+            Stop::Usage(format!(
+                "{} has no {RUNTIME_KEYS_FILE}, which names the key the app signs its export with",
+                args.git_ref
+            ))
+        })?;
+    let (app, public_key) = runtime_key(&keys, &args.environment)
+        .map_err(|e| Stop::Usage(format!("{RUNTIME_KEYS_FILE} at {}: {e}", args.git_ref)))?;
+    let app = app.unwrap_or_else(|| {
+        repo.file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default()
+    });
+    let origin = w
+        .git
+        .remote_url(&repo)
+        .map_err(internal)?
+        .map(|u| crate::flow::verify::strip_credentials(&u))
+        .filter(|u| !u.is_empty())
+        .ok_or_else(|| {
+            Stop::Usage(
+                "this repo has no origin remote for the team server to read its claims from".into(),
+            )
+        })?;
+    let mut request = json!({
+        "app": app,
+        "url": app_url,
+        "environment": args.environment,
+        "public_key": public_key,
+        "definitions": {"repo": origin, "ref": args.git_ref,
+                        "defs_file": "claims.toml", "keys_file": RUNTIME_KEYS_FILE},
+        "interval_secs": args.every_minutes * 60,
+        "hours": 24,
+    });
+    if let Some(f) = &args.export_token_file {
+        let t = read_text(w, f, MAX_TOKEN_BYTES as u64)?;
+        request["token"] =
+            json!(check_token(t.trim()).map_err(|e| Stop::Usage(format!("{}: {e}", f.display())))?);
+    }
+    Ok((app, request))
+}
+
+/// The app's name, if given, and the public key listed for `environment`.
+fn runtime_key(bytes: &[u8], environment: &str) -> Result<(Option<String>, String), String> {
+    let text = std::str::from_utf8(bytes).map_err(|_| "not UTF-8".to_string())?;
+    let v: toml::Value = toml::from_str(text).map_err(|e| e.to_string())?;
+    let app = v.get("app").and_then(|a| a.as_str()).map(str::to_string);
+    let listed: Vec<&str> = v
+        .get("evidence_key")
+        .and_then(|k| k.as_array())
+        .into_iter()
+        .flatten()
+        .filter(|k| k.get("environment").and_then(|e| e.as_str()) == Some(environment))
+        .filter_map(|k| k.get("public_key").and_then(|p| p.as_str()))
+        .collect();
+    match listed.as_slice() {
+        [one] => {
+            decode_public_key(one)?;
+            Ok((app, (*one).to_string()))
+        }
+        [] => Err(format!(
+            "no [[evidence_key]] for environment {environment:?}"
+        )),
+        _ => Err(format!(
+            "more than one [[evidence_key]] for environment {environment:?}"
+        )),
+    }
 }
 
 /// A GitHub login as the server keeps it: 1 to 39 letters, digits and

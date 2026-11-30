@@ -123,6 +123,15 @@ and refuses one that did not sign the login's session. While signed in,
 plain `vibecheck gate` requires re-run (the team server ran the checks
 itself) and says so; `--require` still picks the level.
 
+`vibecheck watch <export url>` has the team server watch a running app:
+every 5 minutes (`--every`) it fetches the app's signed evidence export and
+checks it against `claims.toml` on `main` (`--ref`), and alerts when a claim
+breaks. The key it accepts is the one `runtime-keys.toml` lists for the
+environment (`--environment`, default production) as committed on that
+branch, never the working copy; the team server pins it, so a later edit to
+the repo cannot make another key count. An export that needs a token reads
+it from `--export-token-file`. Only the team's owner can add a watch.
+
 ## Claims
 
     [[claim]]
