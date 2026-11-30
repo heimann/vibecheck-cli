@@ -1784,3 +1784,15 @@ run = "cargo test -p vibecheck --test claim_global_settings --locked"
 files = ["crates/vibecheck/tests/claim_global_settings.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "review-leaves-impl-markers-alone"
+says = "The reviewer makes no deliberate breaks in Elixir @impl lines, which only mark a callback for compiler warnings, and still breaks the callback's own code."
+depends_on = ["reviewer/src/mutate.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-reviewer --test impl_not_broken --locked"
+files = ["reviewer/tests/impl_not_broken.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

@@ -233,6 +233,8 @@ fn is_declaration(lang: Lang, code: &str) -> bool {
             "use ",
             "@doc",
             "@moduledoc",
+            // Marks a callback for the compiler's warnings; never runs.
+            "@impl ",
             "@spec",
             "@type",
             "defmodule ",
