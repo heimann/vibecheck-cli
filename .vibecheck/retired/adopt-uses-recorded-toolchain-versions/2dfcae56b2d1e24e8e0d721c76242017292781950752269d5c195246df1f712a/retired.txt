@@ -1,0 +1,1 @@
+Replaced by a claim whose test runs the tool in the check: runs now record only the tool versions their checks ran.
