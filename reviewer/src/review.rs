@@ -232,6 +232,23 @@ fn extra_not_proven(plan: &Plan, claim: &crate::claims::Claim) -> Vec<String> {
     if claim.narrowed() {
         extra.push("that depends_on lists everything it depends on".into());
     }
+    let removed: Vec<String> = plan
+        .files
+        .iter()
+        .filter(|f| {
+            f.removed > 0 && f.unreadable.is_none() && crate::claims::covers(claim, &f.path)
+        })
+        .filter(|f| {
+            crate::mutate::lang_of(&f.path).is_some() && !crate::mutate::is_test_path(&f.path)
+        })
+        .map(|f| format!("{} in {}", f.removed, f.path))
+        .collect();
+    if !removed.is_empty() {
+        extra.push(format!(
+            "that the lines this change removed ({}) were safe to remove; removals are never broken",
+            removed.join(", ")
+        ));
+    }
     extra
 }
 
@@ -244,18 +261,11 @@ fn write_records(
     let mut rows = Vec::new();
     for t in &probed.targets {
         if !t.probed() {
-            let why = if t.claim.test.is_some() {
-                "its test did not pass as committed"
-            } else {
-                "it has no test"
-            };
-            rows.push(Row {
-                id: t.claim.id.clone(),
-                label: format!("not reviewed: {why}"),
-                outcome: "none",
-                strength: None,
-                record: None,
-            });
+            rows.push(unprobed_row(t));
+            continue;
+        }
+        if !t.edited.is_empty() {
+            rows.push(edited_row(t));
             continue;
         }
         let body = body(plan, t);
@@ -311,6 +321,37 @@ fn write_records(
         });
     }
     Ok(rows)
+}
+
+fn unprobed_row(t: &Target) -> Row {
+    let why = if t.claim.test.is_some() {
+        "its test did not pass as committed"
+    } else {
+        "it has no test"
+    };
+    Row {
+        id: t.claim.id.clone(),
+        label: format!("not reviewed: {why}"),
+        outcome: "none",
+        strength: None,
+        record: None,
+    }
+}
+
+/// A kept claim whose test this change edited gets no record: its sentence
+/// promises what the base's test checked, and breaks the edited test
+/// noticed say nothing about that.
+fn edited_row(t: &Target) -> Row {
+    Row {
+        id: t.claim.id.clone(),
+        label: format!(
+            "this change edited its test, so not judged (with the edited test: {})",
+            label(t)
+        ),
+        outcome: "none",
+        strength: None,
+        record: None,
+    }
 }
 
 fn body(plan: &Plan, t: &Target) -> ReviewBody {

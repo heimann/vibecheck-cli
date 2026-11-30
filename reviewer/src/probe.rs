@@ -29,6 +29,10 @@ pub struct Target {
     /// A break counted as caught only by the test's exit code: its log has
     /// no test runner's failure summary.
     pub exit_only: bool,
+    /// For a kept claim whose test files this change edited: those files,
+    /// and the run of the test as it was at the base, against this change.
+    pub edited: Vec<String>,
+    pub base_run: Option<Ran>,
 }
 
 impl Target {
@@ -81,7 +85,7 @@ fn probe(
 ) -> Result<Probed, Stop> {
     let mut targets = Vec::new();
     for claim in plan.targets() {
-        targets.push(baseline(w, plan, worktree, claim)?);
+        targets.push(baseline(w, s, plan, worktree, claim)?);
     }
     let covered = |path: &str| targets.iter().any(|t| t.probed() && covers(&t.claim, path));
     let breakable = |path: &str| {
@@ -145,7 +149,13 @@ fn probe(
     })
 }
 
-fn baseline(w: &World, plan: &Plan, worktree: &Path, claim: &Claim) -> Result<Target, Stop> {
+fn baseline(
+    w: &World,
+    s: &mut Scratch,
+    plan: &Plan,
+    worktree: &Path,
+    claim: &Claim,
+) -> Result<Target, Stop> {
     let mut target = Target {
         claim: claim.clone(),
         claim_sha256: claim.sha256().map_err(internal)?,
@@ -154,6 +164,12 @@ fn baseline(w: &World, plan: &Plan, worktree: &Path, claim: &Claim) -> Result<Ta
         clean_usable: false,
         results: Vec::new(),
         exit_only: false,
+        edited: plan
+            .edited_tests(claim)
+            .iter()
+            .map(|f| f.to_string())
+            .collect(),
+        base_run: None,
     };
     let Some(test) = &claim.test else {
         return Ok(target);
@@ -181,7 +197,66 @@ fn baseline(w: &World, plan: &Plan, worktree: &Path, claim: &Claim) -> Result<Ta
         log: &ran.log,
     });
     target.clean = Some(ran);
+    if !target.edited.is_empty() {
+        target.base_run = Some(base_test(w, s, plan, worktree, &target, test)?);
+    }
     Ok(target)
+}
+
+/// Runs the claim's test with its edited files as they were at the base,
+/// against the change's code, then puts the change's files back. The base
+/// had the same claim with the same test command and files.
+fn base_test(
+    w: &World,
+    s: &mut Scratch,
+    plan: &Plan,
+    worktree: &Path,
+    t: &Target,
+    test: &crate::claims::ClaimTest,
+) -> Result<Ran, Stop> {
+    w.proc.stderr_line(&format!(
+        "vibecheck review: {}: this change edited its test; running the test as it was at the base",
+        t.claim.id
+    ));
+    let at = |commit: &str, path: &str| {
+        w.git
+            .read_file_at(&plan.repo, commit, path, MAX_SOURCE_BYTES)
+            .map(|f| f.is_some())
+            .map_err(internal)
+    };
+    let set = |s: &mut Scratch, commit: &str, path: &str, there: bool| {
+        let q = crate::work::sh_quote(path);
+        let cmd = if there {
+            format!("git checkout --quiet {commit} -- {q}")
+        } else {
+            format!("git rm --quiet --force -- {q}")
+        };
+        command(w, s, worktree, &cmd).map(|_| ())
+    };
+    for path in &t.edited {
+        set(s, &plan.base, path, at(&plan.base, path)?)?;
+        stamp(w, s, worktree, path)?;
+    }
+    let ran = run_test(
+        w,
+        worktree,
+        &test.run,
+        &plan.env,
+        &t.dir(&plan.staging).join("logs/base-test.log"),
+        remaining(w, plan).min(test.timeout_secs * 1000),
+    );
+    for path in &t.edited {
+        set(s, "HEAD", path, at(&plan.head, path)?)?;
+        stamp(w, s, worktree, path)?;
+    }
+    if !w.git.status(worktree, false).map_err(internal)?.is_empty() {
+        return Err(Stop::Internal(
+            "a tracked file in the review worktree differs from the commit after the base's \
+             test ran; the review stops rather than judge breaks on changed code"
+                .into(),
+        ));
+    }
+    ran
 }
 
 fn remaining(w: &World, plan: &Plan) -> u64 {

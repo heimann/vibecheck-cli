@@ -32,6 +32,11 @@ pub enum Kind {
     ReadingMismatch,
     /// The reviewer could not show it is a different session from the author.
     SelfReview,
+    /// The change edited the test of a claim whose sentence it kept, so the
+    /// reviewer gives no "reviewed" from the edited test.
+    EditedTest,
+    /// That claim's test, as it was at the base, did not pass on the change.
+    BaseTestFails,
 }
 
 impl Kind {
@@ -44,6 +49,7 @@ impl Kind {
                 | Kind::BaselineFailed
                 | Kind::ReadingMismatch
                 | Kind::SelfReview
+                | Kind::BaseTestFails
         )
     }
 
@@ -57,6 +63,8 @@ impl Kind {
             Kind::BaselineFailed => "baseline",
             Kind::ReadingMismatch => "reading",
             Kind::SelfReview => "self",
+            Kind::EditedTest => "edited",
+            Kind::BaseTestFails => "basefail",
         }
     }
 }

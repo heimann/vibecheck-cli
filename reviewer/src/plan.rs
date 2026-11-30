@@ -142,6 +142,21 @@ impl Plan {
             .any(|b| b.id == claim.id && b.sha256().ok() == claim.sha256().ok())
     }
 
+    /// The test files of a kept claim that this change edited. Its sentence
+    /// still promises what the base's test checked, so the edited test is
+    /// not what the claim was shown by, and may be a weaker one.
+    pub fn edited_tests<'a>(&self, claim: &'a Claim) -> Vec<&'a str> {
+        if !self.kept(claim) {
+            return Vec::new();
+        }
+        claim
+            .files()
+            .iter()
+            .map(String::as_str)
+            .filter(|t| self.files.iter().any(|f| f.path == *t))
+            .collect()
+    }
+
     /// True unless both sessions are known and differ.
     pub fn same_session(&self) -> bool {
         match (&self.author_session, &self.reviewer_session) {

@@ -1530,3 +1530,27 @@ run = "cargo test -p vibecheck --test claim_tools --locked"
 files = ["crates/vibecheck/tests/claim_tools.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "review-never-reviews-an-edited-test"
+says = "When a change edits the test of a claim whose sentence it keeps, vibecheck review writes no review record for that claim and says the edited test was not judged; it runs the test as it was at the base against the change, and a failure there is a blocking finding. Code lines the change removed from what a claim depends on are named as not tried."
+depends_on = ["reviewer/src/plan.rs", "reviewer/src/probe.rs", "reviewer/src/review.rs", "reviewer/src/findings.rs", "reviewer/src/report.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test review_edited_test --locked"
+files = ["crates/vibecheck/tests/review_edited_test.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "review-names-each-unjudged-break"
+says = "A review's could-not-be-judged finding names every such break by file, line and kind of break, with why its run could not be judged, such as a timeout, a build failure or a change to tracked files."
+depends_on = ["reviewer/src/findings.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test review_unjudged_named --locked"
+files = ["crates/vibecheck/tests/review_unjudged_named.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

@@ -31,6 +31,7 @@ pub fn collect(plan: &Plan, probed: &Probed) -> Vec<Finding> {
         out.push(f);
     }
     unprobed(probed, &mut out);
+    removed(plan, probed, &mut out);
     unique_ids(&mut out);
     for r in plan.readings.iter().filter(|r| !r.matches) {
         let mut f = finding(
@@ -102,18 +103,38 @@ fn claim_findings(t: &Target, out: &mut Vec<Finding>) {
         f.evidence = vec![format!("evidence/{id}/{}", r.log_path)];
         out.push(f);
     }
+    edited_findings(t, out);
+    unjudged(t, out);
+}
+
+/// One finding naming every break whose run could not be judged, and why.
+fn unjudged(t: &Target, out: &mut Vec<Finding>) {
+    let id = &t.claim.id;
     let unjudged: Vec<_> = t
         .results
         .iter()
         .filter(|(_, r)| matches!(r.result, RunVerdict::Unclear | RunVerdict::DidNotBuild))
         .collect();
     if !unjudged.is_empty() {
+        let each: Vec<String> = unjudged
+            .iter()
+            .map(|(m, r)| {
+                format!(
+                    "{}:{} ({}): {}",
+                    m.file,
+                    m.line,
+                    m.operator,
+                    why_unjudged(r)
+                )
+            })
+            .collect();
         let mut f = finding(
             Kind::Unjudged,
             &[id, &t.deps_sha256],
             format!(
-                "{} of the breaks tried against {id} could not be judged: the test failed without saying a test failed, timed out, changed tracked files, or the code did not build.",
-                unjudged.len()
+                "{} of the breaks tried against {id} could not be judged: {}.",
+                unjudged.len(),
+                each.join("; ")
             ),
         );
         f.claim = Some(id.clone());
@@ -122,6 +143,104 @@ fn claim_findings(t: &Target, out: &mut Vec<Finding>) {
             .map(|(_, r)| format!("evidence/{id}/{}", r.log_path))
             .collect();
         out.push(f);
+    }
+}
+
+/// Why one break's run could not be judged, from how the run ended.
+fn why_unjudged(r: &crate::record::MutantResult) -> String {
+    if r.result == RunVerdict::DidNotBuild {
+        return "the code did not build with the break in place".into();
+    }
+    match &r.ended {
+        Some(e) if e.timed_out => "the test timed out".into(),
+        Some(e) if e.changed_tracked => {
+            "the test changed tracked files other than the broken one".into()
+        }
+        Some(e) => match e.exit_code {
+            None => "the test was stopped without an exit code".into(),
+            Some(n) => format!("the test was stopped by a signal (exit {n})"),
+        },
+        None => "the record does not say how the run ended".into(),
+    }
+}
+
+/// A kept claim whose test this change edited: said, and when the test as it
+/// was at the base does not pass on the change, a blocking finding.
+fn edited_findings(t: &Target, out: &mut Vec<Finding>) {
+    let id = &t.claim.id;
+    let Some(base) = &t.base_run else {
+        return;
+    };
+    let passed = crate::classify::clean_run_usable(crate::classify::Ended {
+        exit_code: base.outcome.exit_code,
+        timed_out: base.outcome.timed_out,
+        log: &base.log,
+    });
+    let files = t.edited.join(", ");
+    let mut f = finding(
+        Kind::EditedTest,
+        &[id, &files],
+        format!(
+            "This change edited the test of {id} ({files}) but kept its sentence, so the reviewer gives it no \"reviewed\" from the edited test. The test as it was at the base {} on this change.",
+            if passed { "passes" } else { "does not pass" }
+        ),
+    );
+    f.claim = Some(id.clone());
+    f.evidence = vec![format!("evidence/{id}/logs/base-test.log")];
+    out.push(f);
+    if passed {
+        return;
+    }
+    let how = if base.outcome.timed_out {
+        "it timed out".to_string()
+    } else {
+        format!(
+            "exit {}",
+            base.outcome
+                .exit_code
+                .map_or("none".into(), |c| c.to_string())
+        )
+    };
+    let mut f = finding(
+        Kind::BaseTestFails,
+        &[id, &files, &t.deps_sha256],
+        format!(
+            "The test of {id} as it was at the base does not pass on this change ({how}): the change may break \"{}\" while its edit to the test hides that.",
+            t.claim.says
+        ),
+    );
+    f.claim = Some(id.clone());
+    f.evidence = vec![format!("evidence/{id}/logs/base-test.log")];
+    out.push(f);
+}
+
+/// Changed code files a probed claim depends on, with lines this change
+/// removed. A break only ever changes an added line, and putting a removed
+/// line back restores the old code, which a test passes on, so that shows
+/// nothing; only a test that was there before can judge a removal.
+fn removed(plan: &Plan, probed: &Probed, out: &mut Vec<Finding>) {
+    let covered = |path: &str| {
+        probed
+            .targets
+            .iter()
+            .any(|t| t.probed() && crate::claims::covers(&t.claim, path))
+    };
+    for f in &plan.files {
+        let code =
+            crate::mutate::lang_of(&f.path).is_some() && !crate::mutate::is_test_path(&f.path);
+        if f.removed == 0 || f.unreadable.is_some() || !code || !covered(&f.path) {
+            continue;
+        }
+        let mut found = finding(
+            Kind::UnprobedChange,
+            &[&f.path, "removed"],
+            format!(
+                "This change removed {} lines from {}, which a claim depends on. The reviewer breaks only lines a change adds, so it did not judge the removals; only a test that was there before can.",
+                f.removed, f.path
+            ),
+        );
+        found.path = Some(f.path.clone());
+        out.push(found);
     }
 }
 
