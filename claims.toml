@@ -1769,3 +1769,18 @@ run = "cargo build -p vibecheck --locked && cargo test -p vibecheck-audit --test
 files = ["compliance/tests/rerun_attempts.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+# Queued from the overnight list: checks can change settings outside the repo
+# (git config --global, ~/.npmrc, shell startup files) that change what this
+# and later runs do; a run now says so instead of passing silently.
+[[claim]]
+id = "runs-say-when-checks-change-global-settings"
+says = "When a run's checks change a global settings file outside the repo, such as ~/.gitconfig, ~/.npmrc, a cargo or pip config, a shell startup file, ~/.ssh/config or ~/.netrc, vibecheck verify warns, the bundle records which files changed (only their names; their contents are compared by hash and never stored), and show lists it as not proven; the verdict does not change."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_global_settings --locked"
+files = ["crates/vibecheck/tests/claim_global_settings.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

@@ -312,6 +312,9 @@ pub fn not_proven(b: &Attestation) -> String {
             b.environment.caches_shared.join(", ")
         ));
     }
+    lines.extend(crate::flow::global_settings::not_proven_line(
+        &b.environment.global_settings_changed,
+    ));
     lines.push("the repo URL and the agent session id, which are self-reported".to_string());
     if b.change.config_changed {
         lines.push("that the change to vibecheck.toml did not weaken the checks".to_string());

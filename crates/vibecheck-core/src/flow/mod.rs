@@ -5,6 +5,7 @@ pub mod confirm;
 pub mod evidence;
 pub mod evidence_add;
 pub mod evidence_retire;
+pub mod global_settings;
 pub mod http;
 pub mod init;
 pub mod login;

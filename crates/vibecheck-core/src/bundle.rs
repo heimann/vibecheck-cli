@@ -104,6 +104,11 @@ pub struct Environment {
     /// given out as versions.
     #[serde(rename = "tools", default, skip_serializing_if = "BTreeMap::is_empty")]
     pub tools_from_own_path: BTreeMap<String, String>,
+    /// Global settings files outside the repo, such as `~/.gitconfig`, whose
+    /// contents changed between the first step and the last. Left out when
+    /// none did, so older bundles read the same.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub global_settings_changed: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

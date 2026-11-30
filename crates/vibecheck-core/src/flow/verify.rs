@@ -28,7 +28,7 @@ use crate::flow::{
     absolute, cache_dir, ensure_signing_key, internal, random_suffix, stopped, Exit, Stop,
     EXIT_FAIL, EXIT_PASS,
 };
-use crate::flow::{evidence as evidence_flow, records, results, runs};
+use crate::flow::{evidence as evidence_flow, global_settings, records, results, runs};
 use crate::keys::{encode_public_key, key_id, sign};
 use crate::limits::{
     MAX_BUNDLES_READ, MAX_BUNDLE_BYTES, MAX_CLAIMS_BYTES, MAX_CONFIG_BYTES, MAX_ENV_VALUE_BYTES,
@@ -390,6 +390,7 @@ fn run_in_worktree(
     let config = config.config;
     let pp = promise_plan(w, plan, &change)?;
     let staging = &plan.staging;
+    let settings_before = global_settings::fingerprint(w);
     let result = take_caches(w, plan, worktree, &config).and_then(|()| {
         make_log_dirs(w, staging)?;
         run_head(w, plan, worktree, &config, &env, &pp)
@@ -402,7 +403,14 @@ fn run_in_worktree(
             run_base(w, args, plan, &config, &env, &pp)?
         };
         let origins = run_origins(w, args, plan, &config, &env, &pp)?;
+        let settings_changed =
+            global_settings::changed(&settings_before, &global_settings::fingerprint(w));
+        if let Some(line) = global_settings::not_proven_line(&settings_changed) {
+            w.proc
+                .stderr_line(&format!("vibecheck: warning: not proven {line}"));
+        }
         let parts = Parts {
+            settings_changed,
             config_bytes: &config_bytes,
             env: &env,
             skipped,
@@ -1485,6 +1493,8 @@ pub fn matched_line(log: &[u8], marker: &str) -> Option<String> {
 }
 
 struct Parts<'a> {
+    /// Global settings files the run changed (`global_settings`).
+    settings_changed: Vec<String>,
     config_bytes: &'a [u8],
     env: &'a [(String, String)],
     skipped: Vec<SkippedCheck>,
@@ -1635,6 +1645,7 @@ fn environment(
         config_sha256: sha256_hex(config_bytes),
         tools: head.tools.clone(),
         tools_from_own_path: BTreeMap::new(),
+        global_settings_changed: Vec::new(),
     }
 }
 
@@ -1646,6 +1657,7 @@ fn assemble_and_publish(
     parts: Parts,
 ) -> Result<Attestation, Stop> {
     let Parts {
+        settings_changed,
         config_bytes,
         env,
         skipped,
@@ -1664,7 +1676,8 @@ fn assemble_and_publish(
         .remote_url(&plan.repo)
         .map_err(internal)?
         .map(|u| strip_credentials(&u));
-    let environment = environment(args, plan, config, env, config_bytes, &head);
+    let mut environment = environment(args, plan, config, env, config_bytes, &head);
+    environment.global_settings_changed = settings_changed;
     let (result, evidence) = compute_verdict(
         &head.setup,
         &head.checks,

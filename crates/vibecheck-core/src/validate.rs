@@ -115,6 +115,7 @@ fn check_fields(b: &Attestation) -> Result<(), String> {
                     || version.chars().any(char::is_control)
             })
     };
+    crate::flow::global_settings::check_names(&b.environment.global_settings_changed)?;
     if bad_tools(&b.environment.tools) || bad_tools(&b.environment.tools_from_own_path) {
         return Err("environment.tools is not a short list of tool names and version lines".into());
     }
