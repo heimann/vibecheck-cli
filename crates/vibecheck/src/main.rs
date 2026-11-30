@@ -40,7 +40,7 @@ Every command and option: vibecheck help all
 ";
 
 const USAGE: &str = "usage:
-  vibecheck [--rerun] [--json] [verify flags]   check what you're on (skips the run if it is already proven)
+  vibecheck [--rerun] [--json] [verify flags]   check what you're on (skips the run if this code already passed)
   vibecheck <commit|jj change|branch> [--base <ref>] [--json] [--offline] [--ledger <url> [--ledger-team <team>]]
   vibecheck explain <commit|jj change|branch> [--claim <id>] [--json] [--offline]
   vibecheck covers <path>... [--at <commit>] [--json]   which claims depend on these files
@@ -50,12 +50,12 @@ const USAGE: &str = "usage:
   vibecheck --version
   vibecheck verify [--base <ref>] [--head <ref>] [--out <dir>] [--session <id>] [--keep-worktree] [--allow-dirty]
                    [--nothing-to-show <why>]
-  vibecheck show <bundle|commit|branch> [--markdown]
-  vibecheck validate <bundle> [--commit <ref>] [--trusted-key <file>]...
-  vibecheck claims [<commit>] [--base <ref>] [--claims <file>] [--ledger-key <file>]... [--json]   every claim's state, from the evidence in the repo
+  vibecheck show <run dir|commit|branch> [--markdown]
+  vibecheck validate <run dir> [--commit <ref>] [--trusted-key <file>]...
+  vibecheck claims [<commit>] [--base <ref>] [--claims <file>] [--ledger-key <file>]... [--json]   every claim and whether it holds, from the records in the repo
   vibecheck gate [<commit>] [--base <ref>] [--claims <file>] [--require self-signed|countersigned|re-run] [--ledger-key <file>]... [--json]
-                   exit 0 only if a passing run bundle covers this exact code and every claim holds
-  vibecheck evidence add <record.json|dir> [--claims <file>]   check a record another tool made, then commit it beside the code
+                   exit 0 only if this exact code passed a run and every claim holds
+  vibecheck evidence add <record.json|dir> [--claims <file>]   check a claim record another tool made, then commit it beside the code
   vibecheck evidence retire <dir> --reason <why>             move a committed record to .vibecheck/retired/ and commit; flagged for a person
   vibecheck submit [<run dir>] [--ledger <url>] [--ledger-key <file>]... [--wait <secs>]
                    send the change's run to the team server you signed in to, and wait for its re-run
@@ -67,7 +67,7 @@ const USAGE: &str = "usage:
   vibecheck token create <label> [--days <n>] [--read-only] [--server <url>]   an agent token for your team
   vibecheck team add <github-login> [--server <url>]   the team's owner adds a teammate as a member
   vibecheck watch <export url> [--environment production] [--ref main] [--every <minutes>] [--export-token-file <file>] [--server <url>]
-                   the team's owner has the team server check a running app's signed evidence against the claims
+                   the team's owner has the team server check a running app's signed records against the claims
   vibecheck adopt [--replay <n>] [--replay-commit <sha>]... [--need <n>] [--runs <n>] [--repo <owner/name>] [--main <branch>]
                   [--matrix <key=value>]... [--gate [--vibecheck-rev <commit>]] [--no-github] [--json]
                    from CI to vibecheck: read .github/workflows, write the checks, compare both, say what can switch off
@@ -469,7 +469,7 @@ fn parse_show(rest: &[String]) -> Result<ShowArgs, String> {
         }
     }
     Ok(ShowArgs {
-        bundle: bundle.ok_or("show needs a bundle path")?,
+        bundle: bundle.ok_or("show needs a commit or a run directory")?,
         // Markdown is for pasting, so it stays plain.
         style: if markdown { Style::Plain } else { style() },
         markdown,
@@ -493,7 +493,7 @@ fn parse_validate(rest: &[String]) -> Result<ValidateArgs, String> {
         }
     }
     Ok(ValidateArgs {
-        bundle: bundle.ok_or("validate needs a bundle path")?,
+        bundle: bundle.ok_or("validate needs a run directory")?,
         commit,
         trusted_key_files,
     })
