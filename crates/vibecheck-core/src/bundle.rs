@@ -5,6 +5,8 @@
 //! disk is exactly the canonical bytes of the whole bundle plus one newline;
 //! the signature covers the canonical bytes of the bundle without `signature`.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -81,6 +83,13 @@ pub struct Environment {
     pub env_passed: Vec<String>,
     pub caches_shared: Vec<String>,
     pub config_sha256: String,
+    /// The first version line of each common toolchain found on the checks'
+    /// PATH, asked in the worktree with the checks' environment after setup
+    /// (`elixir`, `erlang`, `node`, `python3`, `go`, `rustc`). A tool not
+    /// found is not listed. It says what that PATH gave, not that every
+    /// check used it. Left out when empty, so older bundles read the same.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub tools: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

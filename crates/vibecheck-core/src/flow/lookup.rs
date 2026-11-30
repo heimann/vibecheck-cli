@@ -519,6 +519,25 @@ fn run_lines(run: &Run, state: State) -> String {
         signer_words(run.signer),
         short(&b.signature.key_id)
     ));
+    if !b.environment.tools.is_empty() {
+        let seen: Vec<String> = b
+            .environment
+            .tools
+            .iter()
+            .map(|(name, version)| {
+                let bare = name.trim_end_matches(|c: char| c.is_ascii_digit());
+                if version.to_ascii_lowercase().starts_with(bare) {
+                    version.clone()
+                } else {
+                    format!("{name} {version}")
+                }
+            })
+            .collect();
+        out.push_str(&format!(
+            "  tools:   {} (on the checks' PATH)\n",
+            seen.join(" · ")
+        ));
+    }
     if state != State::CantTell {
         out.push_str(&format!("  found in: {}\n", run.source));
     }
@@ -616,6 +635,7 @@ fn run_json(run: &Run) -> Value {
         "signer": {"key_id": b.signature.key_id, "trust": signer_str(run.signer)},
         "vibecheck_version": b.environment.vibecheck_version,
         "platform": b.environment.platform,
+        "tools": b.environment.tools,
         "source": run.source,
         "logs": log_names(b),
     })

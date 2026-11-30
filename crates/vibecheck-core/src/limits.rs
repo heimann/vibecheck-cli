@@ -18,6 +18,9 @@ pub const MAX_LOCKS: usize = 8;
 pub const MAX_ENV_PASS: usize = 64;
 pub const MAX_ENV_VALUE_BYTES: usize = 64 * 1024;
 pub const MAX_CACHE_DIRS: usize = 16;
+/// Toolchains a run records the version of, and each version line's length.
+pub const MAX_TOOLS: usize = 16;
+pub const MAX_TOOL_VERSION_BYTES: usize = 200;
 /// A check whose log grows past this is killed and fails.
 pub const MAX_LOG_BYTES: u64 = 64 * 1024 * 1024;
 /// Logs can overshoot `MAX_LOG_BYTES` a little before the kill lands.

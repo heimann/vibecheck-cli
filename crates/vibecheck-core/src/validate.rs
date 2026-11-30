@@ -102,6 +102,21 @@ fn check_fields(b: &Attestation) -> Result<(), String> {
     if !is_lower_hex(&b.environment.config_sha256, 64) {
         return Err("environment.config_sha256 is not a SHA-256 hex digest".into());
     }
+    let tools = &b.environment.tools;
+    if tools.len() > crate::limits::MAX_TOOLS
+        || tools.iter().any(|(name, version)| {
+            name.is_empty()
+                || name.len() > crate::limits::MAX_ID_BYTES
+                || !name
+                    .bytes()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+                || version.is_empty()
+                || version.len() > crate::limits::MAX_TOOL_VERSION_BYTES
+                || version.chars().any(char::is_control)
+        })
+    {
+        return Err("environment.tools is not a short list of tool names and version lines".into());
+    }
     if b.change.files_changed != b.change.paths.len() as u64 {
         return Err("change.files_changed does not match change.paths".into());
     }

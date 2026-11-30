@@ -34,7 +34,7 @@ use crate::limits::{
     MAX_BUNDLES_READ, MAX_BUNDLE_BYTES, MAX_CLAIMS_BYTES, MAX_CONFIG_BYTES, MAX_ENV_VALUE_BYTES,
     MAX_LOGS_PER_RECORD, MAX_LOG_BYTES, MAX_LOG_READ_BYTES, MAX_MATCHED_LINE_BYTES,
     MAX_PROMISE_COPY_BYTES, MAX_PROMISE_FILE_BYTES, MAX_REASON_BYTES, MAX_RECORD_BYTES,
-    MAX_RUN_SECS, MAX_SESSION_BYTES, MAX_TOUCHED_LISTED,
+    MAX_RUN_SECS, MAX_SESSION_BYTES, MAX_TOOLS, MAX_TOOL_VERSION_BYTES, MAX_TOUCHED_LISTED,
 };
 use crate::screen::{banner, screen, Style};
 use crate::time::rfc3339_utc;
@@ -933,6 +933,8 @@ struct HeadRun {
     /// One per kept claim: its old test on the new code, when it was edited.
     old_tests: Vec<Option<StepRecord>>,
     worktree_unchanged: bool,
+    /// `Environment::tools`, asked after setup.
+    tools: BTreeMap<String, String>,
 }
 
 fn run_head(
@@ -945,6 +947,7 @@ fn run_head(
 ) -> Result<HeadRun, Stop> {
     let cmp = &pp.cmp;
     let setup = run_steps(w, plan, &config.setup, worktree, env)?;
+    let tools = tool_versions(w, plan, worktree, env);
     let checks = if config.parallel > 1 {
         run_together(w, plan, &config.checks, config.parallel, worktree, env)?
     } else {
@@ -985,8 +988,85 @@ fn run_head(
         afters,
         old_tests,
         worktree_unchanged,
+        tools,
     })
 }
+
+/// Asks each common toolchain on the checks' PATH for its version, in the
+/// worktree with the checks' environment, so version managers that read the
+/// checkout (mise, asdf, rustup) answer as they do for the checks. A tool
+/// that is missing, or does not answer, is left out: nothing is guessed.
+const TOOL_PROBE: &str = r#"have() { command -v "$1" >/dev/null 2>&1; }
+if have elixir; then
+  v=$(elixir --version 2>/dev/null)
+  printf 'elixir\t%s\n' "$(printf '%s\n' "$v" | grep -m1 '^Elixir ')"
+  printf 'erlang\t%s\n' "$(printf '%s\n' "$v" | grep -m1 '^Erlang/OTP ' | cut -d' ' -f1-2)"
+elif have erl; then
+  printf 'erlang\t%s\n' "$(erl -noshell -eval 'io:format("Erlang/OTP ~s~n", [erlang:system_info(otp_release)]), halt().' 2>/dev/null | head -n1)"
+fi
+have node && printf 'node\t%s\n' "$(node --version 2>/dev/null | head -n1)"
+have python3 && printf 'python3\t%s\n' "$(python3 --version 2>&1 | head -n1)"
+have go && printf 'go\t%s\n' "$(go version 2>/dev/null | head -n1)"
+have rustc && printf 'rustc\t%s\n' "$(rustc --version 2>/dev/null | head -n1)"
+exit 0
+"#;
+
+fn tool_versions(
+    w: &World,
+    plan: &Plan,
+    worktree: &Path,
+    env: &[(String, String)],
+) -> BTreeMap<String, String> {
+    let log = PathBuf::from(format!("{}.tools", plan.staging.display()));
+    let request = RunRequest {
+        command: TOOL_PROBE.to_string(),
+        cwd: worktree.to_path_buf(),
+        env: env.to_vec(),
+        inherit_env: false,
+        log_path: log.clone(),
+        timeout_ms: 60_000,
+        log_limit_bytes: 64 * 1024,
+    };
+    let ran = w.proc.run(&request);
+    let text = w.fs.read(&log, 64 * 1024).unwrap_or_default();
+    if w.fs.remove_file(&log).is_err() {
+        w.proc.stderr_line(
+            "vibecheck: could not remove the toolchain versions file beside the bundle",
+        );
+    }
+    let mut tools = BTreeMap::new();
+    if !matches!(
+        ran,
+        Ok(RunOutcome {
+            exit_code: Some(0),
+            timed_out: false,
+            log_limit_exceeded: false,
+            ..
+        })
+    ) {
+        w.proc.stderr_line(
+            "vibecheck: could not ask the toolchains for their versions; none are recorded",
+        );
+        return tools;
+    }
+    for line in String::from_utf8_lossy(&text).lines() {
+        let Some((name, version)) = line.split_once('\t') else {
+            continue;
+        };
+        let version = version.trim();
+        if TOOL_NAMES.contains(&name)
+            && !version.is_empty()
+            && version.len() <= MAX_TOOL_VERSION_BYTES
+            && !version.chars().any(char::is_control)
+            && tools.len() < MAX_TOOLS
+        {
+            tools.insert(name.to_string(), version.to_string());
+        }
+    }
+    tools
+}
+
+const TOOL_NAMES: [&str; 6] = ["elixir", "erlang", "node", "python3", "go", "rustc"];
 
 /// For each kept claim whose test this change edited, the base's version
 /// of its test files run on the new code, then the new files put back. A
@@ -1419,6 +1499,27 @@ fn promise_record(
     })
 }
 
+/// What the bundle says about where the run happened.
+fn environment(
+    args: &VerifyArgs,
+    plan: &Plan,
+    config: &Config,
+    env: &[(String, String)],
+    config_bytes: &[u8],
+    head: &HeadRun,
+) -> Environment {
+    Environment {
+        clean_worktree: head.worktree_unchanged,
+        dirty: plan.dirty,
+        platform: args.platform.clone(),
+        vibecheck_version: args.version.clone(),
+        env_passed: env.iter().map(|(k, _)| k.clone()).collect(),
+        caches_shared: config.cache_dirs.clone(),
+        config_sha256: sha256_hex(config_bytes),
+        tools: head.tools.clone(),
+    }
+}
+
 fn assemble_and_publish(
     w: &World,
     args: &VerifyArgs,
@@ -1445,15 +1546,7 @@ fn assemble_and_publish(
         .remote_url(&plan.repo)
         .map_err(internal)?
         .map(|u| strip_credentials(&u));
-    let environment = Environment {
-        clean_worktree: head.worktree_unchanged,
-        dirty: plan.dirty,
-        platform: args.platform.clone(),
-        vibecheck_version: args.version.clone(),
-        env_passed: env.iter().map(|(k, _)| k.clone()).collect(),
-        caches_shared: config.cache_dirs.clone(),
-        config_sha256: sha256_hex(config_bytes),
-    };
+    let environment = environment(args, plan, config, env, config_bytes, &head);
     let (result, evidence) = compute_verdict(
         &head.setup,
         &head.checks,
