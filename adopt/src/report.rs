@@ -53,6 +53,13 @@ fn short(sha: &str) -> &str {
 }
 
 fn evidence_line(j: &JobReport) -> String {
+    // Nothing compared yet, as on a first adopt: say what to do, not a count of zero.
+    if j.agree == 0 && j.skipped == 0 && j.disagree.is_empty() {
+        return format!(
+            "keep it in CI for now: switching it off needs {} runs where CI and vibecheck agree, one of them a failure",
+            j.need
+        );
+    }
     let fails = match j.agree_fail {
         0 => "none of them a failure both caught".to_string(),
         1 => "1 of them a failure both caught".to_string(),
