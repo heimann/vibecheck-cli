@@ -235,8 +235,17 @@ fn unmet(
             .iter()
             .any(|r| label_of(r).is_some_and(|s| s.meets(*label)));
         if !met {
+            // Re-run trust comes only from a ledger receipt for the record
+            // itself; say so, since a ledger that re-ran the run bundle can
+            // still leave its records' receipts at countersigned.
+            let how = if ask.trust.as_str() == "re-run" {
+                " (a record counts as re-run only when its own ledger receipt lists re_ran; \
+                 a re-run of the run's bundle alone does not)"
+            } else {
+                ""
+            };
             missing.push(format!(
-                "evidence that {} ({}), at least {}",
+                "evidence that {} ({}), at least {}{how}",
                 label.plain(),
                 label.as_str(),
                 ask.trust.as_str()
