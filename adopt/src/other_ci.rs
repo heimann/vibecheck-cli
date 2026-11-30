@@ -649,12 +649,12 @@ fn circle_steps(
                         "steps nested more than {MAX_EXTENDS} deep, or a loop"
                     ))
                 }
-                None => out.push(other_step(d, &name)),
+                None => out.push(other_step(d, &name, value, &params)),
             }
             continue;
         }
         let Some(cmd) = commands.and_then(|c| d.get(c, &name)) else {
-            out.push(other_step(d, &name));
+            out.push(other_step(d, &name, value, &params));
             continue;
         };
         if stack.len() > MAX_EXTENDS {
@@ -674,12 +674,24 @@ fn circle_steps(
 
 /// A step that is not `run` or a reusable command: a built-in step, a
 /// function, or a step with the reason vibecheck can't run it.
-fn other_step(d: &Doc, name: &str) -> CiStep {
+fn other_step(d: &Doc, name: &str, value: Option<usize>, params: &[(String, String)]) -> CiStep {
     if let Some((_, uses)) = CIRCLE_STEPS.iter().find(|(k, _)| *k == name) {
-        return CiStep {
+        let mut step = CiStep {
             uses: Some((*uses).into()),
             ..CiStep::default()
         };
+        // What a workspace step names, kept for `link_workspaces`.
+        if let Some(v) = value.filter(|_| name.ends_with("_workspace")) {
+            for key in ["root", "at", "paths"] {
+                let Some(n) = d.get(v, key) else { continue };
+                let text = d.strings(n).join("\n");
+                match fill_params(&text, params) {
+                    Ok(t) => step.with.push((key.to_string(), t)),
+                    Err(e) => step.unread = Some(e),
+                }
+            }
+        }
+        return step;
     }
     let named = |why: String| CiStep {
         name: Some(name.to_string()),
@@ -965,8 +977,150 @@ pub fn read_circleci(path: &str, src: &str) -> Result<Workflow, String> {
         push_tags_only: false,
         env: Vec::new(),
         defaults: Defaults::default(),
-        jobs: entries.iter().map(|(k, v)| circle_job(&d, k, *v)).collect(),
+        jobs: link_workspaces(
+            &d,
+            entries.iter().map(|(k, v)| circle_job(&d, k, *v)).collect(),
+        ),
     })
+}
+
+/// Where a workspace step's `root` or `at` is, relative to the checkout,
+/// for a job in CircleCI's default directory; `None` outside it.
+fn in_checkout(p: &str) -> Option<String> {
+    let p = p.trim().trim_end_matches('/');
+    let rel = if p.is_empty() || p == "." || p == "~/project" {
+        ""
+    } else if let Some(r) = p.strip_prefix("~/project/") {
+        r
+    } else if p.starts_with('/') || p.starts_with('~') || p.starts_with('$') {
+        return None;
+    } else {
+        p.strip_prefix("./").unwrap_or(p)
+    };
+    if rel.split('/').any(|c| c == "..") {
+        return None;
+    }
+    Some(rel.to_string())
+}
+
+/// The jobs `id` waits for, directly or through others, in any workflow.
+fn upstream(d: &Doc, id: &str) -> Vec<String> {
+    let mut seen: Vec<String> = Vec::new();
+    let mut todo = vec![id.to_string()];
+    while let Some(j) = todo.pop() {
+        let entry = circle_use(d, &j).entry;
+        for r in at_path(d, entry, &["requires"]).unwrap_or_default() {
+            if r != id && !seen.contains(&r) && seen.len() < MAX_JOBS {
+                todo.push(r.clone());
+                seen.push(r);
+            }
+        }
+    }
+    seen
+}
+
+/// Gives each `attach_workspace` the files the jobs it waits for persist,
+/// as a check that they are there: vibecheck runs checks one at a time in
+/// one checkout, in config.yml's job order, so a job listed earlier has
+/// made them. Anything else stays untranslated, with why.
+fn link_workspaces(d: &Doc, mut jobs: Vec<Job>) -> Vec<Job> {
+    let snapshot = jobs.clone();
+    for (ix, job) in jobs.iter_mut().enumerate() {
+        let attaches = job
+            .steps
+            .iter()
+            .any(|s| s.uses.as_deref() == Some("circleci/attach_workspace"));
+        if !attaches {
+            continue;
+        }
+        let ups = upstream(d, &job.id);
+        let wd_ok = |j: &Job| {
+            j.defaults
+                .working_directory
+                .as_deref()
+                .is_none_or(|w| in_checkout(w).is_some_and(|r| r.is_empty()))
+        };
+        let mut files: Result<Vec<String>, String> = Ok(Vec::new());
+        for (pix, p) in snapshot
+            .iter()
+            .enumerate()
+            .filter(|(_, j)| ups.contains(&j.id))
+        {
+            for s in p
+                .steps
+                .iter()
+                .filter(|s| s.uses.as_deref() == Some("circleci/persist_to_workspace"))
+            {
+                let with = |k: &str| s.with.iter().find(|(x, _)| x == k).map(|(_, v)| v.clone());
+                let Ok(list) = &mut files else { break };
+                let root = with("root").unwrap_or_default();
+                let why = if pix > ix {
+                    Some(format!("the job {} that makes its files comes after it in config.yml, and vibecheck runs checks in that order", p.id))
+                } else if !wd_ok(p) || !wd_ok(job) {
+                    Some("its jobs run in another working_directory than the checkout".into())
+                } else if s.unread.is_some() || in_checkout(&root).is_none() {
+                    Some(format!(
+                        "the job {} persists files from outside the checkout (`{root}`)",
+                        p.id
+                    ))
+                } else {
+                    None
+                };
+                if let Some(w) = why {
+                    files = Err(w);
+                    break;
+                }
+                let base = in_checkout(&root).unwrap_or_default();
+                for path in with("paths")
+                    .unwrap_or_default()
+                    .lines()
+                    .map(str::trim)
+                    .filter(|l| !l.is_empty())
+                {
+                    let ok = !path.contains("**")
+                        && !path.starts_with('/')
+                        && !path.split('/').any(|c| c == "..")
+                        && path
+                            .bytes()
+                            .all(|b| b.is_ascii_alphanumeric() || b"._-/*?".contains(&b));
+                    if !ok {
+                        files = Err(format!(
+                            "the job {} persists `{path}`, a path vibecheck adopt can't check",
+                            p.id
+                        ));
+                        break;
+                    }
+                    let f = if base.is_empty() {
+                        path.trim_start_matches("./").to_string()
+                    } else {
+                        format!("{base}/{path}")
+                    };
+                    list.push(f);
+                }
+            }
+        }
+        for s in job.steps.iter_mut().filter(|s| {
+            s.uses.as_deref() == Some("circleci/attach_workspace") && s.unread.is_none()
+        }) {
+            let at = s
+                .with
+                .iter()
+                .find(|(k, _)| k == "at")
+                .map(|(_, v)| v.clone())
+                .unwrap_or_default();
+            match &files {
+                Err(w) => s.unread = Some(format!("it needs files another CI job made: {w}")),
+                Ok(_) if in_checkout(&at).is_none_or(|r| !r.is_empty()) => {
+                    s.unread = Some(format!("it needs files another CI job made, attached outside the checkout (`{at}`)"))
+                }
+                Ok(f) if f.is_empty() => {
+                    s.unread = Some("it needs files another CI job made, and no job it waits for persists any".into())
+                }
+                Ok(f) => s.with.push(("files".into(), f.join("\n"))),
+            }
+        }
+    }
+    jobs
 }
 
 #[cfg(test)]

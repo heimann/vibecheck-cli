@@ -709,6 +709,44 @@ fn a_replay_failing_on_the_vibecheck_toml_it_adds_is_not_compared() {
     );
 }
 
+const CIRCLE_WORKSPACE: &str = "version: 2.1\njobs:\n  build:\n    docker:\n      - image: cimg/base:stable\n\
+\x20   steps:\n      - checkout\n      - run: mkdir -p out && cp status.txt out/made.txt\n\
+\x20     - persist_to_workspace:\n          root: .\n          paths:\n            - out\n\
+\x20 site:\n    docker:\n      - image: cimg/base:stable\n    steps:\n      - checkout\n\
+\x20     - attach_workspace:\n          at: .\n      - run: test -f out/made.txt\n\
+\x20 elsewhere:\n    docker:\n      - image: cimg/base:stable\n    steps:\n      - attach_workspace:\n          at: /tmp/ws\n\
+\x20     - run: test -f /tmp/ws/out/made.txt\n\
+workflows:\n  ci:\n    jobs:\n      - build\n      - site:\n          requires: [build]\n      - elsewhere:\n          requires: [build]\n";
+
+#[test]
+fn circleci_attach_workspace_runs_after_the_job_that_persists() {
+    let r = only_ci("cc-ws", ".circleci/config.yml", CIRCLE_WORKSPACE);
+    let (_, text) = r.vc(&["adopt", "--no-github"]);
+    let config = std::fs::read_to_string(r.repo().join("vibecheck.toml")).unwrap_or_default();
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt", "--allow-empty"]);
+    let (vcode, verify) = r.vc(&[
+        "verify",
+        "--base",
+        "HEAD~1",
+        "--nothing-to-show",
+        "adopting CI",
+    ]);
+    let build = config
+        .find("cp status.txt out/made.txt")
+        .unwrap_or(usize::MAX);
+    let attach = config.find("ls -d -- out").unwrap_or(0);
+    assert!(
+        line_for(&text, "site").contains("[~] NOT YET")
+            && line_for(&text, "elsewhere").contains("[ ] NOT MIRRORED")
+            && text.contains("attached outside the checkout (`/tmp/ws`)")
+            && build < attach
+            && config.contains("test -f out/made.txt")
+            && vcode == 0,
+        "CLAIM-FAILED: a job that attaches another job's workspace was not checked after it:\n{text}\n{config}\n{verify}"
+    );
+}
+
 const CIRCLE_STEPS: &str = "version: 2.1\ncommands:\n  wrap:\n    parameters:\n      body:\n        type: steps\n\
 \x20   steps:\n      - steps: << parameters.body >>\n\
 jobs:\n  tests:\n    docker:\n      - image: cimg/base:stable\n    parameters:\n      pre:\n        type: steps\n        default: []\n\

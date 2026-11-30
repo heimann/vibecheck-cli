@@ -309,9 +309,11 @@ fn plan_steps(
     };
     // After a checkout of other code, steps run on code vibecheck lacks.
     let mut on_other_code: Option<String> = None;
+    // Steps after files another job made could not be brought in lack them.
+    let mut without_files: Option<String> = None;
     for (i, s) in j.steps.iter().enumerate() {
         let number = i + first;
-        if let Some(why) = &on_other_code {
+        if let Some(why) = on_other_code.as_ref().or(without_files.as_ref()) {
             steps.push(StepPlan {
                 number,
                 display: s.display(),
@@ -334,6 +336,7 @@ fn plan_steps(
         }
         let (fate, notes) = step_fate(&scope, s, &j.defaults);
         on_other_code = checks_out_other_code(s);
+        without_files = without_files.or_else(|| needs_files(&fate));
         steps.push(StepPlan {
             number,
             display: fill(&scope, &s.display()).unwrap_or_else(|_| s.display()),
@@ -832,6 +835,46 @@ fn command_action_fate(
     })
 }
 
+/// What `attach_workspace` becomes: a check that the files the jobs it
+/// waits for persist are there. `files` is set only when every one comes
+/// from a job vibecheck runs first in the same checkout; see
+/// `other_ci::link_workspaces`.
+fn workspace_fate(s: &CiStep) -> Fate {
+    let Some((_, files)) = s.with.iter().find(|(k, _)| k == "files") else {
+        return Fate::Untranslated(NEEDS_FILES.into());
+    };
+    let list: Vec<String> = files
+        .lines()
+        .map(|f| {
+            if f.contains(['*', '?']) {
+                f.to_string()
+            } else {
+                quote(f)
+            }
+        })
+        .collect();
+    let script = format!(
+        "ls -d -- {} >/dev/null || {{ echo 'vibecheck: files another CI job persists are missing: that job did not run first here'; exit 1; }}",
+        list.join(" ")
+    );
+    Fate::Check(Translated {
+        kind: WORKSPACE_KIND.into(),
+        command: script.clone(),
+        script,
+        timeout_secs: None,
+        required: true,
+    })
+}
+
+/// Why the steps after `fate` run without files they need, if they do.
+fn needs_files(fate: &Fate) -> Option<String> {
+    matches!(fate, Fate::Untranslated(w) if w.starts_with(NEEDS_FILES))
+        .then(|| "needs files another CI job made, which vibecheck can't bring in".into())
+}
+
+/// How a step that needs another job's files says why it isn't translated.
+const NEEDS_FILES: &str = "it needs files another CI job made";
+
 fn uses_fate(sc: &Scope, s: &CiStep, uses: &str, notes: &mut Vec<String>) -> Fate {
     let name = action_name(uses);
     if name == "actions/checkout" || name == "circleci/checkout" {
@@ -859,9 +902,7 @@ fn uses_fate(sc: &Scope, s: &CiStep, uses: &str, notes: &mut Vec<String>) -> Fat
                 "{name} sets up CI's machine; vibecheck uses this machine's"
             ))
         }
-        "circleci/attach_workspace" => {
-            return Fate::Untranslated("it needs files another CI job made".into())
-        }
+        "circleci/attach_workspace" => return workspace_fate(s),
         _ => {}
     }
     if SPEED.contains(&name) {
@@ -892,7 +933,7 @@ fn uses_fate(sc: &Scope, s: &CiStep, uses: &str, notes: &mut Vec<String>) -> Fat
         return command_action_fate(sc, s, name, cmd, arg, notes);
     }
     if name == "actions/download-artifact" {
-        return Fate::Untranslated("it needs files another CI job made".into());
+        return Fate::Untranslated(NEEDS_FILES.into());
     }
     Fate::Untranslated(format!(
         "it uses the action {name}, which vibecheck can't run; add a [[check]] that does the same by hand"
@@ -1284,6 +1325,10 @@ const BASHISMS: &[&str] = &[
 /// with the worktree. CI scripts set the git identity globally, as on CI's
 /// throwaway machine (`if [ -n "$CI" ]; then git config --global ...`),
 /// and here that would change this machine's for every later commit.
+/// The kind of a check that only confirms files another job persisted are
+/// there: its failure is the machine's order, not the code's.
+pub const WORKSPACE_KIND: &str = "workspace";
+
 pub const OWN_GIT_CONFIG: &str = " GIT_CONFIG_GLOBAL=\"$(git rev-parse --absolute-git-dir 2>/dev/null || mktemp -d)/vibecheck-ci-gitconfig\" && { [ -f \"$GIT_CONFIG_GLOBAL\" ] || cat \"$HOME/.gitconfig\" > \"$GIT_CONFIG_GLOBAL\" 2>/dev/null || true; }";
 
 /// The command vibecheck runs for a CI script. GitHub runs `run:` with

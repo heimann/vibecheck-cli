@@ -222,6 +222,11 @@ fn vibecheck_side(plan: &JobPlan, vc: &VcRun) -> Result<Vec<(usize, String)>, St
                         "vibecheck failed setting up there (`{first}`), so its checks say nothing about that code"
                     ));
                 }
+                if t.kind == crate::translate::WORKSPACE_KIND {
+                    return Err(
+                        "vibecheck's run there did not have the files an earlier job persists, so its checks say nothing about that code".into(),
+                    );
+                }
                 failed.push((step.number, format!("`{first}`")));
             }
             Some(_) => {}
@@ -756,6 +761,57 @@ mod tests {
         assert!(
             c.is_empty() && s[0].why.contains("did not have the toolchain"),
             "{s:?}"
+        );
+    }
+
+    #[test]
+    fn a_run_without_another_jobs_files_is_not_compared() {
+        let src = "version: 2.1\njobs:\n  build:\n    docker:\n      - image: x\n    steps:\n      - run: make out\n\
+                   \x20     - persist_to_workspace:\n          root: .\n          paths: [out]\n\
+                   \x20 site:\n    docker:\n      - image: x\n    steps:\n      - attach_workspace:\n          at: .\n\
+                   \x20     - run: test -f out/x\nworkflows:\n  ci:\n    jobs:\n      - build\n      - site:\n          requires: [build]\n";
+        let w = crate::other_ci::read_circleci(".circleci/config.yml", src).unwrap();
+        let plans = plan(&[w], &|_| None, &[]);
+        let site = plans.iter().find(|p| p.job_id == "site").unwrap();
+        let commands: Vec<String> = site.translated().map(|(_, t)| t.command.clone()).collect();
+        let (_, run) = setup();
+        let run = CiRun {
+            workflow_path: ".circleci/config.yml".into(),
+            ..run
+        };
+        let jobs = [CiJob {
+            name: site.display.clone(),
+            ..job("success", None)
+        }];
+        let v = VcRun {
+            source: "b".into(),
+            replay: false,
+            steps: commands
+                .iter()
+                .map(|c| VcStep {
+                    command: c.clone(),
+                    ok: false,
+                    setup: false,
+                    exit_code: Some(1),
+                    missing: None,
+                    names_config: None,
+                })
+                .collect(),
+        };
+        let (c, s) = compare(&Sample {
+            run: &run,
+            jobs: &jobs,
+            plans: &plans,
+            vc: &v,
+        });
+        assert_eq!(commands.len(), 2, "{commands:?}");
+        assert!(c.iter().all(|c| c.job != site.display), "{c:?}");
+        assert!(
+            s.iter().any(|s| s
+                .why
+                .contains("did not have the files an earlier job persists")),
+            "{:?}",
+            s.iter().map(|s| &s.why).collect::<Vec<_>>()
         );
     }
 
