@@ -223,36 +223,62 @@ fn cleared(flags: &[&OldCase], fresh: &[&Valid]) -> (bool, bool) {
     (any, any && !by_test)
 }
 
-/// Each required label no trusted record carries, in plain words.
+/// Each required label no trusted record carries, in plain words. When
+/// `weaker` records carry the label below the trust asked for, it says the
+/// way out, since more runs that leave the claim alone do not reach it.
 fn unmet(
     ask: &Asks,
     trusted: &[&Valid],
+    weaker: &[&Valid],
     label_of: impl Fn(&Valid) -> Option<Strength>,
 ) -> Vec<String> {
     let mut missing = Vec::new();
     for label in &ask.labels {
-        let met = trusted
-            .iter()
-            .any(|r| label_of(r).is_some_and(|s| s.meets(*label)));
-        if !met {
-            // Re-run trust comes only from a ledger receipt for the record
-            // itself; say so, since a ledger that re-ran the run bundle can
-            // still leave its records' receipts at countersigned.
-            let how = if ask.trust.as_str() == "re-run" {
-                " (a record counts as re-run only when its own ledger receipt lists re_ran; \
-                 a re-run of the run's bundle alone does not)"
-            } else {
-                ""
-            };
-            missing.push(format!(
-                "evidence that {} ({}), at least {}{how}",
-                label.plain(),
-                label.as_str(),
-                ask.trust.as_str()
-            ));
+        let carries = |r: &&&Valid| label_of(r).is_some_and(|s| s.meets(*label));
+        if trusted.iter().any(|r| carries(&r)) {
+            continue;
         }
+        // Re-run trust comes only from a ledger receipt for the record
+        // itself; say so, since a ledger that re-ran the run bundle can
+        // still leave its records' receipts at countersigned.
+        let how = if ask.trust.as_str() == "re-run" {
+            " (a record counts as re-run only when its own ledger receipt lists re_ran; \
+             a re-run of the run's bundle alone does not)"
+        } else {
+            ""
+        };
+        let mut line = format!(
+            "evidence that {} ({}), at least {}{how}",
+            label.plain(),
+            label.as_str(),
+            ask.trust.as_str()
+        );
+        if let Some(best) = weaker.iter().filter(carries).map(|r| r.trust).max() {
+            line.push_str(&below_trust(*label, best, ask.trust));
+        }
+        missing.push(line);
     }
     missing
+}
+
+/// How to raise `label` evidence that is only `has` to `wants`.
+fn below_trust(label: Strength, has: Trust, wants: Trust) -> String {
+    let submit = match wants {
+        Trust::ReRun => "submit that run with --wait to a pinned ledger that re-runs evidence",
+        _ => "submit that run to a pinned ledger",
+    };
+    let again = if label == Strength::Shown {
+        "; a later run that leaves the claim alone only checks it, so waiting will not \
+         help: show the claim again with vibecheck verify --base <a commit from before the \
+         claim existed> and "
+    } else {
+        ": produce it again and "
+    };
+    format!(
+        "; the {} evidence here is only {}{again}{submit}",
+        label.as_str(),
+        has.as_str()
+    )
 }
 
 fn one(
@@ -281,15 +307,12 @@ fn one(
         .copied()
         .filter(|r| holds_here(policy, tree, r))
         .collect();
+    let (fresh, weaker): (Vec<&Valid>, Vec<&Valid>) =
+        holding.iter().copied().partition(|r| r.trust >= ask.trust);
     // The run bundle says this change touched the claim's code and only
     // its old test cases ran, so a passing test proves nothing about the
     // change: it counts toward no label, unless fresh evidence about the
     // change clears the flag. Other kinds still count.
-    let fresh: Vec<&Valid> = holding
-        .iter()
-        .copied()
-        .filter(|r| r.trust >= ask.trust)
-        .collect();
     let (clear, by_review) = cleared(flags, &fresh);
     let old_cases = !flags.is_empty() && !clear;
     let trusted: Vec<&Valid> = fresh
@@ -305,7 +328,11 @@ fn one(
         Some(Strength::Checked) if by_review && r.kind == "test" => Some(Strength::Shown),
         s => s,
     };
-    let mut missing = unmet(&ask, &trusted, label_of);
+    let weaker: Vec<&Valid> = weaker
+        .into_iter()
+        .filter(|r| !(old_cases && (r.kind == "test" || r.kind == "probe")))
+        .collect();
+    let mut missing = unmet(&ask, &trusted, &weaker, label_of);
     if old_cases && !missing.is_empty() {
         missing.insert(0, OLD_CASES_MISSING.to_string());
     }

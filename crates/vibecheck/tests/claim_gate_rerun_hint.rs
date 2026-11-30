@@ -1,0 +1,199 @@
+//! Claim `gate-says-how-to-reach-re-run` (claims.toml).
+#![allow(clippy::unwrap_used)]
+mod claims_common;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::TcpListener;
+use std::sync::{Arc, Mutex};
+
+use claims_common::{link_claim, Repo, LINK_TEST};
+use serde_json::{json, Value};
+use vibecheck_core::bundle::{canonical_bytes, signing_bytes};
+use vibecheck_core::digest::sha256_hex;
+use vibecheck_core::keys::{encode_public_key, key_id, sign, signing_key_from_seed};
+use vibecheck_core::receipt::{ENTRY_SCHEMA, RERUN_ENTRY_SCHEMA, SCHEMA, TREE_HEAD_SCHEMA, WORDS};
+
+const CHECKED: &[&str] = &[
+    "canonical_form",
+    "producer_signature",
+    "outcome_recomputed",
+    "logs_hashed",
+];
+
+/// The ledger's key, by seed, so this file names no signing crate.
+const LEDGER_SEED: [u8; 32] = [7; 32];
+
+/// Documents the fake ledger was sent, by hash, in order.
+type Docs = Arc<Mutex<Vec<(String, Vec<u8>)>>>;
+
+fn signed(mut v: Value) -> Value {
+    let k = &signing_key_from_seed(LEDGER_SEED);
+    v["signature"] = json!({"alg": "ed25519", "key_id": key_id(&k.verifying_key()),
+        "public_key": encode_public_key(&k.verifying_key()).trim_end(), "sig": ""});
+    v["signature"]["sig"] = sign(k, &signing_bytes(&v).unwrap()).into();
+    v
+}
+
+/// A receipt for `doc`: the first one (`rerun` false), or a re-run entry
+/// that agreed and lists re_ran.
+fn receipt(doc: &[u8], rerun: bool) -> Vec<u8> {
+    let k = &signing_key_from_seed(LEDGER_SEED);
+    let d: Value = serde_json::from_slice(doc).unwrap();
+    let s = &d["subject"];
+    let commit = s.get("commit").unwrap_or(&s["head_commit"]);
+    let mut checked: Vec<&str> = CHECKED.to_vec();
+    if rerun {
+        checked.push("re_ran");
+    }
+    let mut entry = json!({
+        "schema": if rerun { RERUN_ENTRY_SCHEMA } else { ENTRY_SCHEMA },
+        "document_sha256": sha256_hex(doc), "document_schema": d["schema"],
+        "producer_key_id": d["signature"]["key_id"], "submitter": "test",
+        "received_at": "2026-11-29T00:00:00Z",
+        "subject": {"repo": s["repo"], "commit": commit, "tree_hash": s["tree_hash"]},
+        "ledger_checked": checked,
+        "not_checked": WORDS.iter().filter(|w| !checked.contains(w)).collect::<Vec<_>>(),
+    });
+    if rerun {
+        entry["rerun"] = json!({"outcome": "agrees", "reason": "same results",
+            "differences": [], "finished_at": "2026-11-29T00:01:00Z", "not_rerun": [],
+            "of_entry": 0, "started_at": "2026-11-29T00:00:30Z", "steps": [], "validate": null,
+            "vibecheck_sha256": null, "worker_bundle_sha256": null, "worker_key_id": null});
+    }
+    let mut leaf = vec![0u8];
+    leaf.extend(canonical_bytes(&entry).unwrap());
+    let head = signed(
+        json!({"schema": TREE_HEAD_SCHEMA, "ledger_id": key_id(&k.verifying_key()),
+        "size": 1, "root": sha256_hex(&leaf), "issued_at": "2026-11-29T00:00:00Z"}),
+    );
+    let r = signed(json!({"schema": SCHEMA, "entry": entry,
+        "inclusion_proof": {"leaf_index": 0, "tree_size": 1, "hashes": []}, "tree_head": head}));
+    canonical_bytes(&r).unwrap()
+}
+
+/// Countersigns every document it is sent and re-runs only the bundle (the
+/// first document sent), as a ledger did before it could re-run records:
+/// the claim's shown record stays countersigned.
+fn fake_ledger() -> String {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    let docs: Docs = Arc::default();
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let mut stream = stream.unwrap();
+            let mut reader = BufReader::new(stream.try_clone().unwrap());
+            let mut line = String::new();
+            reader.read_line(&mut line).unwrap();
+            let mut len = 0;
+            loop {
+                let mut h = String::new();
+                reader.read_line(&mut h).unwrap();
+                if h.trim().is_empty() {
+                    break;
+                }
+                if let Some(v) = h.to_ascii_lowercase().strip_prefix("content-length:") {
+                    len = v.trim().parse().unwrap();
+                }
+            }
+            let mut body = vec![0; len];
+            reader.read_exact(&mut body).unwrap();
+            let path = line
+                .split_whitespace()
+                .nth(1)
+                .unwrap_or_default()
+                .to_string();
+            let (status, reply) = if line.starts_with("POST") {
+                docs.lock().unwrap().push((sha256_hex(&body), body.clone()));
+                ("201 Created", receipt(&body, false))
+            } else if let Some(rest) = path.strip_prefix("/v1/records/") {
+                let sha = rest.split('/').next().unwrap_or_default();
+                let all = docs.lock().unwrap();
+                let pos = all.iter().position(|(s, _)| s == sha);
+                match pos {
+                    Some(0) => ("200 OK", receipt(&all[0].1, true)),
+                    _ => ("404 Not Found", b"{\"error\":\"no re-run\"}".to_vec()),
+                }
+            } else {
+                ("201 Created", b"{}".to_vec())
+            };
+            let head = format!(
+                "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                reply.len()
+            );
+            stream.write_all(head.as_bytes()).unwrap();
+            stream.write_all(&reply).unwrap();
+        }
+    });
+    url
+}
+
+#[test]
+fn a_shown_claim_below_re_run_says_to_show_it_again() {
+    let r = Repo::new("rerun-hint", &[("row.html", "<span>Reading</span>\n")]);
+    r.commit(&[
+        ("row.html", "<a href=\"/c/1\">Reading</a>\n"),
+        // Asks for shown, which a later run that leaves the claim alone
+        // cannot give: it only checks the claim.
+        (
+            "claims.toml",
+            &link_claim("sh tests/link.sh")
+                .replace("says = ", "required_strength = \"shown\"\nsays = "),
+        ),
+        ("tests/link.sh", LINK_TEST),
+    ]);
+    let (code, text) = r.vc(&["verify"]);
+    assert_eq!(code, 0, "{text}");
+    let ledger = signing_key_from_seed(LEDGER_SEED);
+    let key_text = format!(
+        "{}\n",
+        encode_public_key(&ledger.verifying_key()).trim_end()
+    );
+    r.write(&[(".git/ledger.pub", key_text.as_str())]);
+    let url = fake_ledger();
+    let head = r.out(&["rev-parse", "HEAD^"]);
+    let bundle = format!(".vibecheck/out/{}/attestation.json", head.trim());
+    let (code, submitted) = r.vc_env(
+        &[
+            "submit",
+            &bundle,
+            "--ledger",
+            &url,
+            "--ledger-key",
+            ".git/ledger.pub",
+            "--wait",
+            "5",
+        ],
+        &[("VIBECHECK_LEDGER_TOKEN", "test-token")],
+    );
+    assert!(code == 0, "the submit failed: {code}\n{submitted}");
+    let gate = |trust: &str| {
+        r.vc(&[
+            "gate",
+            "--ledger-key",
+            ".git/ledger.pub",
+            "--require",
+            trust,
+        ])
+    };
+
+    // The record is shown but only countersigned: not ready, and the
+    // reason says the way out instead of leaving the team to wait.
+    let (code, text) = gate("re-run");
+    assert!(
+        code != 0,
+        "a countersigned record met --require re-run:\n{text}"
+    );
+    assert!(
+        text.contains("the shown evidence here is only countersigned")
+            && text.contains("waiting will not help")
+            && text.contains("vibecheck verify --base <a commit from before the claim existed>")
+            && text.contains("--wait to a pinned ledger that re-runs evidence"),
+        "CLAIM-FAILED: the gate does not say how to reach re-run:\n{text}"
+    );
+
+    // Control: the same record meets countersigned, with no such advice.
+    let (code, text) = gate("countersigned");
+    assert!(
+        code == 0 && !text.contains("evidence here is only"),
+        "at --require countersigned the record should count, without advice:\n{text}"
+    );
+}
