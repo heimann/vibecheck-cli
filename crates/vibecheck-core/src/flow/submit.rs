@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use crate::bundle::{canonical_bytes, Attestation, BUNDLE_FILE};
+use crate::bundle::{canonical_bytes, Attestation, Verdict, BUNDLE_FILE};
 use crate::digest::sha256_hex;
 use crate::evidence::{check, RECORD_FILE};
 use crate::flow::evidence_add::read_raw;
@@ -522,7 +522,7 @@ fn wait_rerun(
         bundle,
         "ledger re-run receipt",
     ));
-    Ok(rerun_verdict(out, &r, &file))
+    Ok(rerun_verdict(out, &r, &file, bundle.result))
 }
 
 /// Strict when any ledger key is pinned; otherwise only checks the shape.
@@ -538,7 +538,7 @@ fn check_receipt(
     }
 }
 
-fn rerun_verdict(mut out: String, r: &Receipt, file: &Path) -> Exit {
+fn rerun_verdict(mut out: String, r: &Receipt, file: &Path, result: Verdict) -> Exit {
     let (outcome, reason) = r.rerun.clone().unwrap_or_default();
     out.push_str(&format!("re-run by the ledger: {outcome}: {reason}\n"));
     out.push_str(&format!(
@@ -554,7 +554,11 @@ fn rerun_verdict(mut out: String, r: &Receipt, file: &Path) -> Exit {
         file.display()
     ));
     if r.re_ran() && r.pinned {
-        out.push_str("RE-RUN AGREES: the ledger ran the checks itself and got the same results\n");
+        // Agreement is about the result, which may be a failure: say which.
+        out.push_str(&format!(
+            "RE-RUN AGREES: the ledger ran the checks itself and also got {}\n",
+            result.as_str().to_uppercase()
+        ));
         return Exit {
             code: EXIT_PASS,
             stdout: out,

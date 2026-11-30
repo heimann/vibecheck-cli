@@ -13,7 +13,7 @@ use crate::digest::sha256_hex;
 use crate::flow::results::RESULTS_REF_PREFIX;
 use crate::flow::runs::RUNS_FILE;
 use crate::flow::{internal, Stop};
-use crate::keys::{Signer, Trust};
+use crate::keys::{Signer, Trust, TrustedKey};
 use crate::limits::{
     MAX_BUNDLE_BYTES, MAX_CONFIG_BYTES, MAX_LOG_READ_BYTES, MAX_RUNS_FILES, MAX_RUNS_LOG_BYTES,
     MAX_RUNS_PER_COMMIT, MAX_TREE_ALIASES,
@@ -99,8 +99,36 @@ pub struct Run {
     /// The bundle's exact file bytes, which a ledger receipt countersigns.
     pub bytes: Vec<u8>,
     pub signer: Signer,
+    /// The signed-in session the bundle carries, if any.
+    pub session: Option<RunSession>,
     pub source: String,
     pub loc: Loc,
+}
+
+/// A bundle's `session` block, which `check_bundle` has already checked
+/// against the bundle itself. `checked` only when the ledger that issued it
+/// is pinned here; otherwise the statement is the ledger's word, unchecked.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunSession {
+    pub id: String,
+    pub kind: String,
+    pub team: String,
+    pub account: Option<String>,
+    pub checked: bool,
+}
+
+fn run_session(bytes: &[u8], producer_key_id: &str, pinned: &[TrustedKey]) -> Option<RunSession> {
+    let value: Value = serde_json::from_slice(bytes).ok()?;
+    let s = crate::session::check_block(&value, producer_key_id)
+        .ok()??
+        .statement;
+    Some(RunSession {
+        checked: crate::session::verified(&value, producer_key_id, pinned).is_some(),
+        id: s.session_id,
+        kind: s.kind,
+        team: s.team,
+        account: s.account,
+    })
 }
 
 /// Evidence that exists but fails its own checks, or a run that is not
@@ -253,6 +281,9 @@ pub struct Context {
     pub repo: PathBuf,
     pub trust: Trust,
     pub runs_target: Option<RunsTarget>,
+    /// Pinned ledger keys, to check a run's session. An unreadable file
+    /// pins nothing, so no session counts as checked.
+    pub ledger: Vec<TrustedKey>,
 }
 
 pub fn context(w: &World, repo: &Path, trust: Trust) -> Context {
@@ -268,6 +299,7 @@ pub fn context(w: &World, repo: &Path, trust: Trust) -> Context {
         repo: repo.to_path_buf(),
         trust,
         runs_target,
+        ledger: crate::flow::submit::load_ledger_keys(w, &[]).unwrap_or_default(),
     }
 }
 
@@ -470,10 +502,12 @@ fn consider(
     }
     seen.push(digest);
     let signer = cx.trust.signer(&bundle.signature.key_id);
+    let session = run_session(bytes, &bundle.signature.key_id, &cx.ledger);
     f.runs.push(Run {
         bundle,
         bytes: bytes.to_vec(),
         signer,
+        session,
         source,
         loc,
     });

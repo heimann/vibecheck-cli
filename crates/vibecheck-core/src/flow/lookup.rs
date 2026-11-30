@@ -476,6 +476,31 @@ fn meaning(state: State) -> &'static str {
     }
 }
 
+/// Who ran it: the signed session the bundle carries, checked only under a
+/// pinned ledger key, else the agent's own word, else nothing.
+fn run_by(run: &Run) -> String {
+    let b = &run.bundle;
+    match (&run.session, &b.agent.session) {
+        (Some(s), _) => {
+            let account = s
+                .account
+                .as_ref()
+                .map_or(String::new(), |a| format!(" as {a}"));
+            let checked = if s.checked {
+                "checked under a pinned ledger key"
+            } else {
+                "NOT checked: its ledger's key is not pinned here"
+            };
+            format!(
+                "signed-in {} session {} for team {}{account} ({checked})",
+                s.kind, s.id, s.team
+            )
+        }
+        (None, Some(s)) => format!("agent session {s} (says so itself)"),
+        (None, None) => "no session given".to_string(),
+    }
+}
+
 fn run_lines(run: &Run, state: State) -> String {
     let b = &run.bundle;
     let (ok, total) = required_counts(b);
@@ -510,10 +535,7 @@ fn run_lines(run: &Run, state: State) -> String {
             "check list unchanged"
         }
     ));
-    let who = b.agent.session.as_ref().map_or_else(
-        || "no session given".to_string(),
-        |s| format!("agent session {s} (says so itself)"),
-    );
+    let who = run_by(run);
     out.push_str(&format!(
         "  run by:  {who} · signed with {} ({})\n",
         signer_words(run.signer),
@@ -632,6 +654,10 @@ fn run_json(run: &Run) -> Value {
             "config_changed": b.change.config_changed,
         },
         "session": {"value": b.agent.session, "self_reported": true},
+        "signed_session": run.session.as_ref().map(|s| json!({
+            "session_id": s.id, "kind": s.kind, "team": s.team,
+            "account": s.account, "checked": s.checked,
+        })),
         "signer": {"key_id": b.signature.key_id, "trust": signer_str(run.signer)},
         "vibecheck_version": b.environment.vibecheck_version,
         "platform": b.environment.platform,

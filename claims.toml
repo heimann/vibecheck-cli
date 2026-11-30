@@ -1777,6 +1777,7 @@ timeout_secs = 900
 # verdict holds, show lists it, only names are kept), changes it by writing
 # the file directly, adds ~/.npmrc, and adds that git config --global leaves
 # the machine alone and is not named, which fails on the old code.
+
 [[claim]]
 id = "runs-say-when-checks-change-global-settings-files"
 says = "When a run's checks change a global settings file outside the repo, such as ~/.gitconfig, ~/.npmrc, a cargo or pip config, a shell startup file, ~/.ssh/config or ~/.netrc, vibecheck verify warns, the bundle records which files changed (only their names; their contents are compared by hash and never stored), and show lists it as not proven; the verdict does not change. A check's git config --global changes only the run's own copy, so it leaves the machine's file alone and is not named."
@@ -1791,6 +1792,7 @@ timeout_secs = 900
 
 # Asked for by adopt: its commands carried a 190-character prefix to give each
 # job its own git config and CI=true; the runner now does both for every run.
+
 [[claim]]
 id = "checks-get-their-own-global-git-config"
 says = "Every step of a run gets GIT_CONFIG_GLOBAL pointing at the run's own copy of the machine's global git config (the XDG one, then ~/.gitconfig), kept outside the repo and removed after the run, so a check reads the machine's settings but its git config --global never changes the machine; a config that passes or sets GIT_CONFIG_GLOBAL itself keeps its own."
@@ -1827,6 +1829,9 @@ files = ["reviewer/tests/impl_not_broken.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
+# Asked for by the onboarding demo: a failing run whose re-run agreed ended
+# with "got the same results", which reads like good news.
+
 [[claim]]
 id = "audit-export-says-how-to-make-a-key"
 says = "On a machine with no vibecheck signing key, vibecheck-audit export stops without writing a pack and says that an audit pack is signed with this machine's vibecheck key and that vibecheck init makes one, instead of only naming a missing file."
@@ -1836,5 +1841,32 @@ required_strength = "shown"
 [claim.test]
 run = "cargo test -p vibecheck-audit --test export_without_key --locked"
 files = ["compliance/tests/export_without_key.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "rerun-agreement-names-the-result"
+says = "When submit --wait gets a pinned ledger's agreeing re-run, its RE-RUN AGREES line names the result both runs got, FAIL or PASS, so agreement with a failing run never reads as a pass."
+depends_on = ["crates/vibecheck-core/src/flow/submit.rs", "crates/vibecheck-core/src/receipt.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_rerun_names_result --locked"
+files = ["crates/vibecheck/tests/claim_rerun_names_result.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# Asked for by the onboarding demo: a signed-in agent's runs carry a signed
+# session, yet lookups said "no session given".
+
+[[claim]]
+id = "lookup-names-the-signed-session"
+says = "A lookup of a run made while signed in names the run's signed session (id, kind, team, account) and says it was checked only when the ledger that issued it is pinned on this machine, and otherwise that it was NOT checked."
+depends_on = ["crates/vibecheck-core/src/flow/lookup.rs", "crates/vibecheck-core/src/flow/evidence.rs", "crates/vibecheck-core/src/session.rs", "crates/vibecheck-core/src/flow/submit.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_lookup_signed_session --locked"
+files = ["crates/vibecheck/tests/claim_lookup_signed_session.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
