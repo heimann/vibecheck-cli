@@ -1,0 +1,10 @@
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-4c2668df57be-2a1d6abd1696bac7/crates/vibecheck-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.43s
+     Running tests/screen_no_ready.rs (target/debug/build/vibecheck-core/334a8095a73db961/out/screen_no_ready-334a8095a73db961)
+
+running 1 test
+test a_framed_failed_run_never_says_ready ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

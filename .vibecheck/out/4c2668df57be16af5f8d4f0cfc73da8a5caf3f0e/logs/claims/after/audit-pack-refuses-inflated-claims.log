@@ -1,0 +1,14 @@
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-4c2668df57be-2a1d6abd1696bac7/gate/decide)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-4c2668df57be-2a1d6abd1696bac7/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-4c2668df57be-2a1d6abd1696bac7/gate/cli)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-4c2668df57be-2a1d6abd1696bac7/crates/vibecheck)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.68s
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-4c2668df57be-2a1d6abd1696bac7/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.16s
+     Running tests/export.rs (target/debug/build/vibecheck-audit/7953289c69b5fb37/out/export-7953289c69b5fb37)
+
+running 1 test
+test sample_pack_checks_out_and_inflated_claims_do_not ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.14s
+
