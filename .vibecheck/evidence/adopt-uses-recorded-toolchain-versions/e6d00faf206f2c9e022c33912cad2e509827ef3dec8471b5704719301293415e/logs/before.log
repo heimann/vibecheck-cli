@@ -1,0 +1,118 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5b87960e7d75-6f26faa570de0a85-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5b87960e7d75-6f26faa570de0a85-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5b87960e7d75-6f26faa570de0a85-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5b87960e7d75-6f26faa570de0a85-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5b87960e7d75-6f26faa570de0a85-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5b87960e7d75-6f26faa570de0a85-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5b87960e7d75-6f26faa570de0a85-base/gate/cli)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5b87960e7d75-6f26faa570de0a85-base/reviewer)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5b87960e7d75-6f26faa570de0a85-base/adopt)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 39.87s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/62f5b72ff9011e7b/out/claim_adopt-62f5b72ff9011e7b)
+
+running 1 test
+test a_recorded_toolchain_version_decides_whether_a_failure_counts ... FAILED
+
+failures:
+
+---- a_recorded_toolchain_version_decides_whether_a_failure_counts stdout ----
+
+thread 'a_recorded_toolchain_version_decides_whether_a_failure_counts' (3084585) panicked at crates/vibecheck/tests/claim_adopt.rs:1131:5:
+CLAIM-FAILED: the toolchain version a run recorded did not decide whether its failure counts:
+--- node 22 ---
+vibecheck adopt: 2 CI jobs that check merges; 1 mirrored by vibecheck, 0 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [~] NOT YET             ci.yml / Unit tests
+      1 run agrees (none of them a failure both caught); 2 needed
+      latest at 1db986f: both passed; CI https://github.com/example/app/actions/runs/999/job/1, vibecheck .vibecheck/adopt/1db986f8e02d
+      1 run not compared: CI used node 22 there, and vibecheck's run does not show it used the same (a check of that version would)
+  [-] KEEP IN CI          ci.yml / release
+      deploys (environment "production")
+  [ ] NOT MIRRORED        ci.yml / docs
+      - step "Run someone/publish-docs@v2": it uses the action someone/publish-docs, which vibecheck can't run; add a [[check]] that does the same by hand
+Left out, since they decide nothing: 1 checkout step
+
+Side by side
+  2 finished CI runs read from github.com/example/app; 2 on code vibecheck also ran (2 replayed here)
+  GitHub's pull request runs are left out: they test a merge with the base, but name the pull request's commit
+
+Files
+  kept vibecheck.toml (already there; vibecheck adopt never rewrites it)
+  runs here are signed with key 1a73b128a89c904b
+  kept claims.toml (already there)
+  kept AGENTS.md (its vibecheck section is current)
+
+Next
+  1. For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.
+  2. Run `vibecheck adopt --replay 5` to run vibecheck on more of CI's commits (CI's failures first) and compare. A job needs a failure both caught before it is safe.
+  3. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+vibecheck adopt: replaying CI's commit 329a1d2040f8 with this vibecheck.toml
+vibecheck: checking 294017ad751367bcb8d58f407b6f486eac24cedf in /tmp/vibecheck-claim-adopt-node-same-3084584/home/.cache/vibecheck/worktrees/vibecheck-294017ad7513-ad6a44874c1fbdda
+vibecheck: running tests: MODE=strict ./check.sh
+vibecheck adopt: replaying CI's commit 1db986f8e02d with this vibecheck.toml
+vibecheck: checking caf88afd2141ccdc54fba851c276063b0e547d95 in /tmp/vibecheck-claim-adopt-node-same-3084584/home/.cache/vibecheck/worktrees/vibecheck-caf88afd2141-60270e6be18737f7
+vibecheck: running tests: MODE=strict ./check.sh
+
+--- node 20 ---
+vibecheck adopt: 2 CI jobs that check merges; 1 mirrored by vibecheck, 0 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [~] NOT YET             ci.yml / Unit tests
+      1 run agrees (none of them a failure both caught); 2 needed
+      latest at b2ae05b: both passed; CI https://github.com/example/app/actions/runs/999/job/1, vibecheck .vibecheck/adopt/b2ae05b593af
+      1 run not compared: CI used node 22 there, and vibecheck's run does not show it used the same (a check of that version would)
+  [-] KEEP IN CI          ci.yml / release
+      deploys (environment "production")
+  [ ] NOT MIRRORED        ci.yml / docs
+      - step "Run someone/publish-docs@v2": it uses the action someone/publish-docs, which vibecheck can't run; add a [[check]] that does the same by hand
+Left out, since they decide nothing: 1 checkout step
+
+Side by side
+  2 finished CI runs read from github.com/example/app; 2 on code vibecheck also ran (2 replayed here)
+  GitHub's pull request runs are left out: they test a merge with the base, but name the pull request's commit
+
+Files
+  kept vibecheck.toml (already there; vibecheck adopt never rewrites it)
+  runs here are signed with key 0013c7e9f75e8780
+  kept claims.toml (already there)
+  kept AGENTS.md (its vibecheck section is current)
+
+Next
+  1. For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.
+  2. Run `vibecheck adopt --replay 5` to run vibecheck on more of CI's commits (CI's failures first) and compare. A job needs a failure both caught before it is safe.
+  3. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+vibecheck adopt: replaying CI's commit e982bbb0959b with this vibecheck.toml
+vibecheck: checking c54bb118153067ad1992b0cce31729cbd8a78396 in /tmp/vibecheck-claim-adopt-node-other-3084584/home/.cache/vibecheck/worktrees/vibecheck-c54bb1181530-8ebbbb5496f74ef9
+vibecheck: running tests: MODE=strict ./check.sh
+vibecheck adopt: replaying CI's commit b2ae05b593af with this vibecheck.toml
+vibecheck: checking cfab35fdd7958717aa5546dee2f8b482eb9e4b1b in /tmp/vibecheck-claim-adopt-node-other-3084584/home/.cache/vibecheck/worktrees/vibecheck-cfab35fdd795-049a29a9ea48aa2b
+vibecheck: running tests: MODE=strict ./check.sh
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_recorded_toolchain_version_decides_whether_a_failure_counts
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 19.28s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

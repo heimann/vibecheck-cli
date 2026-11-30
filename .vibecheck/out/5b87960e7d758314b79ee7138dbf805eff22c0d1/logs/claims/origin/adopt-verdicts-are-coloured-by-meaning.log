@@ -1,0 +1,30 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5b87960e7d75-6f26faa570de0a85-origin-1/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5b87960e7d75-6f26faa570de0a85-origin-1/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5b87960e7d75-6f26faa570de0a85-origin-1/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5b87960e7d75-6f26faa570de0a85-origin-1/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5b87960e7d75-6f26faa570de0a85-origin-1/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5b87960e7d75-6f26faa570de0a85-origin-1/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5b87960e7d75-6f26faa570de0a85-origin-1/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5b87960e7d75-6f26faa570de0a85-origin-1/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5b87960e7d75-6f26faa570de0a85-origin-1/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.18s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/c27130b770bbfc2c/out/claim_adopt-c27130b770bbfc2c)
+
+running 1 test
+test every_adopt_verdict_has_its_colour ... FAILED
+
+failures:
+
+---- every_adopt_verdict_has_its_colour stdout ----
+
+thread 'every_adopt_verdict_has_its_colour' (3377481) panicked at crates/vibecheck/tests/claim_adopt.rs:316:5:
+CLAIM-FAILED: adopt's verdicts are not coloured by what they mean: ["[~] NOT YET: Text, want Weak", "[ ] NOT MIRRORED: Text, want Unproven", "[-] KEEP IN CI: Text, want Dim"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    every_adopt_verdict_has_its_colour
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`
