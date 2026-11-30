@@ -222,7 +222,7 @@ fn not_the_codes_failure(vc: &VcRun, ix: &[usize], first: &str) -> Option<String
         .find_map(|v| v.names_config.as_deref())
         .filter(|_| vc.replay)?;
     Some(format!(
-        "vibecheck's `{first}` failed on vibecheck.toml, the file a replay adds to CI's commit (its log: `{line}`), so CI's run never had it to fail on; once vibecheck.toml is committed this check fails on it in CI too, so make the file pass it"
+        "vibecheck's `{first}` failed on vibecheck.toml, the file a replay adds to CI's commit (its log: `{line}`), so CI's run never had it to fail on. vibecheck adopt puts the license header this repo's own top-level files share on the files it writes; it found none that this check accepts, so add the one it wants to vibecheck.toml before committing it"
     ))
 }
 

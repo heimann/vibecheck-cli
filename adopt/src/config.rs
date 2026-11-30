@@ -61,6 +61,50 @@ fn unique(id: String, taken: &[String]) -> String {
     }
 }
 
+/// Files whose comments start with `#`, where a license header goes as
+/// `#` lines: by extension, or by name.
+pub const HASH_COMMENT_EXTS: &[&str] = &["toml", "yml", "yaml", "sh", "py", "rb", "pl"];
+pub const HASH_COMMENT_NAMES: &[&str] = &["Makefile", "Dockerfile", "Gemfile", "Rakefile"];
+
+/// The license header this repo's own `#`-comment files share, to put on
+/// the files adopt writes, so a check that wants one on every file passes
+/// them: the leading `#` block (after any `#!` line) that names a copyright
+/// or an SPDX license, the most common one with years set aside, and only
+/// when at least two files carry it. `files` are (name, text).
+pub fn license_header(files: &[(String, String)]) -> Option<String> {
+    // (block with digits blanked, the block as one file has it, files)
+    let mut groups: Vec<(String, String, usize)> = Vec::new();
+    for (_, text) in files {
+        let mut lines = text.lines().peekable();
+        if lines.peek().is_some_and(|l| l.starts_with("#!")) {
+            lines.next();
+        }
+        let block: Vec<&str> = lines.take_while(|l| l.starts_with('#')).collect();
+        let joined = block.join("\n");
+        let lower = joined.to_ascii_lowercase();
+        let names_license =
+            lower.contains("copyright") || lower.contains("spdx-license-identifier");
+        if block.is_empty() || block.len() > 40 || !names_license {
+            continue;
+        }
+        let norm: String = joined
+            .chars()
+            .map(|c| if c.is_ascii_digit() { '0' } else { c })
+            .collect();
+        match groups.iter_mut().find(|g| g.0 == norm) {
+            Some(g) => g.2 += 1,
+            None => groups.push((norm, joined, 1)),
+        }
+    }
+    let mut best: Option<(String, String, usize)> = None;
+    for g in groups {
+        if best.as_ref().is_none_or(|b| g.2 > b.2) {
+            best = Some(g);
+        }
+    }
+    best.filter(|b| b.2 >= 2).map(|b| format!("{}\n", b.1))
+}
+
 /// A header line that remembers `--matrix`, so later runs pick the same combination.
 pub const MATRIX_LINE: &str = "# vibecheck adopt --matrix ";
 
@@ -266,6 +310,25 @@ fn text(setup: &[Entry], checks: &[Entry]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_license_header_is_the_one_the_repos_files_share() {
+        let f = |n: &str, t: &str| (n.to_string(), t.to_string());
+        let mit = "# Copyright (c) 2026 Example Inc.\n#\n# Permission is hereby granted\n";
+        let files = [
+            f("Taskfile.yml", &format!("{mit}\nversion: 3\n")),
+            f(
+                "install.sh",
+                &format!("#!/bin/sh\n{}\nset -e\n", mit.replace("2026", "2024")),
+            ),
+            f("other.yml", "# Builds the site\nx: 1\n"),
+            f("Dockerfile", "FROM alpine\n"),
+        ];
+        assert_eq!(license_header(&files).as_deref(), Some(mit));
+        // One file alone is not how the repo does it, and a plain comment is no license.
+        assert_eq!(license_header(&files[..1]), None);
+        assert_eq!(license_header(&[files[2].clone(), files[2].clone()]), None);
+    }
     use crate::translate::plan;
     use crate::workflow::read;
 

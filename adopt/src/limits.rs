@@ -30,3 +30,8 @@ pub const MAX_AGENTS_BYTES: u64 = 1024 * 1024;
 /// Default timeouts for translated steps, when CI gives none.
 pub const DEFAULT_CHECK_SECS: u64 = 900;
 pub const DEFAULT_SETUP_SECS: u64 = 600;
+
+/// Top-level entries read when looking for the repo's license header.
+pub const MAX_TOP_LEVEL_FILES: usize = 1024;
+/// Bytes read of each file that may carry it.
+pub const MAX_HEADER_SOURCE_BYTES: u64 = 256 * 1024;

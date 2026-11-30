@@ -98,6 +98,12 @@ Run it in the repo. It:
    and write a claim (between markers; later runs replace only that
    section), and `.vibecheck/` in `.gitignore`. With `--gate`, also
    `.github/workflows/vibecheck.yml` (below).
+   When at least two of the repo's top-level `#`-comment files (`.yml`,
+   `.toml`, `.sh`, Dockerfile and the like) start with the same license
+   header, naming a copyright or an SPDX license, the files adopt writes
+   start with it too, so a check that wants a header on every file passes
+   them. Without such a header to copy, a replay whose check fails on
+   `vibecheck.toml` says so instead of counting.
 3. **Compares CI and vibecheck on the same code.** It reads CI's push and
    merge-queue runs with the GitHub CLI (`gh`). Pull request runs are left
    out: CI tests their merge with the base, not their own code. For each

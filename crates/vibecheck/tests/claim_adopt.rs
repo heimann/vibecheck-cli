@@ -710,6 +710,57 @@ fn a_replay_failing_on_the_vibecheck_toml_it_adds_is_not_compared() {
     );
 }
 
+const LICENSE: &str = "# Copyright (c) 2026 Example Inc.\n# SPDX-License-Identifier: MIT\n";
+
+/// As circleci-cli's license check does: every top-level file it knows
+/// needs the header; then the usual check.
+const LICENSE_CHECK: &str =
+    "#!/bin/sh\n# Copyright (c) 2026 Example Inc.\n# SPDX-License-Identifier: MIT\n\\
+for f in *.toml *.yml .gitlab-ci.yml *.sh; do [ -f \"$f\" ] || continue; \\
+head -n 4 \"$f\" | grep -q Copyright || { echo \"$f\"; exit 1; }; done\n\\
+test \"$MODE\" = strict && grep -qx ok status.txt\n";
+
+#[test]
+fn adopt_writes_the_repos_license_header_into_its_files() {
+    let r = only_ci(
+        "license",
+        ".gitlab-ci.yml",
+        &format!("{LICENSE}{GITLAB_RESULTS}"),
+    );
+    with_curl(&r, "https://gitlab.com/example/app.git");
+    r.write("check.sh", LICENSE_CHECK);
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "license check"]);
+    let good1 = r.git(&["rev-parse", "HEAD"]);
+    let bad = r.commit("broken\n");
+    let good2 = r.commit("ok\n");
+    let _ = r.vc(&["adopt", "--no-github"]);
+    let config = std::fs::read_to_string(r.repo().join("vibecheck.toml")).unwrap_or_default();
+    let claims = std::fs::read_to_string(r.repo().join("claims.toml")).unwrap_or_default();
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let (vcode, verify) = r.vc(&[
+        "verify",
+        "--base",
+        "HEAD~1",
+        "--nothing-to-show",
+        "adopting CI",
+    ]);
+    let runs: Runs = [(&good2, true, 30), (&bad, false, 20), (&good1, true, 10)];
+    serve_gitlab(&r, &runs);
+    let (_, text) = r.vc(&["adopt", "--replay", "5", "--need", "2"]);
+    assert!(
+        config.starts_with(LICENSE)
+            && claims.starts_with(LICENSE)
+            && vcode == 0
+            && line_for(&text, "tests").contains("[+] SAFE TO SWITCH OFF")
+            && text.contains("3 runs agree (1 of them a failure both caught)")
+            && !text.contains("failed on vibecheck.toml"),
+        "CLAIM-FAILED: the files adopt wrote failed the repo's own license header check:\n\
+         {text}\n--- vibecheck.toml ---\n{config}\n--- claims.toml ---\n{claims}\n{verify}"
+    );
+}
+
 const CIRCLE_WORKSPACE: &str = "version: 2.1\njobs:\n  build:\n    docker:\n      - image: cimg/base:stable\n\
 \x20   steps:\n      - checkout\n      - run: mkdir -p out && cp status.txt out/made.txt\n\
 \x20     - persist_to_workspace:\n          root: .\n          paths:\n            - out\n\

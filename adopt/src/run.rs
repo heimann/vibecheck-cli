@@ -21,7 +21,10 @@ use crate::agents;
 use crate::ci_results::Source;
 use crate::compare::{self, Comparison, Skipped, VcRun, VcStep};
 use crate::github::{self, CiJob, CiRun, Forge};
-use crate::limits::{MAX_AGENTS_BYTES, MAX_COMPARED_RUNS, MAX_WORKFLOWS, MAX_WORKFLOW_BYTES};
+use crate::limits::{
+    MAX_AGENTS_BYTES, MAX_COMPARED_RUNS, MAX_HEADER_SOURCE_BYTES, MAX_TOP_LEVEL_FILES,
+    MAX_WORKFLOWS, MAX_WORKFLOW_BYTES,
+};
 use crate::report::{self, Adoption, Github};
 use crate::traits::Host;
 use crate::translate::{self, Fate, JobPlan, Role};
@@ -100,7 +103,7 @@ fn workflows_on_disk(w: &World, repo: &Path) -> Result<OnDisk, Stop> {
                 .and_then(|b| String::from_utf8(b).map_err(|_| "not UTF-8".to_string()));
         if text
             .as_deref()
-            .is_ok_and(|t| t.starts_with(agents::GATE_MARK))
+            .is_ok_and(|t| t.lines().any(|l| l == agents::GATE_MARK))
         {
             gates.push(rel.clone());
         }
@@ -193,6 +196,25 @@ fn read_text(w: &World, path: &Path, max: u64) -> Result<Option<String>, Stop> {
 }
 
 /// vibecheck.toml as it is, written from CI when the repo has none.
+/// The license header the repo's top-level `#`-comment files share, if any;
+/// see `config::license_header`.
+fn license_header(w: &World, repo: &Path) -> Result<Option<String>, Stop> {
+    use crate::config::{HASH_COMMENT_EXTS, HASH_COMMENT_NAMES};
+    let mut files = Vec::new();
+    for name in w.fs.list_dir(repo, MAX_TOP_LEVEL_FILES).map_err(internal)? {
+        let ext = name.rsplit_once('.').map_or("", |(_, e)| e);
+        let hash = HASH_COMMENT_EXTS.contains(&ext)
+            || HASH_COMMENT_NAMES.iter().any(|n| name.starts_with(n));
+        if !hash || name == vibecheck_core::config::CONFIG_FILE || name == "claims.toml" {
+            continue;
+        }
+        if let Ok(b) = w.fs.read(&repo.join(&name), MAX_HEADER_SOURCE_BYTES) {
+            files.push((name, String::from_utf8_lossy(&b).into_owned()));
+        }
+    }
+    Ok(crate::config::license_header(&files))
+}
+
 fn write_config(
     w: &World,
     repo: &Path,
@@ -217,17 +239,24 @@ fn write_config(
         );
         return Ok(String::new());
     }
-    w.fs.write_atomic(&config_path, r.toml.as_bytes(), false)
+    let header = license_header(w, repo)?;
+    let toml = format!("{}{}", header.as_deref().unwrap_or(""), r.toml);
+    w.fs.write_atomic(&config_path, toml.as_bytes(), false)
         .map_err(internal)?;
     let n = |k: usize, one: &str| format!("{k} {one}{}", if k == 1 { "" } else { "s" });
     lines.push(format!(
-        "wrote vibecheck.toml: {} and {}, from CI",
+        "wrote vibecheck.toml: {} and {}, from CI{}",
         n(r.setup, "setup step"),
-        n(r.checks, "check")
+        n(r.checks, "check"),
+        if header.is_some() {
+            ", with the license header this repo's files carry"
+        } else {
+            ""
+        }
     ));
     notes.extend(r.dropped);
     notes.extend(r.conflicts);
-    Ok(r.toml)
+    Ok(toml)
 }
 
 /// `vibecheck init`: keeps the config, ignores .vibecheck/ and makes the
@@ -333,9 +362,10 @@ fn write_guidance(
     if w.fs.exists(&claims_path).map_err(internal)? {
         lines.push("kept claims.toml (already there)".into());
     } else {
+        let header = license_header(w, repo)?.unwrap_or_default();
         w.fs.write_atomic(
             &claims_path,
-            agents::claims_starter(plans).as_bytes(),
+            format!("{header}{}", agents::claims_starter(plans)).as_bytes(),
             false,
         )
         .map_err(internal)?;
@@ -351,14 +381,18 @@ fn write_guidance(
 fn write_gate(w: &World, repo: &Path, args: &AdoptArgs) -> Result<String, Stop> {
     let path = repo.join(GATE_FILE);
     if let Some(old) = read_text(w, &path, MAX_WORKFLOW_BYTES)? {
-        if !old.starts_with(agents::GATE_MARK) {
+        if !old.lines().any(|l| l == agents::GATE_MARK) {
             return Ok(format!(
                 "kept {GATE_FILE}: it is not one vibecheck adopt wrote"
             ));
         }
     }
     let claims = w.fs.exists(&repo.join("claims.toml")).map_err(internal)?;
-    let text = agents::gate_workflow(args.main_branch(), args.vibecheck_rev.as_deref(), claims);
+    let header = license_header(w, repo)?.unwrap_or_default();
+    let text = format!(
+        "{header}{}",
+        agents::gate_workflow(args.main_branch(), args.vibecheck_rev.as_deref(), claims)
+    );
     w.fs.write_atomic(&path, text.as_bytes(), false)
         .map_err(internal)?;
     Ok(format!(
