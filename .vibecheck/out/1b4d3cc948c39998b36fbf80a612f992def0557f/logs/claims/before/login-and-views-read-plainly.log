@@ -1,0 +1,43 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1b4d3cc948c3-eb759cb5a60000f4-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.45s
+     Running tests/claim_plain_views.rs (target/debug/build/vibecheck/8f65861067dbd33a/out/claim_plain_views-8f65861067dbd33a)
+
+running 2 tests
+test history_covers_and_runs_leave_out_what_says_nothing ... FAILED
+test signing_in_names_the_person_and_team_without_token_ids ... FAILED
+
+failures:
+
+---- history_covers_and_runs_leave_out_what_says_nothing stdout ----
+
+thread 'history_covers_and_runs_leave_out_what_says_nothing' (1017570) panicked at crates/vibecheck/tests/claim_plain_views.rs:107:5:
+CLAIM-FAILED: covers with no claims (exit 0) printed:
+from no claims.toml on disk
+no claims, so no file is covered by any
+a.txt: 0 claims
+Not shown here: whether any of these claims holds. Run `vibecheck explain <commit> --claim <id>`.
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- signing_in_names_the_person_and_team_without_token_ids stdout ----
+
+thread 'signing_in_names_the_person_and_team_without_token_ids' (1017571) panicked at crates/vibecheck/tests/claim_plain_views.rs:93:9:
+CLAIM-FAILED: signing in (exit 0) printed:
+ok: signed in to http://127.0.0.1:35739: @maya on team acme (agent token tok_ba0f30801a2fdebf, can read, submit, expires 2026-12-30T14:45:00.673Z)
+ok: saved to /tmp/vibecheck-claim-plain-login-1017569/home/.config/vibecheck/credentials.json
+note: no session proof was saved (the server sent none); records made now cannot show which session made them
+warning: the team server's key was not saved (it answered HTTP 404); its countersignatures will not count here until it is
+
+--- stderr ---
+
+
+
+failures:
+    history_covers_and_runs_leave_out_what_says_nothing
+    signing_in_names_the_person_and_team_without_token_ids
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_plain_views`

@@ -1,0 +1,40 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1b4d3cc948c3-eb759cb5a60000f4-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.76s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/62f5b72ff9011e7b/out/claim_adopt-62f5b72ff9011e7b)
+
+running 1 test
+test adopt_turns_ci_into_checks_named_by_their_steps ... FAILED
+
+failures:
+
+---- adopt_turns_ci_into_checks_named_by_their_steps stdout ----
+
+thread 'adopt_turns_ci_into_checks_named_by_their_steps' (1017239) panicked at crates/vibecheck/tests/claim_adopt.rs:221:5:
+CLAIM-FAILED: the checks adopt wrote did not run and pass (exit 0):
+vibecheck: PASSED, no new claim
+  0b1981486d9d compared with b72c058fe897: 4 files, +100 -0; vibecheck.toml CHANGED, review it
+  test-run-the-tests ok                0.0s  required  logs/test-run-the-tests.log
+  no new claim: adopting CI
+not proven:
+  - that the tests test anything (one that asserts nothing still passes)
+  - that nobody holding this machine's signing key forged the record
+  - that this machine matches CI (tools, network and caches can differ)
+  - who ran it: the run says so itself
+  - that the change to vibecheck.toml did not weaken the checks
+  - that the change really has nothing to show (the reason is not checked)
+  - that the change does what it was meant to do
+
+--- stderr ---
+vibecheck: checking 0b1981486d9d on a clean copy in /tmp/vibecheck-claim-adopt-mirror-1017238/home/.cache/vibecheck/worktrees/vibecheck-0b1981486d9d-18ec0bb384095c99
+vibecheck: running test-run-the-tests: export MODE=strict && ./check.sh
+vibecheck: record committed as 06e01f4ab7b9
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    adopt_turns_ci_into_checks_named_by_their_steps
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.14s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

@@ -1,0 +1,51 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1b4d3cc948c3-eb759cb5a60000f4-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.26s
+     Running tests/claim_broken_says_next.rs (target/debug/build/vibecheck/fbc666889bdc1913/out/claim_broken_says_next-fbc666889bdc1913)
+
+running 1 test
+test a_claim_broken_by_a_weakened_test_says_what_to_do_next ... FAILED
+
+failures:
+
+---- a_claim_broken_by_a_weakened_test_says_what_to_do_next stdout ----
+
+thread 'a_claim_broken_by_a_weakened_test_says_what_to_do_next' (1017722) panicked at crates/vibecheck/tests/claim_broken_says_next.rs:22:5:
+CLAIM-FAILED: a broken claim did not say what to do (exit 1):
+vibecheck: FAILED
+  26a8fbc2fd35 compared with 3800c58bcf1e: 2 files, +2 -2
+  ok           ok                0.0s  required  logs/ok.log
+  [X] BROKEN (old test fails now)  claim names-link: Each collection name links to its collection.
+      edited test on the base  ok without failing the way "AssertionError" says, so the edited test does not show the change
+      this change touched code it depends on: row.html; its test passing shows only the cases it already had, not that new code there keeps it
+  no new claim: x
+  [!] FLAG: claim names-link: its test file was edited: tests/link.sh; a person should look at this
+not proven:
+  - that the tests test anything (one that asserts nothing still passes)
+  - that nobody holding this machine's signing key forged the record
+  - that this machine matches CI (tools, network and caches can differ)
+  - who ran it: the run says so itself
+  - that each claim's test checks what its sentence says (the same agent wrote both)
+  - that new code this change added to what a claim depends on keeps it: names-link
+  - that the change really has nothing to show (the reason is not checked)
+  - that the change does what it was meant to do
+
+--- stderr ---
+vibecheck: checking 26a8fbc2fd35 on a clean copy in /tmp/vibecheck-claim-broken-next-1017721/home/.cache/vibecheck/worktrees/vibecheck-26a8fbc2fd35-0556d3000d9e53f0
+vibecheck: warning: claim names-link lists no depends_on, so it depends on the whole repo and every change reads as touching it; list the paths it depends on
+vibecheck: running ok: echo ok
+vibecheck: running names-link: sh tests/link.sh
+vibecheck: claim names-link's test was edited; running its old test on the new code too
+vibecheck: running names-link: sh tests/link.sh
+vibecheck: checking claims against the base 3800c58bcf1e3e95ebc0bc532556c01675a89def in /tmp/vibecheck-claim-broken-next-1017721/home/.cache/vibecheck/worktrees/vibecheck-26a8fbc2fd35-0556d3000d9e53f0-base
+vibecheck: running names-link: sh tests/link.sh
+vibecheck: record committed as e12cd928c213
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_claim_broken_by_a_weakened_test_says_what_to_do_next
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_broken_says_next`

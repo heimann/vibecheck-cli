@@ -1,0 +1,27 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1b4d3cc948c3-eb759cb5a60000f4-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.50s
+     Running tests/review_kept_claims_plain.rs (target/debug/build/vibecheck/5db62de390760e9f/out/review_kept_claims_plain-5db62de390760e9f)
+
+running 1 test
+test a_kept_claim_is_attacked_in_the_code_the_change_touched ... FAILED
+
+failures:
+
+---- a_kept_claim_is_attacked_in_the_code_the_change_touched stdout ----
+
+thread 'a_kept_claim_is_attacked_in_the_code_the_change_touched' (1016812) panicked at crates/vibecheck/tests/review_kept_claims_plain.rs:317:5:
+CLAIM-FAILED: a change touching no claimed code does not say there was nothing to review: vibecheck review of 069d206d3b3c
+  this change adds or rewords no claims and touches no code a claim depends on, so there was nothing to attack
+findings: 0 (0 open)
+This report is for people; the gate counts only the evidence records, and only by their own rule.
+report: /tmp/vibecheck-kept-1016811/repo/.vibecheck/d/report.json
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_kept_claim_is_attacked_in_the_code_the_change_touched
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.47s
+
+error: test failed, to rerun pass `-p vibecheck --test review_kept_claims_plain`

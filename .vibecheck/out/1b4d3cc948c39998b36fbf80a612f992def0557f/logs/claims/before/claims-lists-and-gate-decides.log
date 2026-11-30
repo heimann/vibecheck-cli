@@ -1,0 +1,32 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1b4d3cc948c3-eb759cb5a60000f4-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+     Running tests/claim_claims_vs_gate.rs (target/debug/build/vibecheck/90b1898a1f4a0b7f/out/claim_claims_vs_gate-90b1898a1f4a0b7f)
+
+running 1 test
+test claims_lists_while_gate_decides_with_a_short_id ... FAILED
+
+failures:
+
+---- claims_lists_while_gate_decides_with_a_short_id stdout ----
+
+thread 'claims_lists_while_gate_decides_with_a_short_id' (1017399) panicked at crates/vibecheck/tests/claim_claims_vs_gate.rs:11:5:
+CLAIM-FAILED: vibecheck claims (exit 0) printed:
+NOT READY at 400613eac0ff27ff10f1f4942366cebf9fb1a7b1
+claims from: claims.toml
+run bundle for this exact code: missing
+why not ready:
+  - there is no claims.toml with a claim in it, so nothing is claimed
+  - no valid passing run bundle for this tree (no run bundle is committed)
+not proven: that each claim's evidence checks what its sentence says; that the run bundle's signer is who you think, unless keys are pinned
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    claims_lists_while_gate_decides_with_a_short_id
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_claims_vs_gate`

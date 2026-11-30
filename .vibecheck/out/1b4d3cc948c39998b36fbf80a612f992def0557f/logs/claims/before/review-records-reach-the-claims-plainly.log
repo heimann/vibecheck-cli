@@ -1,0 +1,27 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1b4d3cc948c3-eb759cb5a60000f4-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.44s
+     Running tests/review_evidence_add_plain.rs (target/debug/build/vibecheck/5388665235967f6a/out/review_evidence_add_plain-5388665235967f6a)
+
+running 1 test
+test a_review_that_finds_a_weak_test_makes_the_claim_broken ... FAILED
+
+failures:
+
+---- a_review_that_finds_a_weak_test_makes_the_claim_broken stdout ----
+
+thread 'a_review_that_finds_a_weak_test_makes_the_claim_broken' (1015954) panicked at crates/vibecheck/tests/review_evidence_add_plain.rs:281:5:
+CLAIM-FAILED: a change touching no claimed code does not say there was nothing to review: vibecheck review of ca5d42f62c52
+  this change adds or rewords no claims and touches no code a claim depends on, so there was nothing to attack
+findings: 0 (0 open)
+This report is for people; the gate counts only the evidence records, and only by their own rule.
+report: /tmp/vibecheck-evadd-1015953/repo/.vibecheck/review/ca5d42f62c52226c2c881481f1b06ce99e3092b7/report.json
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_review_that_finds_a_weak_test_makes_the_claim_broken
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.82s
+
+error: test failed, to rerun pass `-p vibecheck --test review_evidence_add_plain`
