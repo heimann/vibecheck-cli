@@ -520,6 +520,17 @@ pub fn passing_bundles(
     if why.is_empty() {
         why.push("no run bundle is committed".to_string());
     }
+    // Runs only of other code say nothing about this tree: it was not run,
+    // which is not the same as a run that failed.
+    if why
+        .iter()
+        .all(|w| w.ends_with(": it attests a different tree"))
+    {
+        return Err(format!(
+            "no run bundle is committed for this tree, only for other code ({})",
+            why.join("; ")
+        ));
+    }
     Err(format!(
         "no valid passing run bundle for this tree ({})",
         why.join("; ")

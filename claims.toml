@@ -1980,6 +1980,7 @@ declared = ["error_text", "messages"]
 # Replaces screens-never-say-ready-after-a-run, whose test drew the old framed
 # screen in each terminal style (Mono, Ansi16, TrueColor), which no longer exist.
 # This one runs the real binary in a terminal and also checks for no READY.
+
 [[claim]]
 id = "screens-are-plain-text"
 says = "On a terminal, a run and plain vibecheck print plain text: no banner, no box around the result, and never READY, since READY is the gate's word for a change that can ship."
@@ -2120,6 +2121,10 @@ files = ["crates/vibecheck/tests/claim_review_gate_change.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
+# Asked for by the demo re-shoot (G13 still read the old way on a failed
+# change, a reworded or runtime-edited claim gave no way out, and the audit
+# export ignored the team server key login saves).
+
 [[claim]]
 id = "review-summary-reads-plainly"
 says = "The review's summary says a claim with an edited test was not judged without a trailing outcome, counts the BLOCKS line among its findings instead of repeating how many are open, gives no exit code for a failing old test, and ends a committed review with Review committed. instead of commit ids and evidence lines."
@@ -2129,5 +2134,29 @@ required_strength = "shown"
 [claim.test]
 run = "cargo test -p vibecheck --test review_summary_wording --locked"
 files = ["crates/vibecheck/tests/review_summary_wording.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "gate-says-why-not-ready-plainly-with-a-next-step"
+says = "vibecheck gate's why-not-ready lines name each claim in the way in plain words (a broken claim says a test of it fails on this code) without record paths, bundle, receipt or re_ran words, and end with next: lines that say what to do: fix the code for a broken claim, and for a claim that must be shown again, how to show it; every detail stays in --json's reasons."
+depends_on = ["gate/core/src/report.rs", "gate/core/src/graph.rs", "gate/core/src/load.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_gate_plain_why --locked"
+files = ["crates/vibecheck/tests/claim_gate_plain_why.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "audit-export-pins-the-team-server-key-login-saved"
+says = "With no --ledger-key, vibecheck-audit export pins the team server key vibecheck login saved in ~/.config/vibecheck/ledger_keys and says so; with no saved key it pins none."
+depends_on = ["compliance/src/main.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-audit --test claim_audit_saved_ledger_key --locked"
+files = ["compliance/tests/claim_audit_saved_ledger_key.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900

@@ -238,17 +238,8 @@ fn unmet(
         if trusted.iter().any(|r| carries(&r)) {
             continue;
         }
-        // Re-run trust comes only from a ledger receipt for the record
-        // itself; say so, since a ledger that re-ran the run bundle can
-        // still leave its records' receipts at countersigned.
-        let how = if ask.trust.as_str() == "re-run" {
-            " (a record counts as re-run only when its own ledger receipt lists re_ran; \
-             a re-run of the run's bundle alone does not)"
-        } else {
-            ""
-        };
         let mut line = format!(
-            "evidence that {} ({}), at least {}{how}",
+            "evidence that {} ({}), at least {}",
             label.plain(),
             label.as_str(),
             ask.trust.as_str()

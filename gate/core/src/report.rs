@@ -12,7 +12,7 @@ use serde_json::{json, Value};
 
 use crate::claims::{Defined, CLAIMS_FILE};
 use crate::evidence::{Valid, RECORD_FILE};
-use crate::graph::{evaluate_old_cases, ClaimView};
+use crate::graph::{evaluate_old_cases, ClaimView, OLD_CASES_MISSING};
 use crate::load::{self, claims_file_at, passing_bundles, snapshot, Cache, Found, Snapshot};
 use crate::policy::Policy;
 use crate::traits::{Fallible, Repo};
@@ -50,31 +50,17 @@ pub fn claims_report(
     let head = snapshot(repo, &commit)?;
     let mut reasons = Vec::new();
     let claims = read_claims(repo, &head, claims_file, &mut reasons);
-    let (run_bundle, evidence_kind, bundle_base, repo_url) =
-        match passing_bundles(repo, &head, policy).map(|mut v| v.remove(0)) {
-            Ok(b) => (
-                "pass",
-                b.claims
-                    .as_ref()
-                    .and_then(|c| c.evidence)
-                    .map(|e| serde_json::to_value(e).unwrap_or(Value::Null)),
-                Some(b.subject.base_commit.clone()),
-                Some(b.subject.repo.clone()),
-            ),
-            Err(e) => {
-                let missing = e.contains("no run bundle is committed");
-                reasons.push(e);
-                (if missing { "missing" } else { "fail" }, None, None, None)
-            }
-        };
-    let base = load_base(repo, base, bundle_base.as_deref(), claims_file)?;
+    let file_reasons = reasons.len();
+    let run = last_run(repo, &head, policy);
+    reasons.extend(run.err.clone());
+    let base = load_base(repo, base, run.base.as_deref(), claims_file)?;
     let mut found = Found::default();
     load::repo_records(repo, &head, policy, cache, &mut found)?;
     found.set_aside_out_of_date(&claims, &head.code());
     let views = views(repo, &head, policy, &claims, &found);
     let changed = changed_paths(base.as_ref().map(|b| &b.snap), &head);
     let mut out = Vec::new();
-    let mut ready = run_bundle == "pass" && !claims.is_empty();
+    let mut ready = run.state == "pass" && !claims.is_empty();
     // `evaluate` puts each claim's proved state in its view.
     for (c, view) in claims.iter().zip(&views) {
         let one = claim_json(c, view, base.as_ref(), &changed, &found);
@@ -93,20 +79,29 @@ pub fn claims_report(
             ));
         }
     }
+    let (why, next) = plain(
+        &reasons[..file_reasons],
+        run.err.as_deref(),
+        &views,
+        &out,
+        &found,
+    );
     let mut flags = flags(&claims, base.as_ref(), &mut out);
     flags.extend(record_flags(&found, base.as_ref()));
     let json = json!({
         "schema": SCHEMA,
-        "repo": repo_url,
+        "repo": run.repo,
         "commit": commit,
         "tree_hash": head.tree,
         "base_commit": base.as_ref().map(|b| b.commit.clone()),
         "claims_file": claims_file,
         "gate": {
             "ready": ready,
-            "run_bundle": run_bundle,
-            "evidence": evidence_kind,
+            "run_bundle": run.state,
+            "evidence": run.evidence,
             "reasons": reasons,
+            "why": why,
+            "next": next,
         },
         "flags": flags,
         "claims": out,
@@ -299,6 +294,198 @@ fn evidence_json(c: &Defined, view: &ClaimView, r: &Valid) -> Value {
     })
 }
 
+/// Whether a bundle error says only that runs here failed or were for
+/// other code, which the gate's "last run of this code" line already says.
+fn only_failed_runs(e: &str) -> bool {
+    let Some(list) = e
+        .strip_prefix("no valid passing run bundle for this tree (")
+        .and_then(|r| r.strip_suffix(')'))
+    else {
+        return false;
+    };
+    list.split("; ").all(|one| {
+        one.ends_with(": its result is fail") || one.ends_with(": it attests a different tree")
+    })
+}
+
+/// The passing run of this tree, or why there is none.
+struct LastRun {
+    /// pass, fail or missing.
+    state: &'static str,
+    evidence: Option<Value>,
+    base: Option<String>,
+    repo: Option<String>,
+    err: Option<String>,
+}
+
+fn last_run(repo: &dyn Repo, head: &Snapshot, policy: &Policy) -> LastRun {
+    match passing_bundles(repo, head, policy).map(|mut v| v.remove(0)) {
+        Ok(b) => LastRun {
+            state: "pass",
+            evidence: b
+                .claims
+                .as_ref()
+                .and_then(|c| c.evidence)
+                .map(|e| serde_json::to_value(e).unwrap_or(Value::Null)),
+            base: Some(b.subject.base_commit.clone()),
+            repo: Some(b.subject.repo.clone()),
+            err: None,
+        },
+        Err(e) => LastRun {
+            state: if e.contains("no run bundle is committed") {
+                "missing"
+            } else {
+                "fail"
+            },
+            evidence: None,
+            base: None,
+            repo: None,
+            err: Some(e),
+        },
+    }
+}
+
+/// What people read under NOT READY: what `reasons` says, in plain words,
+/// and the steps that clear it. `reasons` keeps every detail for --json.
+fn plain(
+    file_reasons: &[String],
+    bundle_err: Option<&str>,
+    views: &[ClaimView],
+    claims: &[Value],
+    found: &Found,
+) -> (Vec<String>, Vec<String>) {
+    let mut why = file_reasons.to_vec();
+    let mut next = Vec::new();
+    let mut broken = false;
+    for (view, c) in views.iter().zip(claims) {
+        let state = c["state"].as_str().unwrap_or_default();
+        if state == "holds" {
+            continue;
+        }
+        broken |= state == "broken";
+        let (line, step) = plain_line(&view.id, state, view);
+        why.push(line);
+        next.extend(step);
+    }
+    for (origin, what) in &found.cant_tell {
+        why.push(format!(
+            "a record cannot be checked ({what}), so it might be one that says broken: {origin}"
+        ));
+    }
+    match bundle_err {
+        Some(e) if e.contains("no run bundle is committed") => {
+            next.push("run vibecheck on this commit".into());
+        }
+        Some(e) => {
+            if !only_failed_runs(e) {
+                why.push(format!("a run's record here does not check out: {e}"));
+            }
+            // A broken claim already says why the run failed and what to fix.
+            if !broken {
+                next.push(
+                    "vibecheck explain says why the last run failed; fix that and run \
+                     vibecheck again"
+                        .into(),
+                );
+            }
+        }
+        None => {}
+    }
+    let mut seen = Vec::new();
+    next.retain(|n| {
+        let new = !seen.contains(n);
+        seen.push(n.clone());
+        new
+    });
+    (why, next)
+}
+
+/// One claim in the way, in plain words, and the step that clears it.
+fn plain_line(id: &str, state: &str, view: &ClaimView) -> (String, Option<String>) {
+    match state {
+        "broken" => {
+            let mut how: Vec<&str> = Vec::new();
+            for c in view.counted.iter().filter(|c| c.outcome == "broken") {
+                let one = match c.kind.as_str() {
+                    "test" => "a test of it fails on this code",
+                    "review" => "a deliberate break got past its test",
+                    "probe" | "runtime" => "the running app contradicts it",
+                    "comparison" => "old and new code differ where it says they may not",
+                    _ => "a record says it does not hold",
+                };
+                if !how.contains(&one) {
+                    how.push(one);
+                }
+            }
+            if how.is_empty() {
+                how.push("a record says it does not hold");
+            }
+            (
+                format!("{id} is broken: {}", how.join(", and ")),
+                Some("fix the code and run vibecheck again".into()),
+            )
+        }
+        OLD_CASES_ONLY => (
+            format!(
+                "{id} holds only for the test cases it already had, and this change touched \
+                 code it depends on"
+            ),
+            Some(format!(
+                "add a test case to {id}'s test that covers the change, and run vibecheck again"
+            )),
+        ),
+        "weak" => weak_line(id, view),
+        "stale" => (
+            format!("{id} has records only for another version of it or its code"),
+            Some("run vibecheck again".into()),
+        ),
+        "unproven" => (
+            format!("{id} has no record yet"),
+            Some("run vibecheck again".into()),
+        ),
+        _ => (not_ready_line(id, state, view), None),
+    }
+}
+
+/// A claim short of a label: what it still needs, and how to get it.
+fn weak_line(id: &str, view: &ClaimView) -> (String, Option<String>) {
+    // Each missing label is "evidence that …, at least <trust>",
+    // sometimes followed by "; " and the way to reach it.
+    let mut needs = Vec::new();
+    let mut ways = Vec::new();
+    for m in view
+        .missing
+        .iter()
+        .filter(|m| m.as_str() != OLD_CASES_MISSING)
+    {
+        let (need, way) = m.split_once("; ").unwrap_or((m.as_str(), ""));
+        needs.push(need.to_string());
+        if !way.is_empty() {
+            ways.push(way.to_string());
+        }
+    }
+    let step = if !ways.is_empty() {
+        Some(ways.join("; "))
+    } else if view.missing.iter().any(|m| m.contains("(shown)")) {
+        // Its shown record is for another wording of the claim or
+        // its code, and later runs only check it.
+        let submit = if view.trust_needed == "self-signed" {
+            ""
+        } else {
+            ", then vibecheck submit"
+        };
+        Some(format!(
+            "show {id} again: run vibecheck verify --base <a commit from before the \
+                 claim existed>, where its test fails{submit}"
+        ))
+    } else if view.missing.iter().any(|m| m.contains("(reviewed)")) {
+        Some("run vibecheck review".into())
+    } else {
+        None
+    };
+    (format!("{id} still needs {}", needs.join("; ")), step)
+}
+
 fn not_ready_line(id: &str, state: &str, view: &ClaimView) -> String {
     let what = match state {
         OLD_CASES_ONLY => "holds for its old cases only; the change touched code it depends on, \
@@ -429,16 +616,22 @@ pub fn text(v: &Value, gate: bool) -> String {
         ));
     }
     out.push_str(&claim_lines(v));
-    let reasons = if gate {
-        g["reasons"].as_array().cloned().unwrap_or_default()
-    } else {
-        Vec::new()
+    let lines = |k: &str| -> Vec<Value> {
+        if gate {
+            g[k].as_array().cloned().unwrap_or_default()
+        } else {
+            Vec::new()
+        }
     };
-    if !reasons.is_empty() {
+    let why = lines("why");
+    if !why.is_empty() {
         out.push_str("why not ready:\n");
     }
-    for r in reasons {
+    for r in why {
         out.push_str(&format!("  - {}\n", r.as_str().unwrap_or_default()));
+    }
+    for n in lines("next") {
+        out.push_str(&format!("next: {}\n", n.as_str().unwrap_or_default()));
     }
     for f in v["flags"].as_array().into_iter().flatten() {
         out.push_str(&format!("flag: {}\n", f.as_str().unwrap_or_default()));

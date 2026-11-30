@@ -16,7 +16,8 @@ any fetched `refs/vibecheck/results/*`. It checks each bundle the way
 attest, and never counts one that fails a check. `--trusted-key` pins the
 keys allowed to have produced evidence. `--key` (default
 `~/.config/vibecheck/signing_key`) signs the pack. `--ledger-key` pins ledger
-keys: a run counts as countersigned only with a valid `receipt.json` beside the bundle
+keys (with none, the team server key `vibecheck login` saved in
+`~/.config/vibecheck/ledger_keys`): a run counts as countersigned only with a valid `receipt.json` beside the bundle
 from one of them. `vibecheck submit` saves that receipt in the working copy
 and does not commit it, so the export also reads it there, but only for a
 bundle the repository holds: nothing in the working copy adds a run.

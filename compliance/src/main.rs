@@ -23,6 +23,7 @@ Writes an audit pack for the commits in base..head. Check it with `python3 <dir>
 --key is a vibecheck signing key file (default ~/.config/vibecheck/signing_key); it signs the pack.
 --trusted-key pins the keys allowed to have signed the evidence (strict mode).
 --ledger-key pins ledger keys; a run counts as countersigned only with a valid receipt from one.
+With no --ledger-key, the team server key vibecheck login saved (~/.config/vibecheck/ledger_keys) is pinned.
 ";
 
 struct Args {
@@ -88,6 +89,33 @@ fn now() -> Result<String, String> {
     rfc3339_utc(ms).ok_or_else(|| "the clock is out of range".to_string())
 }
 
+/// The team server keys to pin: those named with --ledger-key, or with
+/// none, the one `vibecheck login` saved on this machine, as `vibecheck
+/// gate` does; never a key from the repo. Also the line that says so.
+fn ledger_keys(args: &Args) -> Result<(Vec<vibecheck_core::keys::TrustedKey>, String), String> {
+    let mut ledger_keys = Vec::new();
+    for f in &args.ledger {
+        ledger_keys.extend(parse_trusted_keys(&read_small(f)?)?);
+    }
+    let mut saved_note = String::new();
+    if args.ledger.is_empty() {
+        if let Ok(home) = std::env::var("HOME") {
+            let saved = PathBuf::from(home).join(".config/vibecheck/ledger_keys");
+            if saved.exists() {
+                ledger_keys.extend(
+                    parse_trusted_keys(&read_small(&saved)?)
+                        .map_err(|e| format!("{}: {e}", saved.display()))?,
+                );
+                saved_note = format!(
+                    "Pinned the team server key that vibecheck login saved ({}).\n",
+                    saved.display()
+                );
+            }
+        }
+    }
+    Ok((ledger_keys, saved_note))
+}
+
 fn export(args: &Args) -> Result<String, String> {
     let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
     let repo = git::Repo::open(&cwd)?;
@@ -119,10 +147,7 @@ fn export(args: &Args) -> Result<String, String> {
         Some(t) => t.clone(),
         None => now()?,
     };
-    let mut ledger_keys = Vec::new();
-    for f in &args.ledger {
-        ledger_keys.extend(parse_trusted_keys(&read_small(f)?)?);
-    }
+    let (ledger_keys, saved_note) = ledger_keys(args)?;
     let collected = collect::collect(&repo, &base, &head, &trust, &ledger_keys)?;
     let input = pack::PackInput {
         repo_url: repo.remote_url(),
@@ -141,11 +166,12 @@ fn export(args: &Args) -> Result<String, String> {
         .iter()
         .filter(|c| c.status == collect::Status::Verified)
         .count();
-    let mut out = format!(
+    let mut out = saved_note;
+    out.push_str(&format!(
         "Wrote the audit pack {}: {verified} of {} commits have a passed record.\n",
         args.out.display(),
         collected.commits.len()
-    );
+    ));
     for f in controls::Fact::ALL {
         let mark = if facts.holds(f) { "yes" } else { "no " };
         out.push_str(&format!("  {mark} {}\n", f.plain()));
