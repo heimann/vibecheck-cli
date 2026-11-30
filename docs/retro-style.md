@@ -39,9 +39,9 @@ are always followed by a trust word: SELF-SIGNED, COUNTERSIGNED, RE-RUN.
     | [+] HOLDS     docking-seal-before-pressure       |
     |     SHOWN / COUNTERSIGNED                        |
     +--------------------------------------------------+
-    READY.
 
-A run ends with `READY.` on its own line.
+Screens do not end with `READY.`: READY is the gate's word for a change that
+can ship, so it never follows a failed run.
 
 ## Sound and motion
 

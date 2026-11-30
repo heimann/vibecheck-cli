@@ -1,6 +1,7 @@
 //! The retro look for human-facing output (`docs/retro-style.md`, shared
 //! with the web app's `web/src/theme/Retro.ts`, in the server repo): Commodore 64 colours, ASCII
-//! boxes, and `READY.` at the end. The shell decides the `Style`; the core
+//! boxes. No `READY.` at the end: that is the gate's word for a change that
+//! can ship, and a screen saying it after a failed run reads as a pass. The shell decides the `Style`; the core
 //! never looks at the terminal.
 //!
 //! Style only adds colour and a frame. The words are the same in every
@@ -158,7 +159,7 @@ pub fn tone_of(line: &str) -> Tone {
 }
 
 /// `text` framed as one screen with `title`, each line coloured by
-/// `tone_of`, then `READY.`. `Plain` returns `text` unchanged.
+/// `tone_of`. `Plain` returns `text` unchanged.
 pub fn screen(style: Style, title: &str, text: &str) -> String {
     if style == Style::Plain {
         return text.to_string();
@@ -193,7 +194,7 @@ pub fn screen(style: Style, title: &str, text: &str) -> String {
         ));
     }
     out.push_str(&frame(&format!("+{}+", "-".repeat(width + 2))));
-    out.push_str("\nREADY.\n");
+    out.push('\n');
     out
 }
 
@@ -225,7 +226,7 @@ mod tests {
         for l in text.lines() {
             assert!(mono.contains(l), "{l}");
         }
-        assert!(mono.ends_with("READY.\n"));
+        assert!(mono.ends_with("+\n"));
         let rows: Vec<usize> = mono
             .lines()
             .filter(|l| l.starts_with(['|', '+']))
