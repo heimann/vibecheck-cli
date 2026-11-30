@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1ba8647b4233-da4997c246419672/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
+     Running tests/claim_ledger_key_file.rs (target/debug/build/vibecheck/631280c674b7988c/out/claim_ledger_key_file-631280c674b7988c)
+
+running 1 test
+test ledger_key_files_skip_comments_and_name_what_is_wrong ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+

@@ -1,0 +1,52 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1ba8647b4233-da4997c246419672-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1ba8647b4233-da4997c246419672-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1ba8647b4233-da4997c246419672-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1ba8647b4233-da4997c246419672-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1ba8647b4233-da4997c246419672-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1ba8647b4233-da4997c246419672-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1ba8647b4233-da4997c246419672-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1ba8647b4233-da4997c246419672-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-1ba8647b4233-da4997c246419672-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.91s
+     Running tests/claim_submit_record_reruns.rs (target/debug/build/vibecheck/07a80515059e6df9/out/claim_submit_record_reruns-07a80515059e6df9)
+
+running 1 test
+test a_record_counts_as_re_run_only_by_its_own_re_run_receipt ... FAILED
+
+failures:
+
+---- a_record_counts_as_re_run_only_by_its_own_re_run_receipt stdout ----
+
+thread 'a_record_counts_as_re_run_only_by_its_own_re_run_receipt' (3713423) panicked at crates/vibecheck/tests/claim_submit_record_reruns.rs:191:5:
+CLAIM-FAILED: the ledger re-ran the record, but the gate does not count it as re-run (gate exit 1, trust ["countersigned"]):
+ok: sent the bundle and 3 logs to http://127.0.0.1:39139
+ok: receipt checked: entry 0 in a log of 1, received 2026-11-29T00:00:00Z, submitted as "test"
+ok: countersigned by pinned ledger key fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef43fb33e252ef7ff552263889
+ledger checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed
+ledger did not check: tree_matches, claim_matches_repo, re_ran
+not proven: that the run was not forged by something holding the agent's key
+receipt: /tmp/vibecheck-claim-submit-reruns-3713422/repo/.vibecheck/out/da753f081111d417b738a13226cd03cf85a64090/receipt.json
+ok: record .vibecheck/evidence/names-link/9cc48f74583f34e46f78d670e87eeafaa4a80a2579bdb55571f841e4c510e7df: countersigned by pinned ledger key fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef43fb33e252ef7ff552263889
+ok: 1 record receipts committed as a18ae724a6a2
+re-run by the ledger: agrees: same results
+ledger checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed, re_ran
+ledger did not check: tree_matches, claim_matches_repo
+receipt: /tmp/vibecheck-claim-submit-reruns-3713422/repo/.vibecheck/out/da753f081111d417b738a13226cd03cf85a64090/receipt.json (the re-run receipt)
+RE-RUN AGREES: the ledger ran the checks itself and got the same results
+
+--- stderr ---
+
+--- gate ---
+{"base_commit":"f3f0260cdaecf635e1ee0e6390ab85e8b61dd81d","claims":[{"cant_tell":[],"claim_sha256":"cee42ef191bea43668a6bffe17ecd1b85488983c71cb79324d195d79b07c9eab","definition_changed":false,"depends_on":["**"],"depends_on_is_default":true,"deps_sha256":"7b6ee9404e626cbc3087808132f33563e82f260a389fe1da0dbca3b125119f70","evidence":[{"counted":true,"kind":"test","outcome":"holds","path":".vibecheck/evidence/names-link/9cc48f74583f34e46f78d670e87eeafaa4a80a2579bdb55571f841e4c510e7df/record.json","record_sha256":"9cc48f74583f34e46f78d670e87eeafaa4a80a2579bdb55571f841e4c510e7df","strength":"shown","trust":"countersigned","why_not":null}],"id":"names-link","needs":[],"not_proven":["that the sentence and the evidence mean the same thing","that the record was not forged by something holding the producer's key","that the environment was hermetic"],"required_strength":"checked","says":"Each collection name links to its collection.","state":"weak","strengths":[{"label":"shown","trust":"countersigned"}],"touched":true}],"claims_file":"claims.toml","commit":"a18ae724a6a2a07b5c4a944c9b1cf4cfe7e1214f","flags":[],"gate":{"evidence":"shown","ready":false,"reasons":["claim names-link is weak; still needs evidence that a test passes on this code (checked), at least re-run (a record counts as re-run only when its own ledger receipt lists re_ran; a re-run of the run's bundle alone does not)"],"run_bundle":"pass"},"repo":"","schema":"vibecheck/claims/v1","tree_hash":"4bad9c1992e36282a2217a2aba704ec904248f7a"}
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_record_counts_as_re_run_only_by_its_own_re_run_receipt
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_submit_record_reruns`
