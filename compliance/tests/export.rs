@@ -127,5 +127,77 @@ fn sample_pack_checks_out_and_inflated_claims_do_not() {
     let (ok, text) = check(&pack);
     assert!(!ok, "inflated pack was accepted:\n{text}");
     assert!(text.contains("this check finds failed"), "{text}");
+    mixed_range_is_not_all_shown(&root, &work, &audit);
     let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Every passing run must show its change, not just one: from the failed
+/// change's record to the test-only change, every commit passes, the
+/// rounding fix's run leaves the cap claim holding for its old cases only,
+/// and the test-only change's run is clean.
+fn mixed_range_is_not_all_shown(root: &Path, work: &Path, audit: &Path) {
+    let predicate = |name: &str| -> Value {
+        let m: Value =
+            serde_json::from_slice(&std::fs::read(root.join(name).join("manifest.json")).unwrap())
+                .unwrap();
+        m["predicate"].clone()
+    };
+    let base = predicate("pack-old-cases-only")["base"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let head = predicate("pack-test-only")["head"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let mixed = root.join("pack-mixed");
+    let key = work.join("home/.config/vibecheck/signing_key.pub");
+    let session_ledger = work.join("home/.config/vibecheck/sample_session_ledger.pub");
+    let out = Command::new(audit)
+        .args(["export", "--base", &base, "--head", &head, "--out"])
+        .arg(&mixed)
+        .arg("--trusted-key")
+        .arg(&key)
+        .arg("--ledger-key")
+        .arg(&session_ledger)
+        .current_dir(work.join("app"))
+        .env("HOME", work.join("home"))
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let read = |f: &str| -> Value {
+        serde_json::from_slice(&std::fs::read(mixed.join(f)).unwrap()).unwrap()
+    };
+    let commits = read("commits.json");
+    assert!(
+        commits["commits"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|c| c["status"] == "verified"),
+        "every change in this range should pass: {commits}"
+    );
+    let runs = read("claims.json")["runs"].clone();
+    let clean = |r: &Value| {
+        r["still_old_cases_only"]
+            .as_array()
+            .is_some_and(Vec::is_empty)
+            && r["broken"].as_array().is_some_and(Vec::is_empty)
+    };
+    let runs = runs.as_array().unwrap();
+    assert!(
+        runs.iter().any(clean) && !runs.iter().all(clean),
+        "the range should hold a clean run and one that is not: {runs:?}"
+    );
+    assert!(
+        read("controls.json")["facts"]["behavior_claims"] == false,
+        "a pack says every passing run shows its change when one does not"
+    );
+    let (ok, text) = check(&mixed);
+    assert!(ok, "{text}");
 }
