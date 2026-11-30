@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e12dc0a013b0-8c31ead738e967ad/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running tests/claim_env_set.rs (target/debug/build/vibecheck/a882bfc64f8a526d/out/claim_env_set-a882bfc64f8a526d)
+
+running 1 test
+test every_step_gets_the_values_env_set_names ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+

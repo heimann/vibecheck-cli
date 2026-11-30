@@ -1,0 +1,44 @@
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e12dc0a013b0-8c31ead738e967ad-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e12dc0a013b0-8c31ead738e967ad-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e12dc0a013b0-8c31ead738e967ad-base/crates/vibecheck)
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e12dc0a013b0-8c31ead738e967ad-base/simulation)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e12dc0a013b0-8c31ead738e967ad-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e12dc0a013b0-8c31ead738e967ad-base/gate/core)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e12dc0a013b0-8c31ead738e967ad-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e12dc0a013b0-8c31ead738e967ad-base/reviewer)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e12dc0a013b0-8c31ead738e967ad-base/gate/cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.88s
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e12dc0a013b0-8c31ead738e967ad-base/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.93s
+     Running tests/claim_records_sessions_plainly.rs (target/debug/build/vibecheck-audit/13e5fec937ffc881/out/claim_records_sessions_plainly-13e5fec937ffc881)
+
+running 1 test
+test review_records_are_read_and_counted ... FAILED
+
+failures:
+
+---- review_records_are_read_and_counted stdout ----
+
+thread 'review_records_are_read_and_counted' (1327070) panicked at compliance/tests/claim_records_sessions_plainly.rs:28:5:
+CLAIM-FAILED: the pack's checker refuses it with the sample ledger pinned:
+ok: manifest signed by exporter key 43ef991e2837; all 34 files match it, none extra
+ok: 1 records re-checked and counted, 0 not counted, 0 with a valid ledger receipt
+ok: 3 in-toto statements signed by the exporter and consistent with their records
+ok: 5 of 5 commits have passing evidence on their exact code (recomputed)
+ok: 3 per-claim evidence records re-checked (0 countersigned, receipts re-checked), 0 listed as not checking out
+ok: every commit in 8fcbdb7af93a..b9bb09970376 is listed, with the code git has for it
+ok: claims.json lists all 3 evidence records committed at the head
+note: producer keys taken from the pack itself; pass --producer-key to choose them yourself
+ok: 31 control results recomputed: 2 shown, 16 partly shown, the rest not shown
+VALID: every signature, hash and recomputed result in this pack checks out
+not shown by any of this: who ran the checks, human approval, or that the checks mean anything; see report.md
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    review_records_are_read_and_counted
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.60s
+
+error: test failed, to rerun pass `-p vibecheck-audit --test claim_records_sessions_plainly`

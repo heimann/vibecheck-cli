@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e12dc0a013b0-8c31ead738e967ad/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+     Running tests/claim_run_gitconfig.rs (target/debug/build/vibecheck/25a8910f44b2b4ac/out/claim_run_gitconfig-25a8910f44b2b4ac)
+
+running 1 test
+test a_checks_global_git_config_change_stays_in_the_run ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+

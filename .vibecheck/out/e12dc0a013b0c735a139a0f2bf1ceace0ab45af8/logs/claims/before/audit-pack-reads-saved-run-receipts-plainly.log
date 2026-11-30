@@ -1,0 +1,32 @@
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e12dc0a013b0-8c31ead738e967ad-base/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.41s
+     Running tests/saved_run_receipts_plainly.rs (target/debug/build/vibecheck-audit/103c6d9f5283c295/out/saved_run_receipts_plainly-103c6d9f5283c295)
+
+running 1 test
+test saved_run_receipts_are_carried ... FAILED
+
+failures:
+
+---- saved_run_receipts_are_carried stdout ----
+
+thread 'saved_run_receipts_are_carried' (1328897) panicked at compliance/tests/saved_run_receipts_plainly.rs:19:5:
+CLAIM-FAILED: the pack's checker does not count the saved receipt:
+ok: manifest signed by exporter key fe812c12f3ab; all 15 files match it, none extra
+ok: 1 records re-checked and counted, 0 not counted, 1 with a valid ledger receipt
+ok: 3 in-toto statements signed by the exporter and consistent with their records
+ok: 0 of 1 commits have passing evidence on their exact code (recomputed)
+ok: 0 per-claim evidence records re-checked (0 countersigned, receipts re-checked), 0 listed as not checking out
+note: without --repo, that each commit id holds the listed code is not checked
+ok: 31 control results recomputed: 0 shown, 8 partly shown, the rest not shown
+VALID: every signature, hash and recomputed result in this pack checks out
+not shown by any of this: who ran the checks, human approval, or that the checks mean anything; see report.md
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    saved_run_receipts_are_carried
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+error: test failed, to rerun pass `-p vibecheck-audit --test saved_run_receipts_plainly`
