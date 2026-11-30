@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-38729c6b8ce9-04d4bf1c55d23308/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.43s
+     Running tests/claim_ledger_confirms_run.rs (target/debug/build/vibecheck/e94c549a307e43ab/out/claim_ledger_confirms_run-e94c549a307e43ab)
+
+running 1 test
+test lookup_with_a_ledger_passes_only_for_a_run_it_countersigned ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
