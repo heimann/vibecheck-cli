@@ -1275,7 +1275,7 @@ class Checker:
         for name, digest in listed.items():
             if sha256(self.read(name)) != digest:
                 raise Failure(f"{name} does not match the manifest")
-        self.ok(f"manifest signed by exporter key {sha256(public)[:12]}; all {len(listed)} files match it, none extra")
+        self.ok(f"signed by the signing key that made the pack ({sha256(public)[:12]}); all {len(listed)} files match, none extra")
         return public
 
     def bundles(self, producer_keys):
@@ -1302,8 +1302,8 @@ class Checker:
                     self.bad(f"record {sha[:12]}: {name} does not check out: {e}")
             if found:
                 self.choose_receipt(sha, found)
-        self.ok(f"{len(accepted)} records re-checked and counted, {len(rejected)} not counted, "
-                f"{len(self.receipts)} with a valid ledger receipt")
+        self.ok(f"{len(accepted)} record{'' if len(accepted) == 1 else 's'} re-checked and counted, {len(rejected)} not counted, "
+                f"{len(self.receipts)} with a valid team server receipt")
         return accepted, rejected
 
     def choose_receipt(self, sha, found):
@@ -1392,8 +1392,8 @@ class Checker:
             unchecked.append((r["found_at"], loose))
         retired_bad = [r for r in doc["records"] if r.get("retired") is not None and not r["counted"]]
         countersigned = sum(1 for r in listed.values() if r["trust"] != "self-signed")
-        self.ok(f"{len(records)} per-claim evidence records re-checked ({countersigned} countersigned, receipts "
-                f"re-checked), {len(unchecked)} listed as not checking out")
+        self.ok(f"{len(records)} claim records re-checked ({countersigned} countersigned by the team server), "
+                f"{len(unchecked)} listed as not checking out")
         if self.retired or retired_bad:
             broken = sum(1 for sha in self.retired if records[sha]["outcome"] == "broken")
             self.ok(f"{len(self.retired) + len(retired_bad)} retired records: {broken} say broken and still count, "
@@ -1458,7 +1458,7 @@ class Checker:
                 data = git(self.args.repo, "show", f"{summary['head']}:{r['found_at']}/record.json")
                 if sha256(data) != r["unchecked_record"]:
                     raise Failure(f"the record the pack copied for {r['found_at']} is not the one committed there")
-        self.ok(f"claims.json lists all {len(dirs)} evidence records committed at the head")
+        self.ok(f"claims.json lists all {len(dirs)} claim records committed at the head")
 
     def statements(self, public, accepted):
         for sha, b in accepted.items():
@@ -1478,7 +1478,7 @@ class Checker:
                     want = {"pass": ("PASSED", "WARNED"), "fail": ("FAILED",)}[b["result"]]
                     if st["predicate"]["result"] not in want:
                         raise Failure(f"{rel} says {st['predicate']['result']} but the record says {b['result']}")
-        self.ok(f"{3 * len(accepted)} in-toto statements signed by the exporter and consistent with their records")
+        self.ok(f"{3 * len(accepted)} signed statements (in-toto) match their records")
 
     def commits(self, accepted, rejected):
         data = load_canonical(self.read("commits.json"), "commits.json")
@@ -1512,7 +1512,7 @@ class Checker:
             if r["bundle"] in accepted:
                 self.notes.append(f"note: record {r['bundle'][:12]} was not counted by the exporter; it checks out here")
         verified = sum(1 for s in statuses.values() if s == "verified")
-        self.ok(f"{verified} of {len(statuses)} commits have passing evidence on their exact code (recomputed)")
+        self.ok(f"{verified} of {len(statuses)} commits have a passed record for their exact code (recomputed)")
         return data, statuses
 
     def repo(self, data):
@@ -1585,7 +1585,9 @@ class Checker:
                 self.bad(f"control {c['id']!r} does not say what it does not show")
         shown = sum(1 for c in doc["controls"] if c["level"] == "supported")
         partial = sum(1 for c in doc["controls"] if c["level"] == "partial")
-        self.ok(f"{len(doc['controls'])} control results recomputed: {shown} shown, {partial} partly shown, the rest not shown")
+        rest = len(doc["controls"]) - shown - partial
+        parts = [f"{n} {word}" for n, word in ((shown, "shown"), (partial, "partly shown"), (rest, "not shown")) if n]
+        self.ok(f"{len(doc['controls'])} control results recomputed ({', '.join(parts)}); report.md says why")
 
 
 def main():
@@ -1621,13 +1623,13 @@ def main():
         print("\n".join(ch.notes))
         print(f"INVALID: {e}")
         return 1
-    print("\n".join(ch.notes))
-    for p in ch.problems:
-        print(f"INVALID: {p}")
     if ch.problems:
+        print("\n".join(ch.notes))
+        for p in ch.problems:
+            print(f"INVALID: {p}")
         return 1
     print("VALID: every signature, hash and recomputed result in this pack checks out")
-    print("not shown by any of this: who ran the checks, human approval, or that the checks mean anything; see report.md")
+    print("\n".join(ch.notes))
     return 0
 
 

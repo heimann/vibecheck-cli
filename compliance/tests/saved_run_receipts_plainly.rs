@@ -112,7 +112,7 @@ fn saved_run_receipts_are_carried() {
         &format!("the pack does not check out:\n{text}"),
     );
     claim(
-        text.contains("1 with a valid ledger receipt"),
+        text.contains("1 with a valid team server receipt"),
         &format!("the pack's checker does not count the saved receipt:\n{text}"),
     );
     let _ = std::fs::remove_dir_all(&root);

@@ -1,10 +1,11 @@
-# compliance: audit packs from vibecheck evidence
+# compliance: audit packs from vibecheck records
 
 `vibecheck-audit export` turns the vibecheck records in a repository into an
 audit pack for a range of commits, which an auditor, regulator, insurer or
-counterparty can check offline with no vibecheck install.
+counterparty can check offline with no vibecheck install. It is a separate
+program from `vibecheck`, so install it on its own:
 
-    cargo build --release -p vibecheck-audit
+    cargo install --locked --git https://github.com/heimann/vibecheck-cli vibecheck-audit
     vibecheck-audit export --base <ref> --out <dir> [--head <ref>] \
         [--trusted-key <file>]... [--ledger-key <file>]... [--key <file>] [--at <RFC 3339>]
     python3 <dir>/verify.py <dir> [--producer-key <b64>]... [--ledger-key <b64>]... [--repo <clone>]
@@ -123,6 +124,6 @@ proved only for a strict run of the statement the claim pins. With
   reviewed when it cannot check both sessions.
 - `tests/export.rs`: runs the sample end to end and tampers with it. Needs
   `python3` and `git`. `tests/old_cases_only.rs` checks the third pack, and
-  `tests/claim_records_sessions.rs` checks how review records are read and counted, and
+  `tests/claim_records_sessions_plainly.rs` checks how review records are read and counted, and
   `tests/simulation_records.rs` checks the offline re-check of simulation records, and
   `tests/skipped_and_origin.rs` checks skipped checks and origin reruns.

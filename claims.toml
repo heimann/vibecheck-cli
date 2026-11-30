@@ -1221,15 +1221,17 @@ files = ["compliance/tests/shown_again.rs", "compliance/sample/make-sample.sh"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
+# Replaces audit-pack-reads-claim-records-from-verified-sessions, whose test pinned the
+# offline checker's old line "per-claim evidence records re-checked" (A6). Same cases.
 [[claim]]
-id = "audit-pack-reads-claim-records-from-verified-sessions"
+id = "audit-pack-reads-claim-records-from-verified-sessions-plainly"
 says = "An audit pack reads each claim's evidence records with the core's checker and counts them by the gate's claim graph: a review that finds a break the test misses makes the claim broken and the change not shown, a review counts as reviewed only from verified sessions, never from session names the reviewer wrote itself, the pack's offline checker re-checks the records and both sessions, and a pack that leaves out a record committed at the head is refused."
 depends_on = ["compliance/**"]
 required_strength = "shown"
 
 [claim.test]
-run = "cargo build -p vibecheck --locked && cargo test -p vibecheck-audit --test claim_records_sessions --locked"
-files = ["compliance/tests/claim_records_sessions.rs"]
+run = "cargo build -p vibecheck --locked && cargo test -p vibecheck-audit --test claim_records_sessions_plainly --locked"
+files = ["compliance/tests/claim_records_sessions_plainly.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
@@ -1682,15 +1684,17 @@ files = ["crates/vibecheck/tests/claim_gate_rerun_hint.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
+# Replaces audit-pack-reads-saved-run-receipts, whose test pinned the offline checker's old
+# line "with a valid ledger receipt" (A6). Same cases.
 [[claim]]
-id = "audit-pack-reads-saved-run-receipts"
-says = "An audit pack carries the ledger receipt vibecheck submit saved beside a run's bundle in .vibecheck/out/ but did not commit, for a bundle the repository holds, so a run the ledger countersigned or re-ran is counted as such; a bundle found only in the working copy adds no run. The pack's own checker counts the receipt offline."
+id = "audit-pack-reads-saved-run-receipts-plainly"
+says = "An audit pack carries the team server receipt vibecheck submit saved beside a run's record in .vibecheck/out/ but did not commit, for a record the repository holds, so a run the team server countersigned or re-ran is counted as such; a record found only in the working copy adds no run. The pack's own checker counts the receipt offline."
 depends_on = ["compliance/**"]
 required_strength = "shown"
 
 [claim.test]
-run = "cargo test -p vibecheck-audit --test saved_run_receipts --locked"
-files = ["compliance/tests/saved_run_receipts.rs"]
+run = "cargo test -p vibecheck-audit --test saved_run_receipts_plainly --locked"
+files = ["compliance/tests/saved_run_receipts_plainly.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 

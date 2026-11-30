@@ -166,7 +166,7 @@ fn first_change(root: &Path, app: &Path) {
     .unwrap();
     let (ok, text) = check(&pack, app, &[ledger.trim().to_string()]);
     claim(
-        ok && text.contains("per-claim evidence records re-checked"),
+        ok && text.contains("claim records re-checked ("),
         &format!("the pack's checker refuses it with the sample ledger pinned:\n{text}"),
     );
     let (ok, text) = check(&pack, app, &[]);
@@ -209,10 +209,7 @@ fn rounding_fix(pack: &Path, app: &Path) {
         "the report does not show the broken claim",
     );
     let (ok, text) = check(pack, app, &[]);
-    claim(
-        ok && text.contains("per-claim evidence records re-checked"),
-        &text,
-    );
+    claim(ok && text.contains("claim records re-checked ("), &text);
 
     // Leave the broken review out, and re-sign with the exporter's own key.
     let mut claims = claims;

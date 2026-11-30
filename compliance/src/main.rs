@@ -142,9 +142,8 @@ fn export(args: &Args) -> Result<String, String> {
         .filter(|c| c.status == collect::Status::Verified)
         .count();
     let mut out = format!(
-        "wrote {} ({} files): {verified} of {} commits have passing evidence on their exact code\n",
+        "Wrote the audit pack {}: {verified} of {} commits have a passed record.\n",
         args.out.display(),
-        built.files.len(),
         collected.commits.len()
     );
     for f in controls::Fact::ALL {
@@ -152,7 +151,7 @@ fn export(args: &Args) -> Result<String, String> {
         out.push_str(&format!("  {mark} {}\n", f.plain()));
     }
     out.push_str(&format!(
-        "check it: python3 {0}/verify.py {0}\n",
+        "Check it offline: python3 {0}/verify.py {0}\n",
         args.out.display()
     ));
     Ok(out)

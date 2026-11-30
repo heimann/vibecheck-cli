@@ -92,18 +92,14 @@ impl Fact {
 
     pub fn plain(self) -> &'static str {
         match self {
-            Fact::EveryChangeVerified => {
-                "every change in the range has passing evidence on its exact code"
-            }
-            Fact::NoConfigChange => "no counted run flags a change to the check config",
-            Fact::ProducerKeyPinned => {
-                "the producer keys were pinned and every counted run used one"
-            }
-            Fact::Countersigned => "a ledger whose key you pinned countersigned every counted run",
-            Fact::IndependentlyReRun => "the ledger re-ran every counted run itself",
+            Fact::EveryChangeVerified => "every change has a passed record for its exact code",
+            Fact::NoConfigChange => "every change kept the checks in vibecheck.toml as they were",
+            Fact::ProducerKeyPinned => "every record is signed by a signing key you pinned",
+            Fact::Countersigned => "a team server whose key you pinned countersigned every record",
+            Fact::IndependentlyReRun => "that team server re-ran every record's checks itself",
             Fact::HumanApprovalRecorded => "a named person's approval of each change is recorded",
             Fact::BehaviorClaims => {
-                "every passing run shows its change (a new claim's test failed on the old code and passes on the new), no claim's evidence says it is broken, and no kept claim holds for its old cases only unless other evidence such as a review clears it"
+                "every change is shown by a claim (its test failed on the code before and passes now), no claim is broken, and no kept claim is backed only by its old cases unless a review clears it"
             }
         }
     }
