@@ -121,7 +121,7 @@ fn covers(w: &World, args: &CoversArgs) -> Result<Exit, Stop> {
     }
     Ok(Exit {
         code: EXIT_PASS,
-        stdout: screen(args.style, "COVERS", &covers_text(&v)),
+        stdout: screen(args.style, &covers_text(&v)),
     })
 }
 
@@ -227,7 +227,6 @@ pub fn explain_claim(
         code,
         stdout: screen(
             style,
-            "CLAIM",
             &claim_text(&target, id, claim.as_ref(), &reasons, says, &f),
         ),
     })

@@ -62,7 +62,7 @@ fn show(w: &World, args: &ShowArgs) -> Result<String, Stop> {
             ),
         )
     } else {
-        screen(args.style, "VIBECHECK", &summary(&bundle, Some(&signature)))
+        screen(args.style, &summary(&bundle, Some(&signature)))
     })
 }
 

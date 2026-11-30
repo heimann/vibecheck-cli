@@ -227,22 +227,16 @@ fn version_line() -> String {
     }
 }
 
-/// The retro screens only on a terminal; frames without colour when
-/// `NO_COLOR` is set (https://no-color.org), 24-bit colour when the terminal
-/// says it has it.
+/// Colour only on a terminal, and never with `NO_COLOR` set
+/// (https://no-color.org) or a dumb terminal.
 fn style() -> Style {
     use std::io::IsTerminal as _;
-    if !std::io::stdout().is_terminal() {
+    let dumb = std::env::var("TERM").is_ok_and(|t| t == "dumb");
+    let no_color = std::env::var_os("NO_COLOR").is_some_and(|v| !v.is_empty());
+    if !std::io::stdout().is_terminal() || dumb || no_color {
         return Style::Plain;
     }
-    let dumb = std::env::var("TERM").is_ok_and(|t| t == "dumb");
-    if dumb || std::env::var_os("NO_COLOR").is_some_and(|v| !v.is_empty()) {
-        return Style::Mono;
-    }
-    match std::env::var("COLORTERM").as_deref() {
-        Ok("truecolor" | "24bit") => Style::TrueColor,
-        _ => Style::Ansi16,
-    }
+    Style::Color
 }
 
 /// Splits `--flag value` pairs, boolean flags, and positional arguments.

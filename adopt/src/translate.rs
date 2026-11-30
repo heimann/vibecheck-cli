@@ -1009,8 +1009,11 @@ fn is_plain_version(v: &str) -> bool {
 /// A check that this machine's toolchain has CI's version.
 fn version_check(probe: &str, prefix: &str, version: &str) -> Translated {
     let tool = probe.split(' ').next().unwrap_or(probe);
+    // grep prints the version line when it matches; `1.18` also matches
+    // `1.18.3` and `1.18 (OTP 27)`, never `1.180`.
+    let pattern = version.replace('.', "[.]");
     let command = format!(
-        "v=$({probe} 2>&1) && echo \"$v\" && case \"$v\" in \"{prefix}{version}\"|\"{prefix}{version}\".*|\"{prefix}{version}\"\\ *) ;; *) echo \"CI uses {tool} {version}\"; exit 1 ;; esac"
+        "{probe} 2>&1 | grep -E '^{prefix}{pattern}([. ]|$)' || {{ echo \"CI uses {tool} {version}\"; exit 1; }}"
     );
     Translated {
         kind: "environment".into(),
@@ -1502,10 +1505,12 @@ pub fn other_version<'a>(commands: &[&'a str], t: &Translated) -> Option<&'a str
     if !optional(t) {
         return None;
     }
-    let probe = t.command.split(" 2>&1)").next()?;
+    // `<probe> 2>&1 | grep ...`, or `v=$(<probe> 2>&1) ...` as adopt wrote
+    // them before.
+    let probe = t.command.split(" 2>&1").next()?;
     commands
         .iter()
-        .find(|c| c.starts_with(probe) && norm(c) != norm(&t.command))
+        .find(|c| c.trim_start_matches("v=$(").starts_with(probe) && norm(c) != norm(&t.command))
         .copied()
 }
 
@@ -1623,7 +1628,7 @@ mod tests {
         let f: Vec<&Fate> = p.steps.iter().map(|s| &s.fate).collect();
         assert_eq!(f[0], &Fate::Checkout);
         assert!(
-            matches!(f[1], Fate::Check(t) if t.command.contains("node --version") && t.command.contains("\"v24\""))
+            matches!(f[1], Fate::Check(t) if t.command.contains("node --version") && t.command.contains("'^v24([. ]|$)'"))
         );
         assert!(matches!(f[2], Fate::Speed(_)));
         assert!(matches!(f[3], Fate::Machine(_)));

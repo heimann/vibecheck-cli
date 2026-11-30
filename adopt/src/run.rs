@@ -570,7 +570,7 @@ fn adopt(w: &World, host: &dyn Host, args: &AdoptArgs) -> Result<Exit, Stop> {
     }
     Ok(Exit {
         code: EXIT_PASS,
-        stdout: screen(args.style, "VIBECHECK ADOPT", &report::text(&a)),
+        stdout: screen(args.style, &report::text(&a)),
     })
 }
 

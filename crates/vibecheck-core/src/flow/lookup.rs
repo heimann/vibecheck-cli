@@ -256,14 +256,9 @@ fn lookup(w: &World, args: &LookupArgs) -> Result<Exit, Stop> {
     if let Some(b) = &branch {
         out.push_str(&b.footer);
     }
-    let title = if refused {
-        "NOT COUNTERSIGNED"
-    } else {
-        f.state().headline()
-    };
     Ok(Exit {
         code,
-        stdout: screen(args.style, title, &out),
+        stdout: screen(args.style, &out),
     })
 }
 
@@ -947,7 +942,7 @@ fn explain(w: &World, args: &LookupArgs) -> Result<Exit, Stop> {
     }
     Ok(Exit {
         code: state.code(),
-        stdout: screen(args.style, "EXPLAIN", &out),
+        stdout: screen(args.style, &out),
     })
 }
 
@@ -1374,11 +1369,7 @@ fn history(w: &World, args: &HistoryArgs) -> Result<Exit, Stop> {
     let stdout = if args.json {
         format!("{}\n", history_json(args, &rows, fetch_note.as_ref()))
     } else {
-        screen(
-            args.style,
-            "HISTORY",
-            &history_text(args, &rows, fetch_note.as_ref()),
-        )
+        screen(args.style, &history_text(args, &rows, fetch_note.as_ref()))
     };
     Ok(Exit { code, stdout })
 }
@@ -1549,11 +1540,7 @@ fn report(t: &Target, f: &Findings, json: bool, style: Style, note: &str) -> Exi
     }
     Exit {
         code: f.state().code(),
-        stdout: screen(
-            style,
-            f.state().headline(),
-            &format!("{}{note}\n", lookup_text(t, f, &[])),
-        ),
+        stdout: screen(style, &format!("{}{note}\n", lookup_text(t, f, &[]))),
     }
 }
 

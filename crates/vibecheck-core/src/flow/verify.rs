@@ -36,7 +36,7 @@ use crate::limits::{
     MAX_PROMISE_COPY_BYTES, MAX_PROMISE_FILE_BYTES, MAX_REASON_BYTES, MAX_RECORD_BYTES,
     MAX_RUN_SECS, MAX_SESSION_BYTES, MAX_TOOLS, MAX_TOOL_VERSION_BYTES, MAX_TOUCHED_LISTED,
 };
-use crate::screen::{banner, screen, Style};
+use crate::screen::{screen, Style};
 use crate::time::rfc3339_utc;
 use crate::traits::{Job, RunOutcome, RunRequest, SeenProcess, World};
 
@@ -112,9 +112,6 @@ fn checkpoint(w: &World) -> Result<(), Stop> {
 }
 
 fn verify(w: &World, args: &VerifyArgs) -> Result<Exit, Stop> {
-    for line in banner(args.style, &args.version) {
-        w.proc.stderr_line(&line);
-    }
     let plan = plan(w, args)?;
     checkpoint(w)?;
     // Beside the cache store, so caches move in and out with a rename.
@@ -183,7 +180,7 @@ fn verify(w: &World, args: &VerifyArgs) -> Result<Exit, Stop> {
     // Invariant 4: the exit code agrees with the bundle's result.
     assert!((code == EXIT_PASS) == (bundle.result == Verdict::Pass));
     let text = summary(&bundle, None);
-    let stdout = screen(args.style, "VIBECHECK", &text);
+    let stdout = screen(args.style, &text);
     Ok(Exit { code, stdout })
 }
 
@@ -213,8 +210,8 @@ fn plan(w: &World, args: &VerifyArgs) -> Result<Plan, Stop> {
     let dirty = !status.is_empty();
     if dirty && !args.allow_dirty {
         return Err(Stop::Dirty(format!(
-            "the working tree has uncommitted or untracked changes; commit them, or pass --allow-dirty \
-             (the bundle is then marked dirty and validate rejects it):\n{}",
+            "there are uncommitted changes; commit them first (--allow-dirty runs anyway, \
+             but that run's record never counts):\n{}",
             changed_paths(&status)
         )));
     }

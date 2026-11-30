@@ -27,6 +27,10 @@ Needs Rust 1.100.0 (see `rust-toolchain.toml`) and git.
     vibecheck validate <record> [--commit ref] [--trusted-key file]...
     vibecheck submit [run dir] [--ledger url] [--ledger-key file]... [--wait secs]
 
+Output is plain text. On a colour terminal, result lines such as PASSED,
+FAILED, `[+]` and `[X]` are coloured; with `NO_COLOR` set, or when the output
+goes to a pipe or file, nothing is.
+
 Plain `vibecheck` checks what you're on. If this exact code already has
 a passing run that re-checks here, it says so and doesn't run again
 (`--rerun` forces a run). Otherwise it runs `verify`, comparing against the

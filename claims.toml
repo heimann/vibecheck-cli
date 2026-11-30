@@ -1977,19 +1977,22 @@ timeout_secs = 900
 [claim.compare]
 declared = ["error_text", "messages"]
 
+# Replaces screens-never-say-ready-after-a-run, whose test drew the old framed
+# screen in each terminal style (Mono, Ansi16, TrueColor), which no longer exist.
+# This one runs the real binary in a terminal and also checks for no READY.
 [[claim]]
-id = "screens-never-say-ready-after-a-run"
-says = "A framed screen on a terminal, such as the one a failed run prints, never ends with READY., since READY is the gate's word for a change that can ship."
-depends_on = ["crates/vibecheck-core/src/screen.rs"]
+id = "screens-are-plain-text"
+says = "On a terminal, a run and plain vibecheck print plain text: no banner, no box around the result, and never READY, since READY is the gate's word for a change that can ship."
+depends_on = ["crates/vibecheck-core/src/screen.rs", "crates/vibecheck-core/src/flow/verify.rs", "crates/vibecheck-core/src/flow/lookup.rs", "crates/vibecheck/src/main.rs"]
 required_strength = "shown"
 
 [claim.test]
-run = "cargo test -p vibecheck-core --test screen_no_ready --locked"
-files = ["crates/vibecheck-core/tests/screen_no_ready.rs"]
+run = "cargo test -p vibecheck --test claim_plain_screens --locked"
+files = ["crates/vibecheck/tests/claim_plain_screens.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
-# Terminal screens lose their last line, READY.
+# Terminal screens lose the banner and the box.
 [claim.compare]
 declared = ["messages"]
 
