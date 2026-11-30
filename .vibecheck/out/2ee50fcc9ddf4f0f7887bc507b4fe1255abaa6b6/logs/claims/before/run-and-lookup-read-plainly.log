@@ -1,0 +1,66 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2ee50fcc9ddf-df1b71cec9c03d1e-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.50s
+     Running tests/claim_plain_run.rs (target/debug/build/vibecheck/3e91eca0921bce15/out/claim_plain_run-3e91eca0921bce15)
+
+running 2 tests
+test a_run_and_its_lookup_say_passed_with_short_ids_and_name_the_users_change ... FAILED
+test show_markdown_on_a_commit_prints_the_markdown_block ... FAILED
+
+failures:
+
+---- a_run_and_its_lookup_say_passed_with_short_ids_and_name_the_users_change stdout ----
+
+thread 'a_run_and_its_lookup_say_passed_with_short_ids_and_name_the_users_change' (329581) panicked at crates/vibecheck/tests/claim_plain_run.rs:14:5:
+CLAIM-FAILED: the run (exit 0) printed:
+vibecheck: PASS: nothing else broke; no claims.toml, so the change is not shown
+  head 37cadd1093b72734cdfb5d7aff520a6e18e75880 (tree 3b39122fdba44ac19fe9a90400c54438fd5bc23e)
+  base 0663603c512b25e8ffefa9932fbb53fe1775a2ac
+  change: 1 files, +1 -0
+  ok           ok                0.0s  required  logs/ok.log
+  claims: no claims.toml, so nothing about the change itself is shown
+  no new claim; reason given (self-reported): docs only
+not proven:
+  - that the checks are meaningful (a test that asserts nothing still passes)
+  - that the bundle was not forged by something with access to the signing key
+  - that the environment was hermetic (global toolchain, network, and shared caches can differ from CI)
+  - the repo URL and the agent session id, which are self-reported
+  - that the change really has nothing to show (the reason is self-reported)
+  - that the change does what it was meant to do
+bundle: /tmp/vibecheck-claim-plain-run-329579/repo/.vibecheck/out/37cadd1093b72734cdfb5d7aff520a6e18e75880/attestation.json
+Look it up from anywhere with: vibecheck 37cadd1093b7
+
+--- stderr ---
+vibecheck: comparing against main (pass --base to choose)
+vibecheck: checking 37cadd1093b72734cdfb5d7aff520a6e18e75880 in /tmp/vibecheck-claim-plain-run-329579/home/.cache/vibecheck/worktrees/vibecheck-37cadd1093b7-18f37ad80d7d04cc
+vibecheck: running ok: echo ok
+vibecheck: proof committed as 4ffd7538ee93
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- show_markdown_on_a_commit_prints_the_markdown_block stdout ----
+
+thread 'show_markdown_on_a_commit_prints_the_markdown_block' (329582) panicked at crates/vibecheck/tests/claim_plain_run.rs:49:5:
+CLAIM-FAILED: show HEAD --markdown (exit 0) printed:
+78ccd0252484 "vibecheck: pass for 37cadd1093b7"  by t (self-reported), 2026-11-30 17:55 UTC
+  same code as 37cadd1093b7 (only .vibecheck/ differs)
+[+] PROVEN HERE: the latest run passed, and this machine re-checked its evidence
+  1 of 1 required checks passed · 0.0s of check time · finished 2026-11-30 17:55 UTC
+  run said: PASS: nothing else broke; no claims.toml, so the change is not shown
+  claims: no claims.toml, so nothing about the change itself is shown
+  no new claim; reason given (self-reported): docs only
+  change:  1 files, +1 -0 against 0663603c512b · check list unchanged
+  run by:  no session given · signed with this machine's own key (f1123f4a91e8)
+  found in: .vibecheck/out/37cadd1093b72734cdfb5d7aff520a6e18e75880 in this checkout
+Not proven: that the checks are meaningful (a test that asserts nothing still passes) · that the bundle was not forged by something with access to the signing key · that the environment was hermetic (global toolchain, network, and shared caches can differ from CI) · the repo URL and the agent session id, which are self-reported · that the change really has nothing to show (the reason is self-reported) · that the change does what it was meant to do
+
+--- stderr ---
+
+
+
+failures:
+    a_run_and_its_lookup_say_passed_with_short_ids_and_name_the_users_change
+    show_markdown_on_a_commit_prints_the_markdown_block
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_plain_run`

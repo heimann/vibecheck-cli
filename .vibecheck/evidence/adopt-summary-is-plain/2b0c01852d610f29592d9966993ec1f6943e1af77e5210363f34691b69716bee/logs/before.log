@@ -1,0 +1,77 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2ee50fcc9ddf-df1b71cec9c03d1e-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.26s
+     Running tests/claim_adopt_plain.rs (target/debug/build/vibecheck/0beabdb37fdd73c4/out/claim_adopt_plain-0beabdb37fdd73c4)
+
+running 1 test
+test adopt_says_each_thing_once_in_plain_words ... FAILED
+
+failures:
+
+---- adopt_says_each_thing_once_in_plain_words stdout ----
+
+thread 'adopt_says_each_thing_once_in_plain_words' (340186) panicked at crates/vibecheck/tests/claim_adopt_plain.rs:28:5:
+CLAIM-FAILED: adopt (exit 0) printed:
+vibecheck adopt: 1 CI job that checks merges; 1 mirrored by vibecheck, 0 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [~] NOT YET             ci.yml / test
+      0 runs agree (none of them a failure both caught); 5 needed
+      note: CI starts services (postgres); vibecheck uses whatever this machine runs
+
+Taken from this machine (CI sets these up itself)
+  - ci.yml / test: CI starts services (postgres); vibecheck uses whatever this machine runs
+Left out, since they decide nothing: 1 checkout step
+
+Side by side
+  CI results not read: GitHub Actions results not read: the origin remote is not on github.com; pass --repo owner/name
+
+Files
+  wrote vibecheck.toml: 0 setup steps and 1 check, from CI
+  runs here are signed with key fee278c6b7e8913e
+  wrote claims.toml: no claims yet, and one example
+  wrote AGENTS.md: how agents check changes and write claims
+
+Next
+  1. Review what vibecheck adopt wrote and commit it (git add vibecheck.toml claims.toml AGENTS.md), then check it with: vibecheck --nothing-to-show "adds vibecheck". Adding vibecheck changes no behavior, so it has no claim; the reason says so.
+  2. To compare with CI, install the GitHub CLI and run `gh auth login`, or pass --repo owner/name.
+  3. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+
+--- vibecheck.toml ---
+version = 0
+# Written by `vibecheck adopt` from .github/workflows/. Each step names the
+# CI job and step it mirrors. Edit freely: `vibecheck adopt` finds CI's
+# steps here by their commands, so a reworded check stops counting as one.
+# Checks run one at a time; raise `parallel` once they can share a machine.
+parallel = 1
+
+[env]
+pass = ["PATH", "HOME", "LANG"]
+set = { CI = "true" }
+cache_dirs = []
+
+# CI: ci.yml / test / Run ./test.sh
+[[check]]
+id = "test-run-test-sh"
+kind = "test"
+run = "./test.sh"
+required = true
+timeout_secs = 900
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    adopt_says_each_thing_once_in_plain_words
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt_plain`

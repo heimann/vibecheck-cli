@@ -1,0 +1,55 @@
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2ee50fcc9ddf-df1b71cec9c03d1e-base/crates/vibecheck-result)
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2ee50fcc9ddf-df1b71cec9c03d1e-base/simulation)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2ee50fcc9ddf-df1b71cec9c03d1e-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2ee50fcc9ddf-df1b71cec9c03d1e-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2ee50fcc9ddf-df1b71cec9c03d1e-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2ee50fcc9ddf-df1b71cec9c03d1e-base/gate/core)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2ee50fcc9ddf-df1b71cec9c03d1e-base/reviewer)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2ee50fcc9ddf-df1b71cec9c03d1e-base/adopt)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2ee50fcc9ddf-df1b71cec9c03d1e-base/gate/cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.91s
+     Running tests/claim_default_base_named.rs (target/debug/build/vibecheck/82644989564488b9/out/claim_default_base_named-82644989564488b9)
+
+running 3 tests
+test uncommitted_changes_are_refused_before_any_base_question ... ok
+test a_change_on_main_with_nothing_upstream_is_refused_not_compared_with_itself ... ok
+test a_repo_whose_main_branch_is_master_compares_against_master ... FAILED
+
+failures:
+
+---- a_repo_whose_main_branch_is_master_compares_against_master stdout ----
+
+thread 'a_repo_whose_main_branch_is_master_compares_against_master' (327748) panicked at crates/vibecheck/tests/claim_default_base_named.rs:13:5:
+CLAIM-FAILED: plain vibecheck did not compare against master (exit 0):
+vibecheck: PASS: nothing else broke; no claims.toml, so the change is not shown
+  head 3ad6bf01f429703b9cfe561334a41760099bc04c (tree b71ce7af7001ddc47c7181c69f76f24a74627705)
+  base 4dc4281a9f3510971a1560dc1c8b8a1c7f06fdc7
+  change: 1 files, +1 -0
+  ok           ok                0.0s  required  logs/ok.log
+  claims: no claims.toml, so nothing about the change itself is shown
+  no new claim; reason given (self-reported): docs only
+not proven:
+  - that the checks are meaningful (a test that asserts nothing still passes)
+  - that the bundle was not forged by something with access to the signing key
+  - that the environment was hermetic (global toolchain, network, and shared caches can differ from CI)
+  - the repo URL and the agent session id, which are self-reported
+  - that the change really has nothing to show (the reason is self-reported)
+  - that the change does what it was meant to do
+bundle: /tmp/vibecheck-claim-base-master-327744/repo/.vibecheck/out/3ad6bf01f429703b9cfe561334a41760099bc04c/attestation.json
+Look it up from anywhere with: vibecheck 3ad6bf01f429
+
+--- stderr ---
+vibecheck: comparing against master (pass --base to choose)
+vibecheck: checking 3ad6bf01f429703b9cfe561334a41760099bc04c in /tmp/vibecheck-claim-base-master-327744/home/.cache/vibecheck/worktrees/vibecheck-3ad6bf01f429-50289e3e8ec65cb1
+vibecheck: running ok: echo ok
+vibecheck: proof committed as 9c39a43065fb
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_repo_whose_main_branch_is_master_compares_against_master
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_default_base_named`

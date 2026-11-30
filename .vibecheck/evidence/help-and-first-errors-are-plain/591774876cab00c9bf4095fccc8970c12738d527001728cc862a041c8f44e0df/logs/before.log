@@ -1,0 +1,132 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2ee50fcc9ddf-df1b71cec9c03d1e-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.48s
+     Running tests/claim_plain_help.rs (target/debug/build/vibecheck/d5a3fdb1a940e623/out/claim_plain_help-d5a3fdb1a940e623)
+
+running 5 tests
+test a_usage_error_says_what_is_wrong_without_the_whole_option_list ... FAILED
+test help_is_short_succeeds_and_points_to_every_option ... FAILED
+test signed_out_logout_is_not_an_error_and_whoami_says_how_to_sign_in ... FAILED
+test an_unknown_name_reads_as_a_sentence ... FAILED
+test a_first_commit_on_main_says_there_is_nothing_to_compare_with_yet ... FAILED
+
+failures:
+
+---- a_usage_error_says_what_is_wrong_without_the_whole_option_list stdout ----
+
+thread 'a_usage_error_says_what_is_wrong_without_the_whole_option_list' (328843) panicked at crates/vibecheck/tests/claim_plain_help.rs:42:5:
+CLAIM-FAILED: a usage error (exit 2) printed:
+vibecheck: init takes no arguments
+usage:
+  vibecheck [--rerun] [--json] [verify flags]   check what you're on (skips the run if it is already proven)
+  vibecheck <commit|jj change|branch> [--base <ref>] [--json] [--offline] [--ledger <url> [--ledger-team <team>]]
+  vibecheck explain <commit|jj change|branch> [--claim <id>] [--json] [--offline]
+  vibecheck covers <path>... [--at <commit>] [--json]   which claims depend on these files
+  vibecheck logs <commit|jj change|branch> <check> [--tail <n>]
+  vibecheck history [<branch>] [--since YYYY-MM-DD] [--limit <n>] [--json] [--offline]
+  vibecheck init
+  vibecheck --version
+  vibecheck verify [--base <ref>] [--head <ref>] [--out <dir>] [--session <id>] [--keep-worktree] [--allow-dirty]
+                   [--nothing-to-show <why>]
+  vibecheck show <bundle|commit|branch> [--markdown]
+  vibecheck validate <bundle> [--commit <ref>] [--trusted-key <file>]...
+  vibecheck claims [<commit>] [--base <ref>] [--claims <file>] [--ledger-key <file>]... [--json]   every claim's state, from the evidence in the repo
+  vibecheck gate [<commit>] [--base <ref>] [--claims <file>] [--require self-signed|countersigned|re-run] [--ledger-key <file>]... [--json]
+                   exit 0 only if a passing run bundle covers this exact code and every claim holds
+  vibecheck evidence add <record.json|dir> [--claims <file>]   check a record another tool made, then commit it beside the code
+  vibecheck evidence retire <dir> --reason <why>             move a committed record to .vibecheck/retired/ and commit; flagged for a person
+  vibecheck submit <bundle> --ledger <url> [--ledger-key <file>]... [--wait <secs>]
+                   (token from $VIBECHECK_LEDGER_TOKEN, else from vibecheck login)
+  vibecheck login --server <url> [--team <team> [--create-team]]   sign in, in a browser
+  vibecheck login --server <url> --team <team> --github-actions|--github-token
+                   an agent signs in with no human step; gets a token for one team that can only submit and read
+  vibecheck logout [--server <url>]
+  vibecheck whoami [--server <url>]
+  vibecheck token create <label> [--days <n>] [--read-only] [--server <url>]   an agent token for your team
+  vibecheck team add <github-login> [--server <url>]   the team's owner adds a teammate as a member
+  vibecheck adopt [--replay <n>] [--replay-commit <sha>]... [--need <n>] [--runs <n>] [--repo <owner/name>] [--main <branch>]
+                  [--matrix <key=value>]... [--gate [--vibecheck-rev <commit>]] [--no-github] [--json]
+                   from CI to vibecheck: read .github/workflows, write the checks, compare both, say what can switch off
+  vibecheck review [--base <ref>] [--head <ref>] [--session <id>] [--max-mutants <n>]
+                   [--reading <file>] [--packet] [--out <dir>] [--keep-worktree]
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- help_is_short_succeeds_and_points_to_every_option stdout ----
+
+thread 'help_is_short_succeeds_and_points_to_every_option' (328854) panicked at crates/vibecheck/tests/claim_plain_help.rs:22:9:
+CLAIM-FAILED: vibecheck help (exit 2) printed:
+vibecheck: help
+usage:
+  vibecheck [--rerun] [--json] [verify flags]   check what you're on (skips the run if it is already proven)
+  vibecheck <commit|jj change|branch> [--base <ref>] [--json] [--offline] [--ledger <url> [--ledger-team <team>]]
+  vibecheck explain <commit|jj change|branch> [--claim <id>] [--json] [--offline]
+  vibecheck covers <path>... [--at <commit>] [--json]   which claims depend on these files
+  vibecheck logs <commit|jj change|branch> <check> [--tail <n>]
+  vibecheck history [<branch>] [--since YYYY-MM-DD] [--limit <n>] [--json] [--offline]
+  vibecheck init
+  vibecheck --version
+  vibecheck verify [--base <ref>] [--head <ref>] [--out <dir>] [--session <id>] [--keep-worktree] [--allow-dirty]
+                   [--nothing-to-show <why>]
+  vibecheck show <bundle|commit|branch> [--markdown]
+  vibecheck validate <bundle> [--commit <ref>] [--trusted-key <file>]...
+  vibecheck claims [<commit>] [--base <ref>] [--claims <file>] [--ledger-key <file>]... [--json]   every claim's state, from the evidence in the repo
+  vibecheck gate [<commit>] [--base <ref>] [--claims <file>] [--require self-signed|countersigned|re-run] [--ledger-key <file>]... [--json]
+                   exit 0 only if a passing run bundle covers this exact code and every claim holds
+  vibecheck evidence add <record.json|dir> [--claims <file>]   check a record another tool made, then commit it beside the code
+  vibecheck evidence retire <dir> --reason <why>             move a committed record to .vibecheck/retired/ and commit; flagged for a person
+  vibecheck submit <bundle> --ledger <url> [--ledger-key <file>]... [--wait <secs>]
+                   (token from $VIBECHECK_LEDGER_TOKEN, else from vibecheck login)
+  vibecheck login --server <url> [--team <team> [--create-team]]   sign in, in a browser
+  vibecheck login --server <url> --team <team> --github-actions|--github-token
+                   an agent signs in with no human step; gets a token for one team that can only submit and read
+  vibecheck logout [--server <url>]
+  vibecheck whoami [--server <url>]
+  vibecheck token create <label> [--days <n>] [--read-only] [--server <url>]   an agent token for your team
+  vibecheck team add <github-login> [--server <url>]   the team's owner adds a teammate as a member
+  vibecheck adopt [--replay <n>] [--replay-commit <sha>]... [--need <n>] [--runs <n>] [--repo <owner/name>] [--main <branch>]
+                  [--matrix <key=value>]... [--gate [--vibecheck-rev <commit>]] [--no-github] [--json]
+                   from CI to vibecheck: read .github/workflows, write the checks, compare both, say what can switch off
+  vibecheck review [--base <ref>] [--head <ref>] [--session <id>] [--max-mutants <n>]
+                   [--reading <file>] [--packet] [--out <dir>] [--keep-worktree]
+
+
+
+---- signed_out_logout_is_not_an_error_and_whoami_says_how_to_sign_in stdout ----
+
+thread 'signed_out_logout_is_not_an_error_and_whoami_says_how_to_sign_in' (328855) panicked at crates/vibecheck/tests/claim_plain_help.rs:77:5:
+CLAIM-FAILED: logout while signed out (exit 2) printed:
+
+--- stderr ---
+vibecheck: not signed in anywhere: run vibecheck login --server <url>
+
+
+---- an_unknown_name_reads_as_a_sentence stdout ----
+
+thread 'an_unknown_name_reads_as_a_sentence' (328844) panicked at crates/vibecheck/tests/claim_plain_help.rs:52:5:
+CLAIM-FAILED: an unknown name (exit 2) printed:
+
+--- stderr ---
+vibecheck: "bogus" names no commit, branch here
+
+
+---- a_first_commit_on_main_says_there_is_nothing_to_compare_with_yet stdout ----
+
+thread 'a_first_commit_on_main_says_there_is_nothing_to_compare_with_yet' (328842) panicked at crates/vibecheck/tests/claim_plain_help.rs:64:5:
+CLAIM-FAILED: the missing base (exit 2) read:
+
+--- stderr ---
+vibecheck: main is this change itself, and nothing else to compare with exists (main, origin/main, origin/HEAD, master, origin/master). Pass --base <the commit this change starts from>, such as --base HEAD~1
+
+
+
+failures:
+    a_first_commit_on_main_says_there_is_nothing_to_compare_with_yet
+    a_usage_error_says_what_is_wrong_without_the_whole_option_list
+    an_unknown_name_reads_as_a_sentence
+    help_is_short_succeeds_and_points_to_every_option
+    signed_out_logout_is_not_an_error_and_whoami_says_how_to_sign_in
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_plain_help`

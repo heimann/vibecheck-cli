@@ -1,0 +1,27 @@
+? Verifying lockfile against supply-chain policies (88 entries)...
+Downloading effect@4.1.7: 0.00 B/12.29 MB
+Downloading @typescript/typescript-linux-x64@7.0.2: 0.00 B/9.66 MB
+Downloading @rolldown/binding-linux-x64-gnu@1.3.4: 0.00 B/9.44 MB
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: /home/user/.local/share/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+✓ Lockfile passes supply-chain policies (88 entries in 351ms)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 42, reused 0, downloaded 37, added 32
+Packages: +42
+++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 42, reused 0, downloaded 42, added 42, done
+
+dependencies:
++ @effect/ui 0.0.0
++ @effect/ui-kit 0.0.0
++ effect 4.1.7
+
+devDependencies:
++ @effect/vitest 4.1.7
++ smol-toml 1.9.1
++ typescript 7.0.2
++ vite 8.4.0
++ vitest 5.1.2
+
+Done in 2.3s using pnpm v12.0.0
