@@ -229,5 +229,6 @@ still does not show the run was not forged.
 
 `vibecheck gate` names the change it is about, and lists how many of the
 newest review's notes are open. It never counts them: whether a change is
-ready comes only from the claims' evidence. `vibecheck review` names the
+ready comes only from the claims' evidence, so a change may ship with
+notes open (dmeh's decision; see gate/README.md). `vibecheck review` names the
 change too, and when a finding blocks it, its next line starts `BLOCKS:`.

@@ -68,6 +68,14 @@ Shipping `rev` needs all of these, decided by the proved function in
    does not block.
 8. The change builds on what is live, so shipping it removes nobody's work.
 
+Open review notes never block. A reviewer's note such as "no claim tests the
+new code in 3 files" is listed under READY or NOT READY as "N review notes
+open (not counted)", and a change may ship with notes open. A review counts
+only through its evidence record: a break the tests missed makes its claim
+broken under rule 3. dmeh decided this on Nov 30, 2026, because nobody can
+close a note like that, so blocking on one would hold up every change that
+touches untested code.
+
 `ship` holds a lock on the state directory, so two ships never interleave.
 
 At runtime, `observe` stores production's evidence and asks again about what
