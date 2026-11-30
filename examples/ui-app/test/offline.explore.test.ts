@@ -114,5 +114,7 @@ describe("offline-edit-kept", () => {
     // vibecheck reads the number of cases from this line.
     console.log(`vibecheck-inputs: ${explored.states}`)
     assert.isAbove(explored.states, 100)
-  })
+    // Its own limit: about 7 s alone, but it missed the shared 60 s beside
+    // other checks on a 2-CPU machine. Its claim allows 300 s.
+  }, 240_000)
 })
