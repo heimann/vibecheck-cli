@@ -1,0 +1,39 @@
+   Compiling vibecheck-behavior v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-8ae2b53700d7-7e0ae72f62fc4c3e-base/behavior)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-8ae2b53700d7-7e0ae72f62fc4c3e-base/crates/vibecheck-result)
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-8ae2b53700d7-7e0ae72f62fc4c3e-base/simulation)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-8ae2b53700d7-7e0ae72f62fc4c3e-base/crates/vibecheck-core)
+error[E0433]: cannot find module or crate `vibecheck_core` in this scope
+  --> behavior/src/bin/vibecheck-behavior/report.rs:13:5
+   |
+13 | use vibecheck_core::bundle::canonical_bytes;
+   |     ^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `vibecheck_core`
+   |
+   = help: if you wanted to use a crate named `vibecheck_core`, use `cargo add vibecheck_core` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `vibecheck_core` in this scope
+  --> behavior/src/bin/vibecheck-behavior/report.rs:14:5
+   |
+14 | use vibecheck_core::flow::verify::strip_credentials;
+   |     ^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `vibecheck_core`
+   |
+   = help: if you wanted to use a crate named `vibecheck_core`, use `cargo add vibecheck_core` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `vibecheck_core` in this scope
+  --> behavior/src/bin/vibecheck-behavior/report.rs:15:5
+   |
+15 | use vibecheck_core::keys::{encode_public_key, key_id, sign};
+   |     ^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `vibecheck_core`
+   |
+   = help: if you wanted to use a crate named `vibecheck_core`, use `cargo add vibecheck_core` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `vibecheck_core` in this scope
+  --> behavior/src/bin/vibecheck-behavior/run.rs:12:5
+   |
+12 | use vibecheck_core::keys::{decode_signing_key, SIGNING_KEY_FILE};
+   |     ^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `vibecheck_core`
+   |
+   = help: if you wanted to use a crate named `vibecheck_core`, use `cargo add vibecheck_core` to add it to your `Cargo.toml`
+
+For more information about this error, try `rustc --explain E0433`.
+error: could not compile `vibecheck-behavior` (bin "vibecheck-behavior") due to 4 previous errors
+warning: build failed, waiting for other jobs to finish...
