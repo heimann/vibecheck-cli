@@ -179,11 +179,13 @@ fn send(
     w.fs.write_atomic(&out, &receipt_bytes, false)
         .map_err(internal)?;
     let mut exit = accepted(&plan.url, steps.len(), &r, &out);
+    exit.stdout
+        .push_str(&commit_run_receipt(w, plan, bundle, "ledger receipt"));
     let (said, sent) = send_records(w, plan, bundle, pinned);
     exit.stdout.push_str(&said);
     match plan.wait_secs {
         Some(secs) => {
-            let mut exit = wait_rerun(w, plan, bytes, pinned, secs, exit)?;
+            let mut exit = wait_rerun(w, plan, bundle, bytes, pinned, secs, exit)?;
             if exit.code == EXIT_PASS {
                 exit.stdout
                     .push_str(&rerun_records(w, plan, bundle, &sent, pinned));
@@ -191,6 +193,32 @@ fn send(
             Ok(exit)
         }
         None => Ok(exit),
+    }
+}
+
+/// Commits the run's `receipt.json` beside its bundle, as record receipts
+/// are committed, so a clone carries it too. A bundle outside the repo, or a
+/// commit that fails, is reported; it never changes the exit code.
+fn commit_run_receipt(w: &World, plan: &Plan, bundle: &Attestation, what: &str) -> String {
+    let file = plan.dir.join(RECEIPT_FILE);
+    let repo = match w.fs.current_dir().and_then(|cwd| w.git.repo_root(&cwd)) {
+        Ok(repo) => repo,
+        Err(e) => return format!("warning: {what} saved but not committed: {e}\n"),
+    };
+    if !file.starts_with(repo.join(".vibecheck")) {
+        return format!(
+            "warning: {what} saved but not committed: {} is not under this repo's .vibecheck/\n",
+            file.display()
+        );
+    }
+    let head = bundle.subject.head_commit.get(..12).unwrap_or_default();
+    let message = format!("vibecheck: {what} for {head}");
+    match w
+        .git
+        .commit_proof(&repo, std::slice::from_ref(&file), &message)
+    {
+        Ok(c) => format!("ok: {what} committed as {}\n", c.get(..12).unwrap_or(&c)),
+        Err(e) => format!("warning: {what} saved but not committed: {e}\n"),
     }
 }
 
@@ -442,6 +470,7 @@ fn send_record(
 fn wait_rerun(
     w: &World,
     plan: &Plan,
+    bundle: &Attestation,
     bytes: &[u8],
     pinned: &[TrustedKey],
     secs: u64,
@@ -487,6 +516,12 @@ fn wait_rerun(
     let file = plan.dir.join(RECEIPT_FILE);
     w.fs.write_atomic(&file, &receipt_bytes, false)
         .map_err(internal)?;
+    out.push_str(&commit_run_receipt(
+        w,
+        plan,
+        bundle,
+        "ledger re-run receipt",
+    ));
     Ok(rerun_verdict(out, &r, &file))
 }
 

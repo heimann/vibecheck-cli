@@ -1686,3 +1686,18 @@ run = "cargo test -p vibecheck-runtime --test records_core --locked"
 files = ["runtime/tests/records_core.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+# Found in a real export (T-01a2274f): submit saved the run's receipt but
+# never committed it, so a pack built from a clone said no ledger had
+# countersigned or re-run the run.
+[[claim]]
+id = "submit-commits-the-run-receipt"
+says = "vibecheck submit commits the run's ledger receipt beside its bundle, as it commits record receipts, so a clone carries it; with --wait, the ledger's re-run receipt that replaces it is committed too."
+depends_on = ["crates/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_submit_run_receipt --locked"
+files = ["crates/vibecheck/tests/claim_submit_run_receipt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
