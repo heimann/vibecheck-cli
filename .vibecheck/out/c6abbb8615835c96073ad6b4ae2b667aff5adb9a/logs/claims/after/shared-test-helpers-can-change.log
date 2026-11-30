@@ -1,0 +1,10 @@
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c6abbb861583-a89c7700dab2083d/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running tests/claim_shared_helper.rs (target/debug/build/vibecheck/ac80df9e2dd9bd0c/out/claim_shared_helper-ac80df9e2dd9bd0c)
+
+running 1 test
+test a_new_claim_may_edit_a_test_helper_the_old_code_already_has ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
