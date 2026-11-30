@@ -1,4 +1,4 @@
-//! Claim `review-records-reach-the-claims` (claims.toml). Kept in
+//! Claim `review-breaks-only-what-mutate-lists-plainly` (claims.toml). Kept in
 //! its own file so vibecheck can copy it onto the old code and see it fail there.
 #![allow(clippy::unwrap_used, clippy::let_underscore_must_use)]
 use std::path::{Path, PathBuf};
@@ -107,7 +107,7 @@ const CONFIG: &str = "version = 0\n[env]\npass = [\"PATH\"]\n[[check]]\nid = \"t
 /// mutate leaving out style.py, so no claim breaks style.py).
 /// A second branch off main only edits notes.txt, which no claim depends on.
 fn setup() -> PathBuf {
-    let root = std::env::temp_dir().join(format!("vibecheck-evadd-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("vibecheck-mutlist-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("repo")).unwrap();
     let write = |p: &str, t: &str| std::fs::write(root.join("repo").join(p), t).unwrap();
@@ -165,9 +165,9 @@ fn setup() -> PathBuf {
 const EVERY: &str = "breaks only in lines this change added, never in code it left alone";
 const KEPT: &str = "anything about the claim's code outside what this change touched (price.py, tax.py); it is a kept claim, attacked only there";
 const MUTATE: &str = "anything about code outside [claim.review] mutate (price.py, tax.py), which the author chose to leave out";
-const WHOLE_MUTATE: &str = "anything about code outside [claim.review] mutate (other.py, price.py, tax.py), which the author chose to leave out";
+const NOTHING: &str = "nothing to review: this change adds no claims and touches no claimed code";
 const NARROWED: &str = "that depends_on lists everything it depends on";
-const NOTHING: &str = "this change adds or rewords no claims and touches no code a claim depends on, so there was nothing to attack";
+const WHOLE_MUTATE: &str = "anything about code outside [claim.review] mutate (other.py, price.py, tax.py), which the author chose to leave out";
 
 fn lines(v: &serde_json::Value) -> Vec<String> {
     v["not_proven"]
@@ -176,6 +176,67 @@ fn lines(v: &serde_json::Value) -> Vec<String> {
         .iter()
         .map(|l| l.as_str().unwrap().to_string())
         .collect()
+}
+
+fn paths(v: &serde_json::Value) -> Vec<String> {
+    v["body"]["mutants"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| m["path"].as_str().unwrap().to_string())
+        .collect()
+}
+
+/// What the two reviews wrote: each claim's record from the main branch's
+/// review, its report, and the output of reviewing the notes-only branch.
+struct Seen {
+    out: String,
+    records: std::collections::BTreeMap<&'static str, serde_json::Value>,
+    report: serde_json::Value,
+    docs: String,
+}
+
+fn review_both() -> Seen {
+    let root = setup();
+    let args = [
+        "review",
+        "--session",
+        "r",
+        "--max-mutants",
+        "6",
+        "--out",
+        ".vibecheck/r",
+    ];
+    let out = run(&root, BIN, &args);
+    let dir = root.join("repo/.vibecheck/r");
+    let json = |p: PathBuf| {
+        std::fs::read(p)
+            .ok()
+            .map(|b| serde_json::from_slice(&b).unwrap())
+    };
+    let records = ["discount", "idle", "selftest", "worded", "fresh", "whole"]
+        .into_iter()
+        .filter_map(|id| Some((id, json(dir.join(format!("evidence/{id}/record.json")))?)))
+        .collect();
+    let report = json(dir.join("report.json")).unwrap_or_default();
+    run(&root, "git", &["checkout", "-q", "docs"]);
+    let docs_args = [
+        "review",
+        "--session",
+        "r2",
+        "--base",
+        "main",
+        "--out",
+        ".vibecheck/d",
+    ];
+    let docs = run(&root, BIN, &docs_args);
+    let _ = std::fs::remove_dir_all(&root);
+    Seen {
+        out,
+        records,
+        report,
+        docs,
+    }
 }
 
 /// The `not_proven` lines a review adds after the fixed ones every review
@@ -209,77 +270,72 @@ fn wrong_extras<'a>(records: impl Fn(&str) -> Option<&'a serde_json::Value>) -> 
         .collect()
 }
 
-/// The review records `vibecheck evidence add` stored for a claim.
-fn stored(root: &Path, id: &str) -> Vec<serde_json::Value> {
-    let dir = root.join(format!("repo/.vibecheck/evidence/{id}"));
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return Vec::new();
-    };
-    entries
-        .filter_map(|e| std::fs::read(e.unwrap().path().join("record.json")).ok())
-        .map(|b| serde_json::from_slice::<serde_json::Value>(&b).unwrap())
-        .filter(|v| v["kind"] == "review")
-        .collect()
-}
-
 #[test]
-fn a_review_that_finds_a_weak_test_makes_the_claim_broken() {
-    let root = setup();
-    run(&root, BIN, &["verify", "--session", "author"]);
-    let out = run(
-        &root,
-        BIN,
-        &["review", "--session", "reviewer", "--max-mutants", "6"],
-    );
-    let claims = run(&root, BIN, &["claims"]);
-    let (discount, fresh, whole, worded) = (
-        stored(&root, "discount"),
-        stored(&root, "fresh"),
-        stored(&root, "whole"),
-        stored(&root, "worded"),
-    );
-    run(&root, "git", &["checkout", "-q", "docs"]);
-    let docs = run(&root, BIN, &["review", "--session", "r2", "--base", "main"]);
-    let _ = std::fs::remove_dir_all(&root);
-
-    assert!(
-        out.contains("-> broken"),
-        "the review did not find the weak test: {out}"
-    );
-    let [discount] = discount.as_slice() else {
-        panic!("CLAIM-FAILED: not exactly one review record was stored for discount: {out}");
+fn only_code_mutate_lists_is_broken_and_the_rest_is_reported() {
+    let s = review_both();
+    let Some(fresh) = s.records.get("fresh") else {
+        panic!(
+            "CLAIM-FAILED: the claim with a mutate list got no review record: {}",
+            s.out
+        );
     };
-    assert_eq!(discount["outcome"], "broken", "{discount}");
-    let line = claims
-        .lines()
-        .find(|l| l.contains("discount:"))
-        .unwrap_or("");
+    let p = paths(fresh);
     assert!(
-        line.contains("broken"),
-        "CLAIM-FAILED: vibecheck claims does not show the claim broken: {claims}"
+        p.iter().any(|p| p == "price.py") && p.iter().any(|p| p == "tax.py"),
+        "the review did not break both listed files: {p:?}"
     );
-    let stored_one = |v: &'_ Vec<serde_json::Value>| match v.as_slice() {
-        [one] => Some(one.clone()),
-        _ => None,
-    };
-    let stored: Vec<(&str, Option<serde_json::Value>)> = vec![
-        ("discount", Some(discount.clone())),
-        ("worded", stored_one(&worded)),
-        ("fresh", stored_one(&fresh)),
-        ("whole", stored_one(&whole)),
-    ];
-    let wrong = wrong_extras(|id| {
-        stored
+    assert!(
+        p.iter().all(|p| p == "price.py" || p == "tax.py"),
+        "CLAIM-FAILED: broke code outside [claim.review] mutate: {p:?}"
+    );
+    let left_out: Vec<&serde_json::Value> = s.report["findings"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter(|f| f["kind"] == "unprobed-change" && f["path"].is_string())
+                .collect()
+        })
+        .unwrap_or_default();
+    assert!(
+        !left_out.is_empty()
+            && left_out.iter().all(|f| f["path"] == "style.py"
+                && f["says"]
+                    .as_str()
+                    .is_some_and(|t| t.contains("mutate leaves out"))),
+        "CLAIM-FAILED: the left-out code is not reported exactly: {left_out:?}"
+    );
+    let l = lines(fresh);
+    assert!(
+        [EVERY, MUTATE, NARROWED]
             .iter()
-            .find(|(i, _)| *i == id)
-            .and_then(|(_, v)| v.as_ref())
-    });
+            .all(|w| l.iter().any(|x| x == w)),
+        "CLAIM-FAILED: the record does not say what code was left out: {l:?}"
+    );
+    let whole = s.records.get("whole").map(lines).unwrap_or_default();
+    assert!(
+        whole.iter().any(|x| x == WHOLE_MUTATE) && !whole.iter().any(|x| x == NARROWED),
+        "CLAIM-FAILED: the whole-tree claim's record misstates its mutate list: {whole:?}"
+    );
+    let others: Vec<&str> = ["discount", "worded"]
+        .into_iter()
+        .filter(|id| {
+            s.records
+                .get(id)
+                .is_none_or(|r| lines(r).iter().any(|x| x.contains("[claim.review] mutate")))
+        })
+        .collect();
+    assert!(
+        others.is_empty(),
+        "CLAIM-FAILED: claims without a mutate list are said to leave code out, or got no record: {others:?}"
+    );
+    let wrong = wrong_extras(|id| s.records.get(id));
     assert!(
         wrong.is_empty(),
-        "CLAIM-FAILED: the stored records misstate what they leave unproven: {wrong:?}"
+        "CLAIM-FAILED: records misstate where the review attacked and what it left out: {wrong:?}"
     );
     assert!(
-        docs.contains(NOTHING),
-        "CLAIM-FAILED: a change touching no claimed code does not say there was nothing to attack: {docs}"
+        s.docs.contains(NOTHING),
+        "CLAIM-FAILED: a change touching no claimed code does not say there was nothing to review: {}",
+        s.docs
     );
 }

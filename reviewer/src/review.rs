@@ -22,7 +22,8 @@ use crate::plan::{plan, timestamp, Plan, ReviewArgs};
 use crate::probe::{self, Probed, Target};
 use crate::record::{self, ReviewBody, RECORD_FILE};
 use crate::report::{
-    apply_answers, carry_forward, earlier_findings, Finding, Status, REPORT_FILE, REPORT_SCHEMA,
+    apply_answers, carry_forward, earlier_findings, Finding, Kind, Status, REPORT_FILE,
+    REPORT_SCHEMA,
 };
 use crate::work::Scratch;
 
@@ -80,8 +81,8 @@ fn with_plan(w: &World, args: &ReviewArgs, s: &mut Scratch, plan: &Plan) -> Resu
         plan.suffix
     ));
     w.proc.stderr_line(&format!(
-        "vibecheck review: reviewing {} in {}",
-        plan.head,
+        "vibecheck review: reviewing {} on a clean copy in {}",
+        &plan.head[..12],
         worktree.display()
     ));
     w.git
@@ -398,18 +399,15 @@ fn log_entry(w: &World, dir: &Path, rel: &str) -> Result<(String, String), Stop>
     Ok((rel.to_string(), sha256_hex(&bytes)))
 }
 
-/// "noticed 7 of 9 deliberate breaks (1 could not be judged)"
+/// "the tests caught 7 of 9 breaks (1 more could not be judged)"
 pub fn label(t: &Target) -> String {
     let count = |v: RunVerdict| t.results.iter().filter(|(_, r)| r.result == v).count();
     let (killed, survived) = (count(RunVerdict::Killed), count(RunVerdict::Survived));
     let unjudged = t.results.len() - killed - survived;
     if t.results.is_empty() {
-        return "no deliberate breaks fell in code it depends on".into();
+        return "no break fell in code it depends on".into();
     }
-    let mut s = format!(
-        "noticed {killed} of {} deliberate breaks",
-        killed + survived
-    );
+    let mut s = format!("the tests caught {killed} of {} breaks", killed + survived);
     if unjudged > 0 {
         s.push_str(&format!(" ({unjudged} more could not be judged)"));
     }
@@ -578,31 +576,50 @@ fn leaked(w: &World, plan: &Plan) -> Vec<String> {
 fn summary(plan: &Plan, rows: &[Row], findings: &[Finding]) -> String {
     let mut s = format!("vibecheck review of {}\n", &plan.head[..12]);
     if rows.is_empty() {
-        s.push_str("  this change adds or rewords no claims and touches no code a claim depends on, so there was nothing to attack\n");
+        s.push_str("  nothing to review: this change adds no claims and touches no claimed code\n");
     }
     for r in rows {
         let strength = r.strength.map(|x| format!(", {x}")).unwrap_or_default();
         s.push_str(&format!(
-            "  {}: {} -> {}{strength}\n",
+            "  {}: {}: {}{strength}\n",
             r.id, r.label, r.outcome
         ));
     }
     let open = findings.iter().filter(|f| f.status == Status::Open).count();
     s.push_str(&format!("findings: {} ({open} open)\n", findings.len()));
+    // Code no claim tests is one line, not one sentence per file.
+    let untested: Vec<&str> = findings
+        .iter()
+        .filter(|f| f.kind == Kind::UncoveredChange && f.status == Status::Open)
+        .filter_map(|f| f.path.as_deref())
+        .collect();
+    if !untested.is_empty() {
+        s.push_str(&format!(
+            " ! no claim tests the new code in {}: {}\n",
+            if untested.len() == 1 {
+                "1 file".to_string()
+            } else {
+                format!("{} files", untested.len())
+            },
+            untested.join(", ")
+        ));
+    }
     for f in findings {
+        if f.kind == Kind::UncoveredChange && f.status == Status::Open && f.path.is_some() {
+            continue;
+        }
         let mark = if f.blocking && f.status == Status::Open {
             "!"
         } else {
             " "
         };
-        s.push_str(&format!(
-            " {mark} {} [{}] {}\n",
-            f.id,
-            f.status.plain(),
-            f.says
-        ));
+        let closed = if f.status == Status::Open {
+            String::new()
+        } else {
+            format!("({}) ", f.status.plain())
+        };
+        s.push_str(&format!(" {mark} {closed}{}\n", f.says));
     }
-    s.push_str("This report is for people; the gate counts only the evidence records, and only by their own rule.\n");
     s.push_str(&format!(
         "report: {}\n",
         plan.out_dir.join(REPORT_FILE).display()

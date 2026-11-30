@@ -1,4 +1,4 @@
-//! Claim `review-breaks-only-what-mutate-lists` (claims.toml). Kept in
+//! Claim `review-attacks-kept-claims-in-touched-code-plainly` (claims.toml). Kept in
 //! its own file so vibecheck can copy it onto the old code and see it fail there.
 #![allow(clippy::unwrap_used, clippy::let_underscore_must_use)]
 use std::path::{Path, PathBuf};
@@ -107,7 +107,7 @@ const CONFIG: &str = "version = 0\n[env]\npass = [\"PATH\"]\n[[check]]\nid = \"t
 /// mutate leaving out style.py, so no claim breaks style.py).
 /// A second branch off main only edits notes.txt, which no claim depends on.
 fn setup() -> PathBuf {
-    let root = std::env::temp_dir().join(format!("vibecheck-mutlist-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("vibecheck-kept-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("repo")).unwrap();
     let write = |p: &str, t: &str| std::fs::write(root.join("repo").join(p), t).unwrap();
@@ -165,9 +165,9 @@ fn setup() -> PathBuf {
 const EVERY: &str = "breaks only in lines this change added, never in code it left alone";
 const KEPT: &str = "anything about the claim's code outside what this change touched (price.py, tax.py); it is a kept claim, attacked only there";
 const MUTATE: &str = "anything about code outside [claim.review] mutate (price.py, tax.py), which the author chose to leave out";
-const NOTHING: &str = "this change adds or rewords no claims and touches no code a claim depends on, so there was nothing to attack";
-const NARROWED: &str = "that depends_on lists everything it depends on";
 const WHOLE_MUTATE: &str = "anything about code outside [claim.review] mutate (other.py, price.py, tax.py), which the author chose to leave out";
+const NARROWED: &str = "that depends_on lists everything it depends on";
+const NOTHING: &str = "nothing to review: this change adds no claims and touches no claimed code";
 
 fn lines(v: &serde_json::Value) -> Vec<String> {
     v["not_proven"]
@@ -188,11 +188,10 @@ fn paths(v: &serde_json::Value) -> Vec<String> {
 }
 
 /// What the two reviews wrote: each claim's record from the main branch's
-/// review, its report, and the output of reviewing the notes-only branch.
+/// review, and the output of reviewing the notes-only branch.
 struct Seen {
     out: String,
     records: std::collections::BTreeMap<&'static str, serde_json::Value>,
-    report: serde_json::Value,
     docs: String,
 }
 
@@ -218,7 +217,6 @@ fn review_both() -> Seen {
         .into_iter()
         .filter_map(|id| Some((id, json(dir.join(format!("evidence/{id}/record.json")))?)))
         .collect();
-    let report = json(dir.join("report.json")).unwrap_or_default();
     run(&root, "git", &["checkout", "-q", "docs"]);
     let docs_args = [
         "review",
@@ -231,12 +229,11 @@ fn review_both() -> Seen {
     ];
     let docs = run(&root, BIN, &docs_args);
     let _ = std::fs::remove_dir_all(&root);
-    Seen {
-        out,
-        records,
-        report,
-        docs,
-    }
+    Seen { out, records, docs }
+}
+
+fn calls_kept(v: &serde_json::Value) -> bool {
+    lines(v).iter().any(|x| x.contains("it is a kept claim"))
 }
 
 /// The `not_proven` lines a review adds after the fixed ones every review
@@ -271,62 +268,56 @@ fn wrong_extras<'a>(records: impl Fn(&str) -> Option<&'a serde_json::Value>) -> 
 }
 
 #[test]
-fn only_code_mutate_lists_is_broken_and_the_rest_is_reported() {
+fn a_kept_claim_is_attacked_in_the_code_the_change_touched() {
     let s = review_both();
-    let Some(fresh) = s.records.get("fresh") else {
+    let Some(discount) = s.records.get("discount") else {
         panic!(
-            "CLAIM-FAILED: the claim with a mutate list got no review record: {}",
+            "CLAIM-FAILED: a kept claim whose code changed got no review record: {}",
             s.out
         );
     };
-    let p = paths(fresh);
+    let p = paths(discount);
     assert!(
-        p.iter().any(|p| p == "price.py") && p.iter().any(|p| p == "tax.py"),
-        "the review did not break both listed files: {p:?}"
+        !p.is_empty() && p.iter().all(|p| p == "price.py" || p == "tax.py"),
+        "CLAIM-FAILED: breaks went outside the touched files: {p:?}"
     );
+    // The test never tries 100 or more, so the new branch's breaks survive.
+    assert_eq!(discount["outcome"], "broken", "{discount}");
+    let l = lines(discount);
     assert!(
-        p.iter().all(|p| p == "price.py" || p == "tax.py"),
-        "CLAIM-FAILED: broke code outside [claim.review] mutate: {p:?}"
-    );
-    let left_out: Vec<&serde_json::Value> = s.report["findings"]
-        .as_array()
-        .map(|a| {
-            a.iter()
-                .filter(|f| f["kind"] == "unprobed-change" && f["path"].is_string())
-                .collect()
-        })
-        .unwrap_or_default();
-    assert!(
-        !left_out.is_empty()
-            && left_out.iter().all(|f| f["path"] == "style.py"
-                && f["says"]
-                    .as_str()
-                    .is_some_and(|t| t.contains("mutate leaves out"))),
-        "CLAIM-FAILED: the left-out code is not reported exactly: {left_out:?}"
-    );
-    let l = lines(fresh);
-    assert!(
-        [EVERY, MUTATE, NARROWED]
+        [EVERY, KEPT, NARROWED]
             .iter()
             .all(|w| l.iter().any(|x| x == w)),
-        "CLAIM-FAILED: the record does not say what code was left out: {l:?}"
+        "CLAIM-FAILED: the kept claim's record does not say where it was attacked: {l:?}"
     );
-    let whole = s.records.get("whole").map(lines).unwrap_or_default();
     assert!(
-        whole.iter().any(|x| x == WHOLE_MUTATE) && !whole.iter().any(|x| x == NARROWED),
-        "CLAIM-FAILED: the whole-tree claim's record misstates its mutate list: {whole:?}"
+        !s.records.contains_key("idle"),
+        "CLAIM-FAILED: a kept claim whose code was untouched was attacked"
     );
-    let others: Vec<&str> = ["discount", "worded"]
-        .into_iter()
-        .filter(|id| {
-            s.records
-                .get(id)
-                .is_none_or(|r| lines(r).iter().any(|x| x.contains("[claim.review] mutate")))
-        })
-        .collect();
     assert!(
-        others.is_empty(),
-        "CLAIM-FAILED: claims without a mutate list are said to leave code out, or got no record: {others:?}"
+        !s.records.contains_key("selftest"),
+        "CLAIM-FAILED: a kept claim was attacked because its own test file changed"
+    );
+    let Some(worded) = s.records.get("worded") else {
+        panic!(
+            "CLAIM-FAILED: a reworded claim got no review record: {}",
+            s.out
+        );
+    };
+    assert!(
+        !calls_kept(worded),
+        "CLAIM-FAILED: a reworded claim is called kept"
+    );
+    assert!(
+        s.records
+            .get("fresh")
+            .is_some_and(|f| !calls_kept(f) && lines(f).iter().any(|x| x == MUTATE)),
+        "CLAIM-FAILED: the new claim's record misstates what was left out"
+    );
+    assert!(
+        s.docs.contains(NOTHING),
+        "CLAIM-FAILED: a change touching no claimed code does not say there was nothing to review: {}",
+        s.docs
     );
     let wrong = wrong_extras(|id| s.records.get(id));
     assert!(
@@ -335,7 +326,7 @@ fn only_code_mutate_lists_is_broken_and_the_rest_is_reported() {
     );
     assert!(
         s.docs.contains(NOTHING),
-        "CLAIM-FAILED: a change touching no claimed code does not say there was nothing to attack: {}",
+        "CLAIM-FAILED: a change touching no claimed code does not say there was nothing to review: {}",
         s.docs
     );
 }

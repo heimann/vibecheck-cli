@@ -235,8 +235,9 @@ fn removed(plan: &Plan, probed: &Probed, out: &mut Vec<Finding>) {
             Kind::UnprobedChange,
             &[&f.path, "removed"],
             format!(
-                "This change removed {} lines from {}, which a claim depends on. The reviewer breaks only lines a change adds, so it did not judge the removals; only a test that was there before can.",
-                f.removed, f.path
+                "This change removed {} from {}, which a claim depends on. Breaks go only into added lines, so only the test from before covers what was removed.",
+                if f.removed == 1 { "1 line".to_string() } else { format!("{} lines", f.removed) },
+                f.path
             ),
         );
         found.path = Some(f.path.clone());

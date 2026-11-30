@@ -401,15 +401,18 @@ files = ["crates/vibecheck/tests/claim_old_cases_headline.rs", "crates/vibecheck
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
+# Replaces review-breaks-only-what-mutate-lists, whose test pinned the review's old line "so there was
+# nothing to attack" (Recording oddness list, O17). Same cases, same
+# test, expecting the plain line "nothing to review" instead.
 [[claim]]
-id = "review-breaks-only-what-mutate-lists"
+id = "review-breaks-only-what-mutate-lists-plainly"
 says = "When a claim has [claim.review] mutate, the reviewer breaks only code it lists, and reports the changed code it left out."
 depends_on = ["reviewer/src/claims.rs", "reviewer/src/probe.rs", "reviewer/src/findings.rs", "reviewer/src/review.rs"]
 required_strength = "shown"
 
 [claim.test]
-run = "cargo test -p vibecheck --test review_mutate_list --locked"
-files = ["crates/vibecheck/tests/review_mutate_list.rs"]
+run = "cargo test -p vibecheck --test review_mutate_list_plain --locked"
+files = ["crates/vibecheck/tests/review_mutate_list_plain.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
@@ -501,15 +504,18 @@ files = ["gate/cli/tests/cant_tell.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
+# Replaces review-records-reach-the-claims, whose test pinned the review's old line "so there was
+# nothing to attack" (Recording oddness list, O17) and its -> arrow (G10). Same cases, same
+# test, expecting the plain line "nothing to review" instead.
 [[claim]]
-id = "review-records-reach-the-claims"
+id = "review-records-reach-the-claims-plainly"
 says = "A review stores each claim's signed record with vibecheck evidence add, so a weak test it finds shows the claim as broken in vibecheck claims."
 depends_on = ["reviewer/src/review.rs"]
 required_strength = "shown"
 
 [claim.test]
-run = "cargo test -p vibecheck --test review_evidence_add --locked"
-files = ["crates/vibecheck/tests/review_evidence_add.rs"]
+run = "cargo test -p vibecheck --test review_evidence_add_plain --locked"
+files = ["crates/vibecheck/tests/review_evidence_add_plain.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
@@ -518,15 +524,18 @@ timeout_secs = 900
 # review now earns "reviewed" only from two verified, differing sessions, and the old test's
 # review had only session names the reviewer wrote itself (approved by the Space).
 
+# Replaces review-attacks-kept-claims-in-touched-code, whose test pinned the review's old line "so there was
+# nothing to attack" (Recording oddness list, O17). Same cases, same
+# test, expecting the plain line "nothing to review" instead.
 [[claim]]
-id = "review-attacks-kept-claims-in-touched-code"
+id = "review-attacks-kept-claims-in-touched-code-plainly"
 says = "The reviewer also attacks a claim the change keeps as worded when the change touched code it depends on, breaking only the lines the change added."
 depends_on = ["reviewer/src/plan.rs", "reviewer/src/review.rs", "reviewer/src/probe.rs"]
 required_strength = "shown"
 
 [claim.test]
-run = "cargo test -p vibecheck --test review_kept_claims --locked"
-files = ["crates/vibecheck/tests/review_kept_claims.rs"]
+run = "cargo test -p vibecheck --test review_kept_claims_plain --locked"
+files = ["crates/vibecheck/tests/review_kept_claims_plain.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
