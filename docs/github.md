@@ -89,7 +89,7 @@ token.
 ### When the server is down
 
 If the check can't reach the server, the check goes **red**, not skipped. The
-job log says "Could not reach the vibecheck server", and the job's summary shows
+job log says "Could not reach the team server", and the job's summary shows
 what the free check alone says (PASSED when the run itself is fine), so an
 outage isn't mistaken for a bad run.
 

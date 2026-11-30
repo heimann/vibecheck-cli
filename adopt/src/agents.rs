@@ -301,7 +301,7 @@ jobs:
           path: ~/.cargo/bin/vibecheck
           key: vibecheck-${{{{ runner.os }}}}-${{{{ steps.rev.outputs.rev }}}}
       - name: Install vibecheck
-        run: command -v vibecheck || cargo install --locked --git https://github.com/heimann/vibecheck-cli --rev \"${{{{ steps.rev.outputs.rev }}}}\" vibecheck
+        run: command -v vibecheck || cargo install --quiet --locked --git https://github.com/heimann/vibecheck-cli --rev \"${{{{ steps.rev.outputs.rev }}}}\" vibecheck
       - name: Trust only the keys that sign this repo's runs
         env:
           KEYS: ${{{{ vars.VIBECHECK_TRUSTED_KEYS }}}}

@@ -63,8 +63,8 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
           rustup toolchain install 1.100.0 --profile minimal
-          cargo +1.100.0 install --locked --git https://github.com/heimann/vibecheck-cli --rev "$VIBECHECK_REV" vibecheck
-      - name: Did vibecheck pass on this exact commit?
+          cargo +1.100.0 install --quiet --locked --git https://github.com/heimann/vibecheck-cli --rev "$VIBECHECK_REV" vibecheck
+      - name: vibecheck
         env:
           TRUSTED_KEYS: ${{ vars.VIBECHECK_TRUSTED_KEYS }}
           LEDGER: ${{ vars.VIBECHECK_LEDGER }}
@@ -78,7 +78,7 @@ jobs:
           args=(--offline)
           if [ -n "$LEDGER" ]; then
             if [ -z "$LEDGER_KEY" ]; then
-              echo "VIBECHECK_LEDGER is set but VIBECHECK_LEDGER_KEY is not: set it to the server's public key." >&2
+              echo "VIBECHECK_LEDGER is set but VIBECHECK_LEDGER_KEY is not: set it to the team server's public key." >&2
               exit 1
             fi
             printf '%s\n' "$LEDGER_KEY" > ~/.config/vibecheck/ledger_keys
@@ -96,17 +96,17 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           case "$code" in
             0) ;;
-            8) echo "vibecheck passed here, but the server has not countersigned this run. Send it with \`vibecheck submit\`, then re-run this job." >&2 ;;
+            8) echo "vibecheck passed here, but the team server has not countersigned this run yet. Send it with \`vibecheck submit\`, then re-run this job." >&2 ;;
             4)
-              echo "Could not reach the vibecheck server, so this stays red: nothing vouched for the run. Re-run this job once the server is back." >&2
+              echo "Could not reach the team server, so this check stays red. Re-run this job once it is back." >&2
               # Show what the free check alone says, so the outage is not mistaken for a bad run.
               {
-                echo 'Could not reach the vibecheck server. Without it:'
+                echo 'Could not reach the team server. Without it:'
                 echo '```text'
                 NO_COLOR=1 vibecheck "$SHA" --offline || true
                 echo '```'
               } >> "$GITHUB_STEP_SUMMARY" ;;
-            *) echo "No passing vibecheck run checks out for this exact commit. Run \`vibecheck\` on it, then push the commit it adds." >&2 ;;
+            *) echo "This commit has no passed vibecheck run. Run \`vibecheck\` on it, then push the commit it adds." >&2 ;;
           esac
           exit "$code"
       # The run is recorded in a commit on top of the code it ran on; mark
