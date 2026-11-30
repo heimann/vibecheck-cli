@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/flow/records.rs
++++ b/crates/vibecheck-core/src/flow/records.rs
+@@ -87 +87 @@
+-            .shown_again(c)
++            

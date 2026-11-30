@@ -1,0 +1,54 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-8e567f6d1652-61f06fb0760a3227-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running tests/claim_adopt_version_conflict.rs (target/debug/build/vibecheck/9040a2a9c4e23f58/out/claim_adopt_version_conflict-9040a2a9c4e23f58)
+
+running 2 tests
+test two_jobs_wanting_different_go_versions_are_called_out ... FAILED
+test one_matrix_combination_that_agrees_gives_no_warning ... ok
+
+failures:
+
+---- two_jobs_wanting_different_go_versions_are_called_out stdout ----
+
+thread 'two_jobs_wanting_different_go_versions_are_called_out' (2033147) panicked at crates/vibecheck/tests/claim_adopt_version_conflict.rs:65:5:
+CLAIM-FAILED: adopt wrote go version checks no machine can both pass, without saying so:
+vibecheck adopt: 2 CI jobs that check merges; 2 mirrored by vibecheck, 0 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [~] NOT YET             ci.yml / compat
+      0 runs agree (none of them a failure both caught); 5 needed
+  [~] NOT YET             ci.yml / unit (1.19)
+      0 runs agree (none of them a failure both caught); 5 needed
+      note: CI runs 2 matrix combinations; vibecheck runs one, on this machine (1.19); pick another with --matrix
+      note: its other 1 matrix combinations stay in CI
+
+Side by side
+  CI results not read (--no-github)
+
+Files
+  wrote vibecheck.toml: 0 setup steps and 4 checks, from CI
+  added .vibecheck/ to .gitignore (commit it)
+  runs here are signed with key 5c4527fa93caadce
+  wrote claims.toml: no claims yet, and one example
+  wrote AGENTS.md: how agents check changes and write claims
+
+Next
+  1. Review and commit what vibecheck adopt wrote (git add vibecheck.toml claims.toml AGENTS.md .gitignore), then run it again.
+  2. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    two_jobs_wanting_different_go_versions_are_called_out
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt_version_conflict`

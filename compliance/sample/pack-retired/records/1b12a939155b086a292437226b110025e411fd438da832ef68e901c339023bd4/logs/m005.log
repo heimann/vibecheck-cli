@@ -1,0 +1,15 @@
+test_rounds_to_half (test_round.HalfTest.test_rounds_to_half) ... FAIL
+
+======================================================================
+FAIL: test_rounds_to_half (test_round.HalfTest.test_rounds_to_half)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp.vC7vKfPP6j/home/.cache/vibecheck/worktrees/vibecheck-review-4f853e05ceed-bc2906d052264c54/test_round.py", line 8, in test_rounds_to_half
+    self.assertEqual(dose_mg(2.3, 1), 2.5)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 3.5 != 2.5
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)

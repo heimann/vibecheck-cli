@@ -1,0 +1,46 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f4fdfe90dd8d-35793b27e108f7a4-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
+     Running tests/review_gone_findings.rs (target/debug/build/vibecheck/0d1632affc78d47f/out/review_gone_findings-0d1632affc78d47f)
+
+running 1 test
+test a_finding_whose_break_can_no_longer_be_made_is_gone_and_blocks_nothing ... FAILED
+
+failures:
+
+---- a_finding_whose_break_can_no_longer_be_made_is_gone_and_blocks_nothing stdout ----
+
+thread 'a_finding_whose_break_can_no_longer_be_made_is_gone_and_blocks_nothing' (342072) panicked at crates/vibecheck/tests/review_gone_findings.rs:137:9:
+CLAIM-FAILED: an earlier finding whose line is gone reads {"answer":null,"blocking":true,"claim":"big","evidence":[],"first_seen":"7d23af48aa1d9287c7a214bd76c64d9bf61ce603","id":"weak-267e5e5a9d","kind":"weak-test","path":"price.py","says":"The test for \"Orders of 100 or more get 10 off.\" still passed after the reviewer line 2 of price.py: took `if total >= 100:` and changed it to `if total > 100:` (boundary). (not re-checked: this review did not try that break again)","status":"open"}: vibecheck review of 686eab9f79e5
+  big: noticed 7 of 10 deliberate breaks -> broken
+findings: 7 (7 open)
+ ! weak-e9d8dd54f9 [open] The test for "Orders of 100 or more get 10 off." still passed after the reviewer line 2 of price.py: took `if 100 <= total:` and changed it to `if 100 < total:` (boundary).
+ ! weak-d7e26c26bb [open] The test for "Orders of 100 or more get 10 off." still passed after the reviewer line 2 of price.py: took `if 100 <= total:` and changed it to `if 101 <= total:` (number).
+ ! weak-1a54d1483e [open] The test for "Orders of 100 or more get 10 off." still passed after the reviewer line 2 of price.py: took `if 100 <= total:` and changed it to `if 99 <= total:` (number).
+ ! self-3cb262a5b4 [open] No attestation for this commit says which session wrote it, so the review cannot show it is independent.
+ ! weak-267e5e5a9d [open] The test for "Orders of 100 or more get 10 off." still passed after the reviewer line 2 of price.py: took `if total >= 100:` and changed it to `if total > 100:` (boundary). (not re-checked: this review did not try that break again)
+ ! weak-d6179ea810 [open] The test for "Orders of 100 or more get 10 off." still passed after the reviewer line 2 of price.py: took `if total >= 100:` and changed it to `if total >= 101:` (number). (not re-checked: this review did not try that break again)
+ ! weak-82faa097dd [open] The test for "Orders of 100 or more get 10 off." still passed after the reviewer line 2 of price.py: took `if total >= 100:` and changed it to `if total >= 99:` (number). (not re-checked: this review did not try that break again)
+This report is for people; the gate counts only the evidence records, and only by their own rule.
+report: /tmp/vibecheck-gone-342071/repo/.vibecheck/r2/report.json
+vibecheck review: reviewing 686eab9f79e5a66c8bd72b86f3e25066f83b7008 in /tmp/vibecheck-gone-342071/.cache/vibecheck/worktrees/vibecheck-review-686eab9f79e5-27c7bc0990a200b0
+vibecheck review: big: running its test as committed
+vibecheck review: big: break 1 at price.py:2 (drop-branch)
+vibecheck review: big: break 2 at price.py:3 (return-value)
+vibecheck review: big: break 3 at price.py:2 (force-branch)
+vibecheck review: big: break 4 at price.py:3 (arithmetic)
+vibecheck review: big: break 5 at price.py:2 (comparison)
+vibecheck review: big: break 6 at price.py:3 (number)
+vibecheck review: big: break 7 at price.py:2 (boundary)
+vibecheck review: big: break 8 at price.py:3 (number)
+vibecheck review: big: break 9 at price.py:2 (number)
+vibecheck review: big: break 10 at price.py:2 (number)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_finding_whose_break_can_no_longer_be_made_is_gone_and_blocks_nothing
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.83s
+
+error: test failed, to rerun pass `-p vibecheck --test review_gone_findings`

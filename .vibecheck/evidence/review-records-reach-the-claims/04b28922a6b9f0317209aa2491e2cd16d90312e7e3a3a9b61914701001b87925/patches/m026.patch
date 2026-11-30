@@ -1,0 +1,5 @@
+--- a/reviewer/src/review.rs
++++ b/reviewer/src/review.rs
+@@ -178 +178 @@
+-    if plan.kept(claim) {
++    if false {

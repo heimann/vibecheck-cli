@@ -1,0 +1,11 @@
+CLAIM-FAILED: the front landing pushed without the slow landing behind it
+--- /tmp/tmp.56R9uAnrly/out-c1
+land: verifying on origin/main c9e5e5a479ab
+vibecheck: PASS
+land: passed; waiting for the landing behind, which is verifying on top of this one
+land: pushed 7ab1a1c to origin/main with 1 landing(s)
+--- /tmp/tmp.56R9uAnrly/out-c2
+land: verifying on top of the 1 landing(s) ahead
+land: verifying on origin/main 7ab1a1ccc3d7
+vibecheck: PASS
+land: pushed 4f4dd9a to origin/main with 1 landing(s)

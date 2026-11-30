@@ -1,0 +1,5 @@
+--- a/crates/vibecheck/src/login_cmd.rs
++++ b/crates/vibecheck/src/login_cmd.rs
+@@ -7 +7 @@
+-        .map(String::as_str)
++        

@@ -1,0 +1,24 @@
+[package]
+name = "vibecheck-core"
+description = "Pure core of vibecheck: config, bundle, canonical JSON, signing, validation, and the verify flow over the four effect traits."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+vibecheck-result.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+ed25519-dalek.workspace = true
+sha2.workspace = true
+base64.workspace = true
+# Recomputes simulation evidence the way the simulation part reads it.
+vibecheck-sim.workspace = true
+
+[dev-dependencies]
+# Runs the simulator below as a property, for `simulation` evidence.
+vibecheck-sim = { path = "../../simulation" }
+
+[lints]
+workspace = true

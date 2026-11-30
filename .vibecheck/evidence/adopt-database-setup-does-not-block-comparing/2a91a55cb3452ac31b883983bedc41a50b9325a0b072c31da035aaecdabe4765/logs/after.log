@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/c27130b770bbfc2c/out/claim_adopt-c27130b770bbfc2c)
+
+running 1 test
+test a_database_step_ci_runs_on_its_own_does_not_stop_comparing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.46s
+

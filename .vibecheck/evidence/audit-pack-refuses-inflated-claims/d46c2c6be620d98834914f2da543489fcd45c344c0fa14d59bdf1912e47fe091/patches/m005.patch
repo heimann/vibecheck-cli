@@ -1,0 +1,5 @@
+--- a/compliance/src/collect.rs
++++ b/compliance/src/collect.rs
+@@ -162 +162 @@
+-        let counted = commits.iter().any(|c| c.accepted.contains(&e.sha256));
++        let counted = commits.iter().all(|c| c.accepted.contains(&e.sha256));

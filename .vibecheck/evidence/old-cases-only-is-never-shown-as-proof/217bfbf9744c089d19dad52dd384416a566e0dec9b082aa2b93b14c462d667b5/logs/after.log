@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-00d6ec0d686c-575889268ea7be63/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+     Running tests/claim_old_cases_headline.rs (target/debug/build/vibecheck/577b3bf8b2bb8bd6/out/claim_old_cases_headline-577b3bf8b2bb8bd6)
+
+running 1 test
+test a_claim_holding_for_old_cases_only_never_reads_as_proof ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+

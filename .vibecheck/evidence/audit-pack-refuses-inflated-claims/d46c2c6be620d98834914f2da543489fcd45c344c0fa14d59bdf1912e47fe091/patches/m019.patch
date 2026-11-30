@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/flow/verify.rs
++++ b/crates/vibecheck-core/src/flow/verify.rs
+@@ -356 +356 @@
+-        let base = if pp.cmp.new.is_empty() && pp.reruns.is_empty() {
++        let base = if pp.cmp.new.is_empty() || pp.reruns.is_empty() {

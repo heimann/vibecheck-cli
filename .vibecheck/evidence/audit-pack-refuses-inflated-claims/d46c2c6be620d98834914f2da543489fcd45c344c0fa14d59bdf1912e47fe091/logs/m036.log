@@ -1,0 +1,39 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.72s
+     Running tests/export.rs (target/debug/build/vibecheck-audit/7953289c69b5fb37/out/export-7953289c69b5fb37)
+
+running 1 test
+test sample_pack_checks_out_and_inflated_claims_do_not ... FAILED
+
+failures:
+
+---- sample_pack_checks_out_and_inflated_claims_do_not stdout ----
+
+thread 'sample_pack_checks_out_and_inflated_claims_do_not' (2379634) panicked at compliance/tests/export.rs:97:5:
+wrote /tmp/vibecheck-audit-test-2379631/pack (45 files): 6 of 9 commits have passing evidence on their exact code
+  no  every change in the range has passing evidence on its exact code
+  no  no counted run flags a change to the check config
+  yes the producer keys were pinned and every counted run used one
+  no  a ledger whose key you pinned countersigned every counted run
+  no  the ledger re-ran every counted run itself
+  no  a named person's approval of each change is recorded
+  no  every passing run shows its change (a new claim's test failed on the old code and passes on the new), no claim's evidence says it is broken, and no kept claim holds for its old cases only unless other evidence such as a review clears it
+check it: python3 /tmp/vibecheck-audit-test-2379631/pack/verify.py /tmp/vibecheck-audit-test-2379631/pack
+ok: manifest signed by exporter key 2bebad303043; all 43 files match it, none extra
+ok: 4 records re-checked and counted, 0 not counted, 0 with a valid ledger receipt
+ok: 12 in-toto statements signed by the exporter and consistent with their records
+ok: 6 of 9 commits have passing evidence on their exact code (recomputed)
+ok: 0 per-claim evidence records re-checked (0 countersigned, receipts re-checked), 1 listed as not checking out
+ok: every commit in c67ac0e7791d..0b1214978816 is listed, with the code git has for it
+INVALID: claims.json does not list every evidence record committed at the head
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    sample_pack_checks_out_and_inflated_claims_do_not
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.08s
+
+error: test failed, to rerun pass `-p vibecheck-audit --test export`

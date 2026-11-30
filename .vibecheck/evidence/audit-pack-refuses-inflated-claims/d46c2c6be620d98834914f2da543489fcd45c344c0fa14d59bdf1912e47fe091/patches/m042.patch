@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/flow/records.rs
++++ b/crates/vibecheck-core/src/flow/records.rs
+@@ -91 +91 @@
+-                        .as_deref()
++                        

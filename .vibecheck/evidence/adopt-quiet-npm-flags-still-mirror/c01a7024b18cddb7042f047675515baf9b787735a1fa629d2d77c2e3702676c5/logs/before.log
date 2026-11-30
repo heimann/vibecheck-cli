@@ -1,0 +1,102 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-bbad8fc92b31-c2d9a0fa471c6c70-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-bbad8fc92b31-c2d9a0fa471c6c70-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-bbad8fc92b31-c2d9a0fa471c6c70-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-bbad8fc92b31-c2d9a0fa471c6c70-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-bbad8fc92b31-c2d9a0fa471c6c70-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-bbad8fc92b31-c2d9a0fa471c6c70-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-bbad8fc92b31-c2d9a0fa471c6c70-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-bbad8fc92b31-c2d9a0fa471c6c70-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-bbad8fc92b31-c2d9a0fa471c6c70-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 40.98s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/c27130b770bbfc2c/out/claim_adopt-c27130b770bbfc2c)
+
+running 1 test
+test a_step_with_only_quieter_npm_flags_still_mirrors_ci ... FAILED
+
+failures:
+
+---- a_step_with_only_quieter_npm_flags_still_mirrors_ci stdout ----
+
+thread 'a_step_with_only_quieter_npm_flags_still_mirrors_ci' (2010328) panicked at crates/vibecheck/tests/claim_adopt.rs:261:5:
+CLAIM-FAILED: output-only npm flags decide whether a step mirrors CI:
+--- quiet ---
+vibecheck adopt: 2 CI jobs that check merges; 0 mirrored by vibecheck, 0 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [ ] NOT MIRRORED        ci.yml / Unit tests
+      - step "Run the tests": vibecheck.toml has no step that runs `./check.sh`
+  [-] KEEP IN CI          ci.yml / release
+      deploys (environment "production")
+  [ ] NOT MIRRORED        ci.yml / docs
+      - step "Run someone/publish-docs@v2": it uses the action someone/publish-docs, which vibecheck can't run; add a [[check]] that does the same by hand
+Left out, since they decide nothing: 1 checkout step, 1 cache step
+
+Side by side
+  CI results not read (--no-github)
+
+Files
+  kept vibecheck.toml (already there; vibecheck adopt never rewrites it)
+  added .vibecheck/ to .gitignore (commit it)
+  runs here are signed with key ba7c399261bc13c8
+  wrote claims.toml: no claims yet, and one example
+  wrote AGENTS.md: how agents check changes and write claims
+
+Next
+  1. Review and commit what vibecheck adopt wrote (git add vibecheck.toml claims.toml AGENTS.md .gitignore), then run it again.
+  2. For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.
+  3. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+
+--- other ---
+vibecheck adopt: 2 CI jobs that check merges; 0 mirrored by vibecheck, 0 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [ ] NOT MIRRORED        ci.yml / Unit tests
+      - step "Run the tests": vibecheck.toml has no step that runs `./check.sh`
+  [-] KEEP IN CI          ci.yml / release
+      deploys (environment "production")
+  [ ] NOT MIRRORED        ci.yml / docs
+      - step "Run someone/publish-docs@v2": it uses the action someone/publish-docs, which vibecheck can't run; add a [[check]] that does the same by hand
+Left out, since they decide nothing: 1 checkout step, 1 cache step
+
+Side by side
+  CI results not read (--no-github)
+
+Files
+  kept vibecheck.toml (already there; vibecheck adopt never rewrites it)
+  added .vibecheck/ to .gitignore (commit it)
+  runs here are signed with key c6eb3c4b56be81a8
+  wrote claims.toml: no claims yet, and one example
+  wrote AGENTS.md: how agents check changes and write claims
+
+Next
+  1. Review and commit what vibecheck adopt wrote (git add vibecheck.toml claims.toml AGENTS.md .gitignore), then run it again.
+  2. For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.
+  3. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_step_with_only_quieter_npm_flags_still_mirrors_ci
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.49s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

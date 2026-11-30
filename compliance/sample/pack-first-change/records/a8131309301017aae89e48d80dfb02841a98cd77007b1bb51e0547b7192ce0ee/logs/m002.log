@@ -1,0 +1,15 @@
+test_caps_at_maximum (test_cap.CapTest.test_caps_at_maximum) ... FAIL
+
+======================================================================
+FAIL: test_caps_at_maximum (test_cap.CapTest.test_caps_at_maximum)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp.vC7vKfPP6j/home/.cache/vibecheck/worktrees/vibecheck-review-7aec4c2f85a0-a86dae33e864b7c1/test_cap.py", line 7, in test_caps_at_maximum
+    self.assertEqual(capped_dose_mg(100, 5, 300), 300)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 500 != 300
+
+----------------------------------------------------------------------
+Ran 1 test in 0.010s
+
+FAILED (failures=1)

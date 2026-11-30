@@ -1,0 +1,15 @@
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/crates/vibecheck-core)
+error: argument never used
+  --> crates/vibecheck-core/src/flow/http.rs:29:44
+   |
+29 |     let response = r.work.join(format!("", r.name));
+   |                                        --  ^^^^^^ argument never used
+   |                                        |
+   |                                        formatting specifier missing
+   |
+help: format specifiers use curly braces, consider adding a format specifier
+   |
+29 |     let response = r.work.join(format!("{}", r.name));
+   |                                         ++
+
+error: could not compile `vibecheck-core` (lib) due to 1 previous error

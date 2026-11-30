@@ -1,0 +1,26 @@
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c43ff44d432e-cee20934875e0486-base/crates/vibecheck-result)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c43ff44d432e-cee20934875e0486-base/crates/vibecheck-core)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c43ff44d432e-cee20934875e0486-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.13s
+     Running tests/recomputed_breaks_sessions.rs (target/debug/build/vibecheck-reviewer/e9296d498e278d54/out/recomputed_breaks_sessions-e9296d498e278d54)
+
+running 1 test
+test each_break_is_recomputed_and_self_named_sessions_never_hold ... FAILED
+
+failures:
+
+---- each_break_is_recomputed_and_self_named_sessions_never_hold stdout ----
+
+thread 'each_break_is_recomputed_and_self_named_sessions_never_hold' (3593418) panicked at reviewer/tests/recomputed_breaks_sessions.rs:87:5:
+assertion `left == right` failed: CLAIM-FAILED: a review with self-named sessions held: Valid { origin: "test", record_sha256: "12d68b55b0feb5bb7dda163ab037d2311033bd6e30e5d00333aff89dccfce587", kind: "review", claim_id: "discount", claim_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", deps_sha256: "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", commit: "cccccccccccccccccccccccccccccccccccccccc", tree_hash: "dddddddddddddddddddddddddddddddddddddddd", base_commit: Some("eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"), outcome: Holds, strength: Some(Reviewed), trust: SelfSigned, receipt_problem: None, environment: None, test_command: None, test_fails_with: None, categories: [], observed_as_worded: 0, probes: [], mutant_paths: ["price.py"], killed_paths: ["price.py"], not_proven: ["that the sentence and the evidence mean the same thing", "that the record was not forged by something holding the producer's key", "that the mutants tried are the ones that matter", "which assertion caught a break where only the test's exit code shows it failed; its log does not say"], session: None }
+  left: "holds"
+ right: "inconclusive"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    each_break_is_recomputed_and_self_named_sessions_never_hold
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p vibecheck-reviewer --test recomputed_breaks_sessions`

@@ -1,0 +1,18 @@
+[package]
+name = "vibecheck-gate"
+description = "The gate's command line: check a change as it is written, ship it only if the claim graph proves it, and act on what production reports."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+vibecheck-core.workspace = true
+vibecheck-gate-core.workspace = true
+serde_json.workspace = true
+ed25519-dalek.workspace = true
+
+[dev-dependencies]
+vibecheck-gate-core = { workspace = true, features = ["testkit"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,22 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a19eabcb2b56-1d376c2087091389-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+     Running tests/claim_evidence_add.rs (target/debug/build/vibecheck/6d38526cd3ad5227/out/claim_evidence_add-6d38526cd3ad5227)
+
+running 1 test
+test evidence_add_stores_only_records_the_checker_accepts ... FAILED
+
+failures:
+
+---- evidence_add_stores_only_records_the_checker_accepts stdout ----
+
+thread 'evidence_add_stores_only_records_the_checker_accepts' (3006294) panicked at crates/vibecheck/tests/claim_evidence_add.rs:19:9:
+CLAIM-FAILED: verify committed no record to add: ""
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    evidence_add_stores_only_records_the_checker_accepts
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_evidence_add`

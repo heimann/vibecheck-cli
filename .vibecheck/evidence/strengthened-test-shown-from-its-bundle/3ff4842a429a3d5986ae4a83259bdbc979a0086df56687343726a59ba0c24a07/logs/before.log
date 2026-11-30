@@ -1,0 +1,57 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ed8c96e1aa55-2642840f62cc0d0d-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ed8c96e1aa55-2642840f62cc0d0d-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ed8c96e1aa55-2642840f62cc0d0d-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ed8c96e1aa55-2642840f62cc0d0d-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ed8c96e1aa55-2642840f62cc0d0d-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ed8c96e1aa55-2642840f62cc0d0d-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ed8c96e1aa55-2642840f62cc0d0d-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ed8c96e1aa55-2642840f62cc0d0d-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ed8c96e1aa55-2642840f62cc0d0d-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 31.15s
+     Running tests/claim_bundle_origin_shown.rs (target/debug/build/vibecheck/490dd4cd95dbdd25/out/claim_bundle_origin_shown-490dd4cd95dbdd25)
+
+running 2 tests
+test a_claim_shown_only_in_its_bundle_is_shown_again_by_a_stronger_test ... FAILED
+test a_bundle_that_does_not_check_out_or_match_shows_nothing ... ok
+
+failures:
+
+---- a_claim_shown_only_in_its_bundle_is_shown_again_by_a_stronger_test stdout ----
+
+thread 'a_claim_shown_only_in_its_bundle_is_shown_again_by_a_stronger_test' (2197997) panicked at crates/vibecheck/tests/claim_bundle_origin_shown.rs:56:5:
+CLAIM-FAILED: a claim shown only in its bundle was not shown again: 0
+vibecheck: PASS: nothing else broke, change not shown
+  head dd0ddc3177efe0fafb2a510848697caee0e07315 (tree 62eabdc5bec513bd4ac6a5e1b66468217c826d9c)
+  base 430bf37d359c6953aa459d5dd1314b61507a73b1
+  change: 1 files, +1 -1
+  ok           ok                0.0s  required  logs/ok.log
+  [+] HOLDS  CHECKED / SELF-SIGNED claim names-link: Each collection name links to its collection.
+  no new claim; reason given (self-reported): stronger test
+  [!] FLAG: claim names-link: its test file was edited: tests/link.sh; a person should look at this
+not proven:
+  - that the checks are meaningful (a test that asserts nothing still passes)
+  - that the bundle was not forged by something with access to the signing key
+  - that the environment was hermetic (global toolchain, network, and shared caches can differ from CI)
+  - the repo URL and the agent session id, which are self-reported
+  - that each claim's test checks what its sentence says (the same agent wrote both)
+  - that the change really has nothing to show (the reason is self-reported)
+  - that the change does what it was meant to do
+bundle: /tmp/vibecheck-claim-bundle-origin-2197975/repo/.vibecheck/out/dd0ddc3177efe0fafb2a510848697caee0e07315/attestation.json
+
+--- stderr ---
+vibecheck: checking dd0ddc3177efe0fafb2a510848697caee0e07315 in /tmp/vibecheck-claim-bundle-origin-2197975/home/.cache/vibecheck/worktrees/vibecheck-dd0ddc3177ef-8b42d2ae9099c25b
+vibecheck: running ok: echo ok
+vibecheck: running names-link: sh tests/link.sh
+vibecheck: claim names-link's test was edited; running its old test on the new code too
+vibecheck: running names-link: sh tests/link.sh
+vibecheck: proof committed as 8d4315d15a73
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_claim_shown_only_in_its_bundle_is_shown_again_by_a_stronger_test
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.19s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_bundle_origin_shown`

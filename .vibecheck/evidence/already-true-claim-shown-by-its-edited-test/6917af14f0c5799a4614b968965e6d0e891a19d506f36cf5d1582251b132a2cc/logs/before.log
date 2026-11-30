@@ -1,0 +1,37 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-088af8d13479-44be3ca5356b345c-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.25s
+     Running tests/claim_already_true_shown.rs (target/debug/build/vibecheck/5ca60f056a45ec88/out/claim_already_true_shown-5ca60f056a45ec88)
+
+running 2 tests
+test an_already_true_claims_edited_test_that_passes_on_the_old_code_shows_nothing ... FAILED
+test an_already_true_claims_edited_test_that_fails_on_the_old_code_shows_it ... FAILED
+
+failures:
+
+---- an_already_true_claims_edited_test_that_passes_on_the_old_code_shows_nothing stdout ----
+
+thread 'an_already_true_claims_edited_test_that_passes_on_the_old_code_shows_nothing' (3616655) panicked at crates/vibecheck/tests/claim_already_true_shown.rs:54:5:
+assertion `left == right` failed: CLAIM-FAILED: setup verify failed
+  left: 2
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- an_already_true_claims_edited_test_that_fails_on_the_old_code_shows_it stdout ----
+
+thread 'an_already_true_claims_edited_test_that_fails_on_the_old_code_shows_it' (3616654) panicked at crates/vibecheck/tests/claim_already_true_shown.rs:28:5:
+assertion `left == right` failed: CLAIM-FAILED: an already_true claim with fails_with was refused: 
+--- stderr ---
+vibecheck: checking 6a2a9f45c4a9e92094c3c433bea9d5c10a072113 in /tmp/vibecheck-claim-already-true-shown-3616653/home/.cache/vibecheck/worktrees/vibecheck-6a2a9f45c4a9-ee61c6c1c3d01e9d
+vibecheck: claims.toml: email-hides-values: an already_true claim never runs on the old code, so it takes no fails_with (at the new code)
+
+  left: 2
+ right: 0
+
+
+failures:
+    an_already_true_claims_edited_test_that_fails_on_the_old_code_shows_it
+    an_already_true_claims_edited_test_that_passes_on_the_old_code_shows_nothing
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_already_true_shown`

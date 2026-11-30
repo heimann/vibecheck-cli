@@ -1,0 +1,5 @@
+--- a/compliance/src/git.rs
++++ b/compliance/src/git.rs
+@@ -131 +131 @@
+-        let out = self.git(&["ls-tree", "-r", "-z", "--full-tree", rev])?;
++        let out = self.git(&["", "-r", "-z", "--full-tree", rev])?;

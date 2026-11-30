@@ -1,0 +1,10 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b9e72216d9e9-058f0f62cfa819f7/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running tests/old_cases_only.rs (target/debug/build/vibecheck-audit/502ef82b2b9ad415/out/old_cases_only-502ef82b2b9ad415)
+
+running 1 test
+test old_cases_only_is_not_shown ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.90s
+

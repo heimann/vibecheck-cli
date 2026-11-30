@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/limits.rs
++++ b/crates/vibecheck-core/src/limits.rs
+@@ -73 +73 @@
+-pub const MAX_TOKEN_BYTES: usize = 4096;
++pub const MAX_TOKEN_BYTES: usize = 4097;

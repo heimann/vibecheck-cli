@@ -1,0 +1,85 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-aa4611f788da-8672d372a4a223f9-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-aa4611f788da-8672d372a4a223f9-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-aa4611f788da-8672d372a4a223f9-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-aa4611f788da-8672d372a4a223f9-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-aa4611f788da-8672d372a4a223f9-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-aa4611f788da-8672d372a4a223f9-base/gate/cli)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-aa4611f788da-8672d372a4a223f9-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-aa4611f788da-8672d372a4a223f9-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 24.47s
+     Running tests/claim_login_agent.rs (target/debug/build/vibecheck/19d5fd2a4057e4e4/out/claim_login_agent-19d5fd2a4057e4e4)
+
+running 2 tests
+test an_agent_signs_in_with_github_and_gets_a_saved_one_team_token ... FAILED
+test an_agent_login_never_keeps_owner_rights ... FAILED
+
+failures:
+
+---- an_agent_signs_in_with_github_and_gets_a_saved_one_team_token stdout ----
+
+thread 'an_agent_signs_in_with_github_and_gets_a_saved_one_team_token' (1878975) panicked at crates/vibecheck/tests/claim_login_agent.rs:100:5:
+CLAIM-FAILED: vibecheck login --github-token did not sign in (exit 2):
+
+--- stderr ---
+vibecheck: lookup: unexpected flag "--server"
+usage:
+  vibecheck [--rerun] [--json] [verify flags]   check what you're on (skips the run if it is already proven)
+  vibecheck <commit|jj change|branch> [--base <ref>] [--json] [--offline]
+  vibecheck explain <commit|jj change|branch> [--claim <id>] [--json] [--offline]
+  vibecheck covers <path>... [--at <commit>] [--json]   which claims depend on these files
+  vibecheck logs <commit|jj change|branch> <check> [--tail <n>]
+  vibecheck history [<branch>] [--since YYYY-MM-DD] [--limit <n>] [--json] [--offline]
+  vibecheck init
+  vibecheck verify [--base <ref>] [--head <ref>] [--out <dir>] [--session <id>] [--keep-worktree] [--allow-dirty]
+                   [--nothing-to-show <why>]
+  vibecheck show <bundle|commit|branch> [--markdown]
+  vibecheck validate <bundle> [--commit <ref>] [--trusted-key <file>]...
+  vibecheck claims [<commit>] [--base <ref>] [--json]   every claim's state, from the evidence in the repo
+  vibecheck gate [<commit>] [--base <ref>] [--require self-signed|countersigned|re-run] [--ledger-key <file>]... [--json]
+                   exit 0 only if a passing run bundle covers this exact code and every claim holds
+  vibecheck evidence add <record.json|dir>   check a record another tool made, then commit it beside the code
+  vibecheck submit <bundle> --ledger <url> [--ledger-key <file>]... [--wait <secs>]   (token in $VIBECHECK_LEDGER_TOKEN)
+  vibecheck review [--base <ref>] [--head <ref>] [--session <id>] [--max-mutants <n>]
+                   [--reading <file>] [--packet] [--out <dir>] [--keep-worktree]
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- an_agent_login_never_keeps_owner_rights stdout ----
+
+thread 'an_agent_login_never_keeps_owner_rights' (1878974) panicked at crates/vibecheck/tests/claim_login_agent.rs:155:5:
+CLAIM-FAILED: an agent login kept a token with owner rights (exit 2):
+
+--- stderr ---
+vibecheck: lookup: unexpected flag "--server"
+usage:
+  vibecheck [--rerun] [--json] [verify flags]   check what you're on (skips the run if it is already proven)
+  vibecheck <commit|jj change|branch> [--base <ref>] [--json] [--offline]
+  vibecheck explain <commit|jj change|branch> [--claim <id>] [--json] [--offline]
+  vibecheck covers <path>... [--at <commit>] [--json]   which claims depend on these files
+  vibecheck logs <commit|jj change|branch> <check> [--tail <n>]
+  vibecheck history [<branch>] [--since YYYY-MM-DD] [--limit <n>] [--json] [--offline]
+  vibecheck init
+  vibecheck verify [--base <ref>] [--head <ref>] [--out <dir>] [--session <id>] [--keep-worktree] [--allow-dirty]
+                   [--nothing-to-show <why>]
+  vibecheck show <bundle|commit|branch> [--markdown]
+  vibecheck validate <bundle> [--commit <ref>] [--trusted-key <file>]...
+  vibecheck claims [<commit>] [--base <ref>] [--json]   every claim's state, from the evidence in the repo
+  vibecheck gate [<commit>] [--base <ref>] [--require self-signed|countersigned|re-run] [--ledger-key <file>]... [--json]
+                   exit 0 only if a passing run bundle covers this exact code and every claim holds
+  vibecheck evidence add <record.json|dir>   check a record another tool made, then commit it beside the code
+  vibecheck submit <bundle> --ledger <url> [--ledger-key <file>]... [--wait <secs>]   (token in $VIBECHECK_LEDGER_TOKEN)
+  vibecheck review [--base <ref>] [--head <ref>] [--session <id>] [--max-mutants <n>]
+                   [--reading <file>] [--packet] [--out <dir>] [--keep-worktree]
+
+
+
+
+
+failures:
+    an_agent_login_never_keeps_owner_rights
+    an_agent_signs_in_with_github_and_gets_a_saved_one_team_token
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_login_agent`

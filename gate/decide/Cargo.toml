@@ -1,0 +1,17 @@
+[package]
+name = "vibecheck-gate-decide"
+description = "Whether a change may go live, from claim states and the gate's other checks, proved with Verus."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+vstd = { workspace = true, features = ["alloc"] }
+verus_builtin.workspace = true
+verus_builtin_macros.workspace = true
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

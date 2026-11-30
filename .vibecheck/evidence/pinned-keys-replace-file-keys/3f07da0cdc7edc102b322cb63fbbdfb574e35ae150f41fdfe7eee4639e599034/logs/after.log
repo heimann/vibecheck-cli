@@ -1,0 +1,10 @@
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck-runtime v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-7848e0160561-4cda311dd1b33144/runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.80s
+     Running tests/pin_cli.rs (target/debug/build/vibecheck-runtime/5345acbf024f8d6f/out/pin_cli-5345acbf024f8d6f)
+
+running 1 test
+test a_pinned_key_replaces_the_key_in_the_repo ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

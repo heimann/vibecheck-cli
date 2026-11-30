@@ -1,0 +1,83 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c43ff44d432e-cee20934875e0486-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c43ff44d432e-cee20934875e0486-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c43ff44d432e-cee20934875e0486-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c43ff44d432e-cee20934875e0486-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c43ff44d432e-cee20934875e0486-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c43ff44d432e-cee20934875e0486-base/gate/cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.39s
+     Running tests/fresh_evidence_sessions.rs (target/debug/build/vibecheck-gate/9409bf5b3707c2de/out/fresh_evidence_sessions-9409bf5b3707c2de)
+
+running 1 test
+test fresh_evidence_from_verified_sessions_clears_old_cases_only ... FAILED
+
+failures:
+
+---- fresh_evidence_from_verified_sessions_clears_old_cases_only stdout ----
+
+thread 'fresh_evidence_from_verified_sessions_clears_old_cases_only' (3592634) panicked at gate/cli/tests/fresh_evidence_sessions.rs:226:5:
+CLAIM-FAILED: a review with self-named sessions cleared it:
+{
+  "commit": "d107722c849bd6c5cc8f85055ad56bda89969283",
+  "tree": "eef39e7e2f27377abb3fe783991850d1ab9f51ce",
+  "live": null,
+  "may_ship": true,
+  "policy_serial": 1,
+  "problems": [],
+  "touched": [
+    "greets"
+  ],
+  "claims": [
+    {
+      "id": "greets",
+      "says": "The greeting names the user.",
+      "state": "holds",
+      "claim_sha256": "52cbfc462ec5bd95c97ee8fb4b04acc66874438a501204d9fc23052772414a53",
+      "deps_sha256": "6f21b9a6703a2f631f0087269983ac916dbc348606fcbff0268cca147f929e3d",
+      "required": [
+        "checked"
+      ],
+      "trust_needed": "self-signed",
+      "needs": [],
+      "counted": [
+        {
+          "record": "76ac4f1eac26615a57e6577e671c40222c42347f2c30c0399ac982e915b47b7d",
+          "kind": "review",
+          "outcome": "holds",
+          "strength": "reviewed",
+          "trust": "self-signed",
+          "origin": ".vibecheck/evidence/greets/76ac4f1eac26615a57e6577e671c40222c42347f2c30c0399ac982e915b47b7d/record.json"
+        },
+        {
+          "record": "b93e94b933ffa0415a7258b69283eafd3b894978e253b2d8945c28f8840da5e9",
+          "kind": "test",
+          "outcome": "holds",
+          "strength": "checked",
+          "trust": "self-signed",
+          "origin": ".vibecheck/evidence/greets/b93e94b933ffa0415a7258b69283eafd3b894978e253b2d8945c28f8840da5e9/record.json"
+        }
+      ],
+      "missing": [],
+      "not_proven": [
+        "that the sentence and the evidence mean the same thing",
+        "that the record was not forged by something holding the producer's key",
+        "that the mutants tried are the ones that matter",
+        "that the environment was hermetic",
+        "that depends_on lists everything it depends on",
+        "that the deliberate breaks the review tried in the changed files cover every line this change added"
+      ]
+    }
+  ],
+  "retired": [],
+  "cant_tell": [],
+  "out_of_date": [],
+  "retired_records": []
+}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    fresh_evidence_from_verified_sessions_clears_old_cases_only
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+error: test failed, to rerun pass `-p vibecheck-gate --test fresh_evidence_sessions`

@@ -1,0 +1,53 @@
+# Round 1: the claims the payments app has today that cover Payments.Refunds,
+# copied verbatim from examples/payments/claims.toml at 06ddd0b. Their test
+# files are under files/, at the same paths as in the app.
+version = 0
+
+[[claim]]
+id = "refunds-never-exceed-charge"
+says = "The refunds of a charge never add up to more than the charge, in its own currency, even when several arrive at once."
+depends_on = ["lib/payments/refunds.ex", "lib/payments/money.ex", "lib/payments/schemas.ex", "priv/repo/migrations/*"]
+required_strength = "shown"
+
+[claim.test]
+run = "mix test test/claims/refund_limit_test.exs"
+files = ["test/claims/refund_limit_test.exs", "test/support/fixtures.ex", "lib/payments/audit.ex"]
+fails_with = "claim violated"
+timeout_secs = 300
+
+[[claim]]
+id = "balances-reconcile"
+says = "The ledger sums to zero in every currency, every balance equals its ledger entries, and a merchant's balance is its charges minus its refunds."
+depends_on = ["lib/payments/ledger.ex", "lib/payments/charges.ex", "lib/payments/refunds.ex", "lib/payments/money.ex", "lib/payments/schemas.ex", "priv/repo/migrations/*"]
+required_strength = "shown"
+
+[claim.test]
+run = "mix test test/claims/reconcile_test.exs"
+files = ["test/claims/reconcile_test.exs", "test/support/fixtures.ex", "lib/payments/audit.ex"]
+fails_with = "claim violated"
+timeout_secs = 300
+
+[[claim]]
+id = "random-traffic-matches-model"
+says = "Under random sequences of charges, retries, conflicting retries and partial refunds in USD, JPY and KWD, every result matches a simple model and the books reconcile after each sequence."
+needs = ["balances-reconcile"]
+required_strength = "shown_broadly"
+
+[claim.test]
+run = "sh scripts/simulate.sh"
+files = ["scripts/simulate.sh", "test/claims/ledger_simulation_test.exs", "test/support/fixtures.ex", "lib/payments/audit.ex"]
+fails_with = "claim violated"
+timeout_secs = 600
+kind = "simulation"
+
+[[claim]]
+id = "refund-list-is-complete"
+says = "Listing a charge's refunds returns every refund of that charge and only those, oldest first, with amounts in the charge's currency."
+depends_on = ["lib/payments/refunds.ex", "lib/payments/money.ex", "lib/payments_web/controllers/payments_controller.ex", "lib/payments_web/router.ex"]
+required_strength = "shown"
+
+[claim.test]
+run = "mix test test/claims/refund_list_test.exs"
+files = ["test/claims/refund_list_test.exs", "test/support/fixtures.ex", "lib/payments/audit.ex"]
+fails_with = "claim violated"
+timeout_secs = 300

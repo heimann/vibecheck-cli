@@ -1,0 +1,5 @@
+--- a/compliance/src/records.rs
++++ b/compliance/src/records.rs
+@@ -25 +25 @@
+-pub const EVIDENCE_DIR: &str = ".vibecheck/evidence";
++pub const EVIDENCE_DIR: &str = "";

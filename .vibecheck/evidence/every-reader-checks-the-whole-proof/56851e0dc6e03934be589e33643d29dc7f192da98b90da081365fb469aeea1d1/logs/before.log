@@ -1,0 +1,26 @@
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-088af8d13479-44be3ca5356b345c-base/crates/vibecheck-result)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-088af8d13479-44be3ca5356b345c-base/crates/vibecheck-core)
+   Compiling vibecheck-proof v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-088af8d13479-44be3ca5356b345c-base/proofs)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.78s
+     Running tests/core_reads_proofs.rs (target/debug/build/vibecheck-proof/2c7e727868449c52/out/core_reads_proofs-2c7e727868449c52)
+
+running 1 test
+test a_proof_counts_only_for_the_pinned_statement_its_log_proves ... FAILED
+
+failures:
+
+---- a_proof_counts_only_for_the_pinned_statement_its_log_proves stdout ----
+
+thread 'a_proof_counts_only_for_the_pinned_statement_its_log_proves' (3616560) panicked at proofs/tests/core_reads_proofs.rs:113:5:
+assertion `left == right` failed: CLAIM-FAILED: a proof record with only a clean exit counted as holds proved
+  left: "holds proved"
+ right: "rejected"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_proof_counts_only_for_the_pinned_statement_its_log_proves
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p vibecheck-proof --test core_reads_proofs`

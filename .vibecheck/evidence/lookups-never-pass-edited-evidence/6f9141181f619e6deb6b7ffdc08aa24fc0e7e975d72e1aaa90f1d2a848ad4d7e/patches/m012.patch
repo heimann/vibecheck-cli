@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/bundle.rs
++++ b/crates/vibecheck-core/src/bundle.rs
+@@ -275 +275 @@
+-        holds(self) && self.touched_count > 0 && !self.shown_again(p)
++        holds(self) && self.touched_count <= 0 && !self.shown_again(p)

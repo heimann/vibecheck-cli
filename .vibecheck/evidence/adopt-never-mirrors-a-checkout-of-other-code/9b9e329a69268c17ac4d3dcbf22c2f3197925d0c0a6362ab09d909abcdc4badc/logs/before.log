@@ -1,0 +1,96 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/c27130b770bbfc2c/out/claim_adopt-c27130b770bbfc2c)
+
+running 1 test
+test a_job_that_checks_out_other_code_is_not_mirrored ... FAILED
+
+failures:
+
+---- a_job_that_checks_out_other_code_is_not_mirrored stdout ----
+
+thread 'a_job_that_checks_out_other_code_is_not_mirrored' (3915489) panicked at crates/vibecheck/tests/claim_adopt.rs:765:5:
+CLAIM-FAILED: a job comparing the change with other code it checks out was mirrored, so it would compare the change with itself:
+vibecheck adopt: 2 CI jobs that check merges; 2 mirrored by vibecheck, 0 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [~] NOT YET             ci.yml / api
+      0 runs agree (none of them a failure both caught); 5 needed
+  [~] NOT YET             ci.yml / tests
+      0 runs agree (none of them a failure both caught); 5 needed
+Left out, since they decide nothing: 3 checkout steps
+
+Side by side
+  CI results not read (--no-github)
+
+Files
+  wrote vibecheck.toml: 0 setup steps and 4 checks, from CI
+  added .vibecheck/ to .gitignore (commit it)
+  runs here are signed with key 9fe2d3e068cc8a74
+  wrote claims.toml: no claims yet, and one example
+  wrote AGENTS.md: how agents check changes and write claims
+
+Next
+  1. Review and commit what vibecheck adopt wrote (git add vibecheck.toml claims.toml AGENTS.md .gitignore), then run it again.
+  2. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+
+version = 0
+# Written by `vibecheck adopt` from .github/workflows/. Each step names the
+# CI job and step it mirrors. Edit freely: `vibecheck adopt` finds CI's
+# steps here by their commands, so a reworded check stops counting as one.
+# Checks run one at a time; raise `parallel` once they can share a machine.
+parallel = 1
+
+[env]
+pass = ["PATH", "HOME", "LANG"]
+cache_dirs = []
+
+# CI: ci.yml / api / Run echo installing-the-diff-tool
+[[check]]
+id = "api-run-echo-installing-the-diff-tool"
+kind = "check"
+run = "export CI=true && echo installing-the-diff-tool"
+required = true
+timeout_secs = 900
+
+# CI: ci.yml / api / Run cp status.txt /tmp/baseline
+[[check]]
+id = "api-run-cp-status-txt-tmp-baseline"
+kind = "check"
+run = "export CI=true && cp status.txt /tmp/baseline"
+required = true
+timeout_secs = 900
+
+# CI: ci.yml / api / Run cmp status.txt /tmp/baseline
+[[check]]
+id = "api-run-cmp-status-txt-tmp-baseline"
+kind = "check"
+run = "export CI=true && cmp status.txt /tmp/baseline"
+required = true
+timeout_secs = 900
+
+# CI: ci.yml / tests / Run MODE=strict ./check.sh
+[[check]]
+id = "tests-run-mode-strict-check-sh"
+kind = "static-analysis"
+run = "export CI=true && MODE=strict ./check.sh"
+required = true
+timeout_secs = 900
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_job_that_checks_out_other_code_is_not_mirrored
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-6ab8b050668d-6067bcf5bd18caf1/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+     Running tests/claim_untested_flags.rs (target/debug/build/vibecheck/1805541238f5cd57/out/claim_untested_flags-1805541238f5cd57)
+
+running 1 test
+test changing_or_adding_a_claim_with_no_test_is_flagged ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+

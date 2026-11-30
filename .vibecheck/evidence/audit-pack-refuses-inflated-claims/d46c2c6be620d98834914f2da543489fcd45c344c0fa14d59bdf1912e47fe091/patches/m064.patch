@@ -1,0 +1,5 @@
+--- a/compliance/src/report.rs
++++ b/compliance/src/report.rs
+@@ -202 +202 @@
+-    line(o, "Claim states come from the gate's own claim graph at each run's exact code, with every evidence record checked by the same checker the gate uses. Trust is shown beside each record and never rounded up.\n");
++    line(o, "");

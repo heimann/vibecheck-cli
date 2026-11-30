@@ -1,0 +1,62 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-9cdb92fd3fd4-d89887312725d981-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-9cdb92fd3fd4-d89887312725d981-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-9cdb92fd3fd4-d89887312725d981-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-9cdb92fd3fd4-d89887312725d981-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-9cdb92fd3fd4-d89887312725d981-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-9cdb92fd3fd4-d89887312725d981-base/gate/cli)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-9cdb92fd3fd4-d89887312725d981-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-9cdb92fd3fd4-d89887312725d981-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.70s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/a36a3b82682c0731/out/claim_adopt-a36a3b82682c0731)
+
+running 1 test
+test adopt_turns_ci_into_checks_that_run ... FAILED
+
+failures:
+
+---- adopt_turns_ci_into_checks_that_run stdout ----
+
+thread 'adopt_turns_ci_into_checks_that_run' (3812342) panicked at crates/vibecheck/tests/claim_adopt.rs:169:5:
+CLAIM-FAILED: vibecheck adopt did not turn the workflow into checks (exit 2):
+
+--- stderr ---
+vibecheck: lookup: unexpected flag "--no-github"
+usage:
+  vibecheck [--rerun] [--json] [verify flags]   check what you're on (skips the run if it is already proven)
+  vibecheck <commit|jj change|branch> [--base <ref>] [--json] [--offline]
+  vibecheck explain <commit|jj change|branch> [--claim <id>] [--json] [--offline]
+  vibecheck covers <path>... [--at <commit>] [--json]   which claims depend on these files
+  vibecheck logs <commit|jj change|branch> <check> [--tail <n>]
+  vibecheck history [<branch>] [--since YYYY-MM-DD] [--limit <n>] [--json] [--offline]
+  vibecheck init
+  vibecheck verify [--base <ref>] [--head <ref>] [--out <dir>] [--session <id>] [--keep-worktree] [--allow-dirty]
+                   [--nothing-to-show <why>]
+  vibecheck show <bundle|commit|branch> [--markdown]
+  vibecheck validate <bundle> [--commit <ref>] [--trusted-key <file>]...
+  vibecheck claims [<commit>] [--base <ref>] [--ledger-key <file>]... [--json]   every claim's state, from the evidence in the repo
+  vibecheck gate [<commit>] [--base <ref>] [--require self-signed|countersigned|re-run] [--ledger-key <file>]... [--json]
+                   exit 0 only if a passing run bundle covers this exact code and every claim holds
+  vibecheck evidence add <record.json|dir>   check a record another tool made, then commit it beside the code
+  vibecheck submit <bundle> --ledger <url> [--ledger-key <file>]... [--wait <secs>]
+                   (token from $VIBECHECK_LEDGER_TOKEN, else from vibecheck login)
+  vibecheck login --server <url> [--team <team> [--create-team]]   sign in, in a browser
+  vibecheck login --server <url> --team <team> --github-actions|--github-token
+                   an agent signs in with no human step; gets a token for one team that can only submit and read
+  vibecheck logout [--server <url>]
+  vibecheck whoami [--server <url>]
+  vibecheck token create <label> [--days <n>] [--read-only] [--server <url>]   an agent token for your team
+  vibecheck review [--base <ref>] [--head <ref>] [--session <id>] [--max-mutants <n>]
+                   [--reading <file>] [--packet] [--out <dir>] [--keep-worktree]
+
+
+--- vibecheck.toml ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    adopt_turns_ci_into_checks_that_run
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

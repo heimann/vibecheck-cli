@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-606c9594131e-f3327aeaac3c53b6/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
+     Running tests/claim_touched.rs (target/debug/build/vibecheck/d949c61189f9bc06/out/claim_touched-d949c61189f9bc06)
+
+running 1 test
+test a_kept_claim_whose_code_changed_holds_only_for_its_old_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+

@@ -1,0 +1,56 @@
+[workspace]
+resolver = "2"
+members = ["crates/vibecheck-result", "crates/vibecheck-core", "crates/vibecheck", "behavior", "runtime", "reviewer", "adopt", "simulation", "compliance", "examples/health/core", "examples/health/service", "examples/health/sim", "proofs", "gate/decide", "gate/core", "gate/cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Every dependency is listed with its reason in docs/dependencies.md.
+[workspace.dependencies]
+vibecheck-result = { path = "crates/vibecheck-result" }
+vibecheck-core = { path = "crates/vibecheck-core" }
+vibecheck-reviewer = { path = "reviewer" }
+vibecheck-adopt = { path = "adopt" }
+vibecheck-gate-decide = { path = "gate/decide" }
+vibecheck-gate-core = { path = "gate/core" }
+vibecheck-gate = { path = "gate/cli" }
+vibecheck-sim = { path = "simulation", default-features = false }
+vstd = { version = "=0.0.0-2026-11-22-0344", default-features = false }
+verus_builtin = "=0.0.0-2026-11-22-0344"
+verus_builtin_macros = "=0.0.0-2026-11-22-0344"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+toml = "1.2.3"
+ed25519-dalek = "3.0.0"
+sha2 = "0.11.2"
+base64 = "0.23.1"
+libc = "0.2.191"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_keep_ghost)", "cfg(verus_keep_ghost_body)", "cfg(verus_verify_core)"] }
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+let_underscore_must_use = "deny"
+too_many_lines = "warn"
+
+[profile.release]
+panic = "abort"
+overflow-checks = true
+
+# The simulator runs thousands of seeds per `cargo test`; signing, hashing and
+# JSON in unoptimized dependencies made that 10x slower (principle 5). Only
+# these crates: optimizing all of them, vstd included, made the proof step's
+# cold build 3x slower.
+[profile.dev.package.curve25519-dalek]
+opt-level = 2
+[profile.dev.package.ed25519-dalek]
+opt-level = 2
+[profile.dev.package.sha2]
+opt-level = 2
+[profile.dev.package.serde_json]
+opt-level = 2

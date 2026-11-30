@@ -1,0 +1,113 @@
+{
+ "attempt": 1,
+ "claims": {
+  "v1": {
+   "cache-dirs-stay-inside": "passes",
+   "check-ids-unique-and-safe": "passes",
+   "locks-valid": "fails",
+   "needs-a-required-check": "passes",
+   "parallel-bounded": "fails",
+   "parses-spec-example": "fails",
+   "timeouts-bounded": "fails",
+   "unknown-keys-rejected": "passes",
+   "version-zero": "passes"
+  },
+  "v2": {
+   "cache-dirs-not-nested": "fails",
+   "cache-dirs-shape": "fails",
+   "cache-dirs-stay-inside": "passes",
+   "check-fields-required": "passes",
+   "check-id-alphabet": "passes",
+   "check-ids-unique-and-safe": "passes",
+   "counts-bounded": "passes",
+   "env-pass-names": "passes",
+   "file-is-bounded-utf8": "passes",
+   "kinds-and-commands": "passes",
+   "locks-valid": "fails",
+   "needs-a-required-check": "passes",
+   "parallel-bounded": "fails",
+   "parses-spec-example": "fails",
+   "runs-full-results-is-a-choice": "passes",
+   "runs-names-are-plain": "passes",
+   "setup-steps-are-plain": "passes",
+   "timeout-at-least-one": "passes",
+   "timeouts-bounded": "fails",
+   "types-are-exact": "passes",
+   "unknown-keys-rejected": "passes",
+   "version-zero": "passes"
+  }
+ },
+ "compare": {
+  "categories": {
+   "accepts_rejected": {
+    "count": 13,
+    "examples": [
+     {
+      "candidate": "value Config { env_pass: [], cache_dirs: [\".hidden\"], setup: [Step { id: \"setup-1\", kind: \"setup\", run: \"./run.sh --all\", required: true, timeout_ms: 900000, log_path: \"logs/setup/1.log\", locks: [] }, Step { id: \"setup-2\", kind: \"setup\", run: \"make\", required: true, timeout_ms: 1000, log_path: \"logs/setup/2.log\", locks: [] }], checks: [Step { id: \"proof\", kind: \"test\", run: \"./run.sh --all\", requi... (891 chars)",
+      "input": "version = 0\n\ncache_dirs = [\".hidden\"]\n\n[[setup]]\nrun = \"./run.sh --all\"\n\n[[setup]]\nrun = \"make\"\ntimeout_secs = 1\n\n[[check]]\nid = \"proof\"\nkind = \"test\"\nrun = \"./run.sh --all\"\nrequired = false\n\n[[check]]\nid = \"a_b-1\"\nkind = \"test\"\nrun = \"cargo test\"\nrequired = true\n\n[[check]]\nid = \"lint\"\nkind = \"proof\"\nrun = \"./run.sh --all\"\nrequired = false\ntimeout_secs = 300\n\n[[check]]\nid = \"a\"\nkind = \"proof\"\nrun ... (436 chars)",
+      "reference": "error vibecheck.toml: TOML parse error at line 3, column 1\n  |\n3 | cache_dirs = [\".hidden\"]\n  | ^^^^^^^^^^\nunknown field `cache_dirs`, expected one of `version`, `parallel`, `env`, `setup`, `check`, `runs`\n"
+     },
+     {
+      "candidate": "value Config { env_pass: [], cache_dirs: [], setup: [Step { id: \"setup-1\", kind: \"setup\", run: \"cargo test\", required: true, timeout_ms: 900000, log_path: \"logs/setup/1.log\", locks: [] }, Step { id: \"setup-2\", kind: \"setup\", run: \"make\", required: true, timeout_ms: 900000, log_path: \"logs/setup/2.log\", locks: [] }], checks: [Step { id: \"a\", kind: \"proof\", run: \"make\", required: true, timeout_ms: 9... (470 chars)",
+      "input": "version = 0\n\n[[setup]]\nrun = \"cargo test\"\n\n[[setup]]\nrun = \"make\"\n\n[[checks]]\nid = \"a\"\nkind = \"proof\"\nrun = \"make\"\nrequired = true\n",
+      "reference": "error vibecheck.toml: TOML parse error at line 9, column 3\n  |\n9 | [[checks]]\n  |   ^^^^^^\nunknown field `checks`, expected one of `version`, `parallel`, `env`, `setup`, `check`, `runs`\n"
+     },
+     {
+      "candidate": "value Config { env_pass: [], cache_dirs: [], setup: [], checks: [Step { id: \"lint\", kind: \"test\", run: \"make\", required: true, timeout_ms: 300000, log_path: \"logs/lint.log\", locks: [\"docker\"] }, Step { id: \"a\", kind: \"test\", run: \"cargo test\", required: false, timeout_ms: 900000, log_path: \"logs/a.log\", locks: [] }, Step { id: \"9x\", kind: \"proof\", run: \"make\", required: true, timeout_ms: 900000, l... (463 chars)",
+      "input": "version = 0\nparallel = 1\n\n[env]\n\n[[checks]]\nid = \"lint\"\nkind = \"test\"\nrun = \"make\"\nrequired = true\ntimeout_secs = 300\nlocks = [\"docker\"]\n\n[[checks]]\nid = \"a\"\nkind = \"test\"\nrun = \"cargo test\"\nrequired = false\n\n[[checks]]\nid = \"9x\"\nkind = \"proof\"\nrun = \"make\"\nrequired = true\n",
+      "reference": "error vibecheck.toml: TOML parse error at line 6, column 3\n  |\n6 | [[checks]]\n  |   ^^^^^^\nunknown field `checks`, expected one of `version`, `parallel`, `env`, `setup`, `check`, `runs`\n"
+     }
+    ],
+    "first_index": 1056
+   },
+   "error_text": {
+    "count": 8753,
+    "examples": [
+     {
+      "candidate": "error vibecheck.toml: TOML parse error at line 5, column 1\n  |\n5 | cache_dirs = [\"a/b/c\", \"a\", \"a-b.c_d\"]\n  | ^^^^^^^^^^\nunknown field `cache_dirs`, expected `pass`\n",
+      "input": "version = 0\n\n[env]\npass = []\ncache_dirs = [\"a/b/c\", \"a\", \"a-b.c_d\"]\n\n[[setup]]\nrun = \"./run.sh --all\"\ntimeout_secs = 1\n\n[[setup]]\nrun = \"make\"\n\n[[check]]\nid = \"a_b-1\"\nkind = \"proof\"\nrun = \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx... (4327 chars)",
+      "reference": "error env.cache_dirs: a and a/b/c are nested"
+     },
+     {
+      "candidate": "error vibecheck.toml: no check is required, so nothing could pass",
+      "input": "version = 0\nparallel = 4\n\n[[setup]]\nrun = \"cargo test\"\n\n[[setup]]\nrun = \"cargo test\"\ntimeout_secs = 1\n\n[[check]]\nid = \"fmt\"\nkind = \"proof\"\nrun = \"./run.sh --all\"\nrequired = false\n",
+      "reference": "error vibecheck.toml has no required check, so nothing could pass"
+     },
+     {
+      "candidate": "error vibecheck.toml: check id \"fmt\" is used twice",
+      "input": "version = 0\n\n[env]\npass = [\"_X\"]\n\n[[check]]\nid = \"fmt\"\nkind = \"test\"\nrun = \"cargo test\"\nrequired = false\n\n[[check]]\nid = \"lint\"\nkind = \"proof\"\nrun = \"cargo test\"\nrequired = true\n\n[[check]]\nid = \"a_b-1\"\nkind = \"static-analysis\"\nrun = \"./run.sh --all\"\nrequired = true\n\n[[check]]\nid = \"fmt\"\nkind = \"test\"\nrun = \"cargo test\"\nrequired = true\n",
+      "reference": "error check id \"fmt\" is used twice"
+     }
+    ],
+    "first_index": 1
+   },
+   "rejects_accepted": {
+    "count": 728,
+    "examples": [
+     {
+      "candidate": "error vibecheck.toml: TOML parse error at line 4, column 1\n  |\n4 | cache_dirs = [\"a/b/c\"]\n  | ^^^^^^^^^^\nunknown field `cache_dirs`, expected `pass`\n",
+      "input": "version = 0\n\n[env]\ncache_dirs = [\"a/b/c\"]\n\n[[check]]\nid = \"proof\"\nkind = \"test\"\nrun = \"make\"\nrequired = true\ntimeout_secs = 60\n\n[[check]]\nid = \"tests\"\nkind = \"proof\"\nrun = \"make\"\nrequired = false\n",
+      "reference": "value Config { env_pass: [], cache_dirs: [\"a/b/c\"], setup: [], checks: [Step { id: \"proof\", kind: \"test\", run: \"make\", required: true, timeout_ms: 60000, log_path: \"logs/proof.log\", locks: [] }, Step { id: \"tests\", kind: \"proof\", run: \"make\", required: false, timeout_ms: 900000, log_path: \"logs/tests.log\", locks: [] }], parallel: 1, runs: None }"
+     },
+     {
+      "candidate": "error vibecheck.toml: TOML parse error at line 5, column 1\n  |\n5 | cache_dirs = [\".hidden\", \"target\"]\n  | ^^^^^^^^^^\nunknown field `cache_dirs`, expected `pass`\n",
+      "input": "version = 0\n\n[env]\npass = [\"_X\"]\ncache_dirs = [\".hidden\", \"target\"]\n\n[[setup]]\nrun = \"./run.sh --all\"\n\n[[setup]]\nrun = \"cargo test\"\n\n[[check]]\nid = \"proof\"\nkind = \"static-analysis\"\nrun = \"cargo test\"\nrequired = true\ntimeout_secs = 300\n",
+      "reference": "value Config { env_pass: [\"_X\"], cache_dirs: [\".hidden\", \"target\"], setup: [Step { id: \"setup-1\", kind: \"setup\", run: \"./run.sh --all\", required: true, timeout_ms: 900000, log_path: \"logs/setup/1.log\", locks: [] }, Step { id: \"setup-2\", kind: \"setup\", run: \"cargo test\", required: true, timeout_ms: 900000, log_path: \"logs/setup/2.log\", locks: [] }], checks: [Step { id: \"proof\", kind: \"static-analys... (527 chars)"
+     },
+     {
+      "candidate": "error vibecheck.toml: TOML parse error at line 6, column 1\n  |\n6 | cache_dirs = []\n  | ^^^^^^^^^^\nunknown field `cache_dirs`, expected `pass`\n",
+      "input": "version = 0\nparallel = 8\n\n[env]\npass = [\"HOME\"]\ncache_dirs = []\n\n[[setup]]\nrun = \"make\"\ntimeout_secs = 1\n\n[[check]]\nid = \"a_b-1\"\nkind = \"proof\"\nrun = \"./run.sh --all\"\nrequired = true\n\n[[check]]\nid = \"fmt\"\nkind = \"proof\"\nrun = \"./run.sh --all\"\nrequired = true\ntimeout_secs = 900\n",
+      "reference": "value Config { env_pass: [\"HOME\"], cache_dirs: [], setup: [Step { id: \"setup-1\", kind: \"setup\", run: \"make\", required: true, timeout_ms: 1000, log_path: \"logs/setup/1.log\", locks: [] }], checks: [Step { id: \"a_b-1\", kind: \"proof\", run: \"./run.sh --all\", required: true, timeout_ms: 900000, log_path: \"logs/a_b-1.log\", locks: [] }, Step { id: \"fmt\", kind: \"proof\", run: \"./run.sh --all\", required: tru... (488 chars)"
+     }
+    ],
+    "first_index": 20
+   }
+  },
+  "inputs": 20000,
+  "reference": "subjects/config/reference.rs"
+ },
+ "condition": "sentences",
+ "copied_line_share": 0.102,
+ "round": "v2",
+ "subject": "config"
+}

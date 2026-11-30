@@ -1,0 +1,25 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b9e72216d9e9-058f0f62cfa819f7-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b9e72216d9e9-058f0f62cfa819f7-base/crates/vibecheck-result)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b9e72216d9e9-058f0f62cfa819f7-base/crates/vibecheck-core)
+   Compiling vibecheck-proof v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b9e72216d9e9-058f0f62cfa819f7-base/proofs)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.27s
+     Running tests/core_accepts_tests.rs (target/debug/build/vibecheck-proof/e8511c3afa2b6f00/out/core_accepts_tests-e8511c3afa2b6f00)
+
+running 1 test
+test a_test_record_from_vibecheck_proof_passes_the_core_checker ... FAILED
+
+failures:
+
+---- a_test_record_from_vibecheck_proof_passes_the_core_checker stdout ----
+
+thread 'a_test_record_from_vibecheck_proof_passes_the_core_checker' (986015) panicked at proofs/tests/core_accepts_tests.rs:70:9:
+CLAIM-FAILED: the core's checker refused a vibecheck-proof test record: test body has fields that do not round-trip
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_test_record_from_vibecheck_proof_passes_the_core_checker
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p vibecheck-proof --test core_accepts_tests`

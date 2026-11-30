@@ -1,0 +1,25 @@
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ed8c96e1aa55-2642840f62cc0d0d-origin-2/crates/vibecheck-result)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ed8c96e1aa55-2642840f62cc0d0d-origin-2/crates/vibecheck-core)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ed8c96e1aa55-2642840f62cc0d0d-origin-2/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ed8c96e1aa55-2642840f62cc0d0d-origin-2/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 21.44s
+     Running tests/review_unique_ids.rs (target/debug/build/vibecheck/433e8b32815ed8c9/out/review_unique_ids-433e8b32815ed8c9)
+
+running 1 test
+test the_same_break_on_two_lines_gets_two_ids ... FAILED
+
+failures:
+
+---- the_same_break_on_two_lines_gets_two_ids stdout ----
+
+thread 'the_same_break_on_two_lines_gets_two_ids' (2469441) panicked at crates/vibecheck/tests/review_unique_ids.rs:65:5:
+CLAIM-FAILED: finding ids repeat: ["weak-c37e8b8219", "weak-c37e8b8219", "weak-c37e8b8219", "weak-dca74bcf9c", "weak-dca74bcf9c", "weak-dca74bcf9c", "weak-ff4b857a82", "weak-ff4b857a82", "weak-ff4b857a82"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_same_break_on_two_lines_gets_two_ids
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.37s
+
+error: test failed, to rerun pass `-p vibecheck --test review_unique_ids`

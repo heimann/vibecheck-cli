@@ -1,0 +1,4 @@
+source = "crates/vibecheck-core/src/config.rs"
+source_commit = "c18f970b860dd2f9fd1aab351edcf23030234e01"
+dependencies = ['serde = { version = "=1.0.229", features = ["derive"] }', 'toml = "=1.2.3"']
+called = ["parse", "setup_id", "setup_log_path", "check_log_path", "check_id"]

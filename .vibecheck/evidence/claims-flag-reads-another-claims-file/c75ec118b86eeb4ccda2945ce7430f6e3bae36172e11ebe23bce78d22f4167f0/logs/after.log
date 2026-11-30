@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-7848e0160561-4cda311dd1b33144/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.50s
+     Running tests/claim_claims_path.rs (target/debug/build/vibecheck/06eb214d06213782/out/claim_claims_path-06eb214d06213782)
+
+running 1 test
+test claims_flag_reads_and_keeps_claims_from_another_file ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+

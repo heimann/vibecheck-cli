@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/flow/records.rs
++++ b/crates/vibecheck-core/src/flow/records.rs
+@@ -92 +92 @@
+-                        .map(|m| (&r.before, r.fails_with.as_str(), m))
++                        

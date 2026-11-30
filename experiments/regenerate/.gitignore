@@ -1,0 +1,4 @@
+# Every difference, in the contract's `comparison` evidence body shape. Up to 1.4 MB
+# each; `regen.py rejudge` rewrites them.
+runs/**/comparison.json
+__pycache__/

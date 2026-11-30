@@ -1,0 +1,9 @@
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-9cdb92fd3fd4-d89887312725d981/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+     Running tests/language_breaks.rs (target/debug/build/vibecheck-reviewer/9019142eaee82686/out/language_breaks-9019142eaee82686)
+
+running 1 test
+test library_calls_swap_and_pipeline_steps_drop ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

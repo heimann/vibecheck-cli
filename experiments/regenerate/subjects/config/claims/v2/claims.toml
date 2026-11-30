@@ -1,0 +1,224 @@
+# Round 2: round 1, plus a claim for every way round 1's regenerations
+# differed from the original, plus every other rule the original enforces
+# that round 1 did not test. The original holds all of them.
+version = 0
+
+[[claim]]
+id = "parses-spec-example"
+says = "The spec's example config parses: env.pass keeps its order, setup steps get ids setup-1, setup-2, ... and logs logs/setup/N.log, checks keep their order and required flags, a check without timeout_secs gets 900 s, and a check's log is logs/<id>.log."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- parses_spec_example --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "unknown-keys-rejected"
+says = "Unknown keys are errors: a typo such as requird = true must not quietly turn a required check into an optional one."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- unknown_keys_rejected --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "needs-a-required-check"
+says = "A config with no required check is an error, so nothing could pass."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- needs_a_required_check --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "check-ids-unique-and-safe"
+says = "Check ids name log files: an id used twice, or one that could leave the logs directory such as ../x, is an error."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- check_ids_unique_and_safe --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "cache-dirs-stay-inside"
+says = "cache_dirs are plain relative paths inside the worktree; one that climbs out, such as ../target, is an error."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- cache_dirs_stay_inside --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "version-zero"
+says = "version must be 0."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- version_zero --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "timeouts-bounded"
+says = "timeout_secs is at most 3600, and all timeouts together (a setup step without timeout_secs counts 900 s) are at most 7200 s."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- timeouts_bounded --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "parallel-bounded"
+says = "parallel defaults to 1 and must be 1 to 16."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- parallel_bounded --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "locks-valid"
+says = "locks are non-empty lowercase names of letters, digits, '-' and '_', each listed once per check."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- locks_valid --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "runs-full-results-is-a-choice"
+says = "If [runs] is present it must say full_results: whether logs leave the machine is a choice, never a default. [runs] needs remote and branch too and allows nothing else."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- runs_full_results_is_a_choice --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "runs-names-are-plain"
+says = "runs.remote and runs.branch are 1 to 64 bytes of ASCII letters, digits, '_', '-', '.' and '/'. They do not start with '-', '/' or '.', do not end with '/', '.' or '.lock', and contain neither '..' nor '//'."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- runs_names_are_plain --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "cache-dirs-shape"
+says = "Each cache dir is 1 to 64 bytes of ASCII letters, digits, '_', '-', '.' and '/', split by '/' into segments that are none of: empty, '.', '..', '.git'. At most 16 are listed, each once."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- cache_dirs_shape --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "cache-dirs-not-nested"
+says = "No cache dir is inside another, such as a and a/b, in either order."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- cache_dirs_not_nested --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "check-id-alphabet"
+says = "A check id is 1 to 64 bytes of lowercase ASCII letters, digits, '-' and '_', starts with a letter or digit, and does not start with 'setup-'."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- check_id_alphabet --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "env-pass-names"
+says = "env.pass lists at most 64 variable names, each listed once, each 1 to 64 bytes, starting with an ASCII letter or '_' and then only ASCII letters, digits and '_'."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- env_pass_names --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "check-fields-required"
+says = "Every check must state id, kind, run and required; none has a default."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- check_fields_required --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "kinds-and-commands"
+says = "A check's kind is 1 to 64 bytes with no control characters. A setup step's or check's run is 1 to 4096 bytes, not only whitespace, with no NUL."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- kinds_and_commands --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "counts-bounded"
+says = "There are at most 16 setup steps, 1 to 64 checks, and at most 8 locks per check."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- counts_bounded --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "timeout-at-least-one"
+says = "timeout_secs of 0 is an error; it must be 1 to 3600."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- timeout_at_least_one --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "setup-steps-are-plain"
+says = "A setup step allows only run and timeout_secs. It becomes a required step of kind setup with no locks."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- setup_steps_are_plain --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "file-is-bounded-utf8"
+says = "A file over 64 KiB, or one that is not UTF-8, is an error."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- file_is_bounded_utf8 --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "types-are-exact"
+says = "Integers must be TOML integers and booleans TOML booleans: parallel = 2.0, version = \"0\", required = \"true\" and the like are errors."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- types_are_exact --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"

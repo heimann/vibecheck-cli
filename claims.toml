@@ -1,0 +1,1478 @@
+# What vibecheck promises about itself. Every change to vibecheck adds a
+# claim here, with a test that fails on the old code and passes on the new,
+# or runs `vibecheck verify --nothing-to-show "<why>"`. See docs/spec.md.
+version = 0
+
+[[claim]]
+id = "gate-old-cases-only-is-not-ready"
+says = "When the run bundle says a change touched a claim's code and only the claim's existing test cases ran (old_cases_only), the gate does not count that test as proof for the change: the claim is shown as old_cases_only, the reasons say only its old cases were tested, and the change does not ship unless other evidence meets every label."
+depends_on = ["gate/**", "crates/vibecheck-core/src/**", "simulation/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-gate --test old_cases_only --locked"
+files = ["gate/cli/tests/old_cases_only.rs", "gate/core/src/testkit.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# gate-applies-claim-tables was retired in favour of gate-applies-claim-tables-to-rechecked-reviews,
+# which says the same and more: its old test built review records with no clean run, which the gate
+# now rightly refuses to count, because their breaks cannot be rechecked (approved by the Space).
+
+[[claim]]
+id = "gate-ships-only-proven-changes"
+says = "The gate runs a change's deploy step only when every claim holds with evidence at the trust the owner's signed policy asks for and no protected file or claim changed without the owner's approval; when production contradicts a live claim it rolls back to the newest earlier version that still holds."
+depends_on = ["gate/**", "crates/vibecheck-core/src/**", "simulation/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "sh gate/claims/gate-ships-only-proven-changes.sh"
+files = ["gate/claims/gate-ships-only-proven-changes.sh"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "gate-ships-one-change-at-a-time"
+says = "When several changes are shipped through the gate at the same moment, at most one goes live and only its deploy step runs; the others are refused because they no longer build on what is live."
+depends_on = ["gate/**", "crates/vibecheck-core/src/**", "simulation/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "sh gate/claims/gate-ships-one-change-at-a-time.sh"
+files = ["gate/claims/gate-ships-one-change-at-a-time.sh"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "gate-holds-under-many-agents"
+says = "In a seeded simulation of eight agents shipping to one repo, some sloppy, lying, forging, tampering or deleting evidence, no bug a test catches and no unapproved edit ever goes live, and code production saw break never stays live."
+depends_on = ["gate/**", "crates/vibecheck-core/src/**", "simulation/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "sh gate/claims/gate-holds-under-many-agents.sh"
+files = ["gate/claims/gate-holds-under-many-agents.sh"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "gate-decision-is-proved"
+says = "Verus proves, with nothing taken on trust, that the gate says yes only when every check passed, there is at least one claim, and every claim holds, and that a claim holds only if its own evidence holds and every claim it needs holds, so claims that need each other in a loop never hold."
+depends_on = ["gate/decide/**", "scripts/verus-verify.sh"]
+required_strength = "shown"
+
+[claim.test]
+run = "sh gate/claims/gate-decision-is-proved.sh"
+files = ["gate/claims/gate-decision-is-proved.sh"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+kind = "proof"
+
+[[claim]]
+id = "numstat-counts-never-overflow"
+says = "Recording a change never crashes on diff counts too large to add up; it stops with an error instead."
+depends_on = ["crates/vibecheck-core/src/change.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-core --test numstat_overflow --locked"
+files = ["crates/vibecheck-core/tests/numstat_overflow.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# Old versus new behavior comparison (behavior/).
+
+[[claim]]
+id = "unchanged-claim-comparison-is-broken-by-any-difference"
+says = "A comparison record for a claim unchanged since the base counts every difference as undeclared, so any difference makes it broken, and claims files using any claim table main accepts are read."
+depends_on = ["behavior/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-behavior --test contract6 --locked"
+files = ["behavior/tests/contract6.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "undeclared-behavior-is-a-finding"
+says = "Comparing old and new code on the same inputs reports every difference no new or reworded claim declared as a finding, and never counts noisy parts or inputs that did not run on both as behaving the same."
+depends_on = ["behavior/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-behavior --test compare --locked"
+files = ["behavior/tests/compare.rs"]
+fails_with = "did not match any packages"
+timeout_secs = 900
+
+[[claim]]
+id = "receipt-re-ran-means-agreed"
+says = "A ledger receipt counts as re-run only when the ledger ran the checks itself and got the same results; a forged bundle it could not reproduce gets a receipt without it."
+depends_on = ["crates/vibecheck-core/src/receipt.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-core --test receipt_rerun --locked"
+files = [
+  "crates/vibecheck-core/tests/receipt_rerun.rs",
+  "crates/vibecheck-core/testdata/receipt/ledger_key.pub",
+  "crates/vibecheck-core/testdata/receipt/rerun-agrees.json",
+  "crates/vibecheck-core/testdata/receipt/rerun-agrees.receipt.json",
+  "crates/vibecheck-core/testdata/receipt/rerun-forged.json",
+  "crates/vibecheck-core/testdata/receipt/rerun-forged.receipt.json",
+]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "numstat-counts-are-digits"
+says = "A diff count is accepted only as plain digits or a dash for binary files, never with a sign or spaces."
+depends_on = ["crates/vibecheck-core/src/change.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-core --test numstat_digits --locked"
+files = ["crates/vibecheck-core/tests/numstat_digits.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "sim-verify-invariants"
+says = "Under every injected fault (crash, interrupt, clock jump, failed op, partial write, full disk, hang, kill, signal, log limit, edited tree, failed rename, failed worktree add or remove), vibecheck verify keeps invariants 1 to 6 of the spec, across thousands of generated simulator runs and every kept failing seed."
+# The simulator drives the core and the proved decision through simulated
+# OS traits, so only those, the harness and the lock file can change what it
+# shows. Real OS code (crates/vibecheck/src/os.rs) is outside what it covers.
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck-result/src/**", "simulation/**", "Cargo.lock"]
+required_strength = "shown_broadly"
+
+[claim.test]
+kind = "simulation"
+run = "./simulation/scripts/verify-invariants.sh"
+files = ["simulation/scripts/verify-invariants.sh", "simulation/vibecheck.sim-regressions.jsonl", "crates/vibecheck-core/src/sim/tests.rs"]
+already_true = true
+
+[[claim]]
+id = "thin-runtime-evidence-is-inconclusive"
+says = "When the running app reported too few checks of a claim, vibecheck-runtime records writes an inconclusive record for it rather than none."
+depends_on = ["runtime/src"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-runtime --test records_cli --locked"
+files = ["runtime/tests/records_cli.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "review-breaks-branches-and-boundaries"
+says = "The reviewer tries forcing each new if-condition to always and never hold, and moving each new comparison's edge by one."
+depends_on = ["reviewer/src/mutate.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-reviewer --test branch_breaks --locked"
+files = ["reviewer/tests/branch_breaks.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "review-breaks-library-calls"
+says = "The reviewer swaps library calls for their opposite and drops pipeline and method-chain steps in Elixir, TypeScript and Rust."
+depends_on = ["reviewer/src/mutate.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-reviewer --test language_breaks --locked"
+files = ["reviewer/tests/language_breaks.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "audit-pack-refuses-inflated-claims"
+says = "An exported audit pack checks out offline with its own verify.py, and a pack that marks a failed change as verified is rejected, even when re-signed with the exporter's own key."
+depends_on = ["compliance/**", "crates/**", "simulation/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo build -p vibecheck --locked && cargo test -p vibecheck-audit --test export --locked"
+files = ["compliance/tests/export.rs"]
+fails_with = "did not match any packages"
+timeout_secs = 900
+
+# The Shelf sample app (examples/ui-app). Its other claims are in
+# examples/ui-app/claims.toml, because they came with the app and could not
+# be shown failing on code where the app did not exist yet.
+
+[[claim]]
+id = "item-moves"
+says = "Moving an item to another collection files it there, online or off, and the server ends up with the last place it was moved to."
+depends_on = ["examples/ui-app/src/**", "examples/ui-app/package.json", "examples/ui-app/pnpm-lock.yaml"]
+required_strength = "shown"
+
+[claim.test]
+run = "cd examples/ui-app && pnpm exec vitest run test/move.play.test.ts"
+files = ["examples/ui-app/test/move.play.test.ts", "examples/ui-app/test/fixtures.ts"]
+fails_with = "HtmlPlay."
+timeout_secs = 120
+kind = "test"
+
+[[claim]]
+id = "weakened-test-cannot-hide-a-break"
+says = "When a change edits a kept claim's test, the old version of that test also runs on the new code and must pass, so weakening a test cannot hide that the change broke the claim."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_old_test --locked"
+files = ["crates/vibecheck/tests/claim_old_test.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "copied-tests-keep-executable-bit"
+says = "A claim's test files copied onto the old code keep the executable bit git records, so a test run as ./script.sh runs there instead of reading as a crash."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_exec_bit --locked"
+files = ["crates/vibecheck/tests/claim_exec_bit.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "review-finding-ids-are-unique"
+says = "Every finding in a review report has its own id, even when the same break survives on two lines."
+depends_on = ["reviewer/src/findings.rs", "reviewer/src/report.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test review_unique_ids --locked"
+files = ["crates/vibecheck/tests/review_unique_ids.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "proof-evidence-cannot-be-faked"
+says = "A proof counts as proved only when its stored checker log shows a clean strict-mode run that proved every named function, and the code still states exactly the pinned statement; an edited log, a record claiming more than its log, a changed statement, or a run without --no-cheating never counts."
+depends_on = ["proofs/**", "crates/vibecheck-core/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "sh proofs/tests/claim.sh"
+files = ["proofs/tests/claim.sh", "proofs/tests/tampered_proof.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "touched-claims-hold-for-old-cases-only"
+says = "A kept claim whose dependencies this change touched reads as holding for its old cases only, names the touched files, and lists itself under not proven, instead of reading as plainly holding."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_touched --locked"
+files = ["crates/vibecheck/tests/claim_touched.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "lookups-never-pass-edited-evidence"
+says = "Looking up a commit never says PROVEN HERE when any log of its run, claim logs included, was edited after signing; it says CAN'T TELL and exits 7."
+depends_on = ["crates/**", "simulation/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test lookup_claim --locked"
+files = ["crates/vibecheck/tests/lookup_claim.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+
+# Narrows the "says CAN'T TELL" half of lookups-never-pass-edited-evidence to
+# code with no valid failing run: a valid failing run already rules out a pass,
+# so hiding it behind CAN'T TELL only kept a failure from reading as one.
+
+[[claim]]
+id = "review-budget-shared-across-files"
+says = "The reviewer shares its deliberate breaks across the changed files, so one large file cannot use up the whole budget."
+depends_on = ["reviewer/src/mutate.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-reviewer --test fair_sample --locked a_large_file"
+files = ["reviewer/tests/fair_sample.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "review-skips-rust-test-modules"
+says = "The reviewer never breaks a Rust test module kept in a file named tests.rs."
+depends_on = ["reviewer/src/mutate.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-reviewer --test fair_sample --locked rust_test_modules"
+files = ["reviewer/tests/fair_sample.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "claims-take-runtime-review-compare-proof-tables"
+says = "claims.toml accepts the optional [claim.runtime], [claim.review], [claim.compare] and [claim.proof] tables, bounds them, counts them in the claim's hash only when present, and flags any change to them, with a proof's pinned statement called out."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_tables --locked"
+files = ["crates/vibecheck/tests/claim_tables.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "init-adds-the-ignore-line-once"
+says = "vibecheck init never adds a second .vibecheck/ line to .gitignore, even when proofs are committed under .vibecheck/."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_init_ignore --locked"
+files = ["crates/vibecheck/tests/claim_init_ignore.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "shared-test-helpers-can-change"
+says = "A new claim may list and edit a test helper the old code already has: the old-code run uses the new helper, then the old one is put back, and the claim is shown unless a step changed the helper or the old code."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_shared_helper --locked"
+files = ["crates/vibecheck/tests/claim_shared_helper.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "audit-pack-reads-ledger-reruns"
+says = "An audit pack's offline checker confirms a ledger re-run receipt that agrees or disagrees, and refuses one that claims the ledger re-ran a run it disagreed with."
+depends_on = ["compliance/verify/verify.py", "crates/vibecheck-core/testdata/receipt/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-audit --test rerun_receipts --locked"
+files = ["compliance/tests/rerun_receipts.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "untested-claim-changes-are-flagged"
+says = "A claim with no test that a change adds or redefines, such as by adding [claim.runtime], is recorded in the bundle and flagged for a person, like any other claim definition change."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_untested_flags --locked"
+files = ["crates/vibecheck/tests/claim_untested_flags.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "old-cases-only-is-never-shown-as-proof"
+says = "While any kept claim holds only for its old cases, the run's headline never reads \"nothing else broke\" and names those claims, the commit lookup says they are not proven for the change, and lookup and explain give them the state old_cases_only."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_old_cases_headline --locked"
+files = ["crates/vibecheck/tests/claim_old_cases_headline.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "review-breaks-only-what-mutate-lists"
+says = "When a claim has [claim.review] mutate, the reviewer breaks only code it lists, and reports the changed code it left out."
+depends_on = ["reviewer/src/claims.rs", "reviewer/src/probe.rs", "reviewer/src/findings.rs", "reviewer/src/review.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test review_mutate_list --locked"
+files = ["crates/vibecheck/tests/review_mutate_list.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "proved-needs-second-witness"
+says = "A claim that requires a proof holds only when an independent test, simulation or comparison also holds at the same files; a proof alone leaves it weak, a witness at other files does not count, and a failing witness breaks it."
+depends_on = ["proofs/**", "crates/vibecheck-core/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-proof --test second_witness --locked"
+files = ["proofs/tests/second_witness.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "audit-pack-old-cases-only-not-shown"
+says = "An audit pack counts a change as not shown when a kept claim holds only for its old cases (the change touched code it depends on), names that claim, and says why, even when every change passed."
+depends_on = ["compliance/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo build -p vibecheck --locked && cargo test -p vibecheck-audit --test old_cases_only --locked"
+files = ["compliance/tests/old_cases_only.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "verify-writes-evidence-records"
+says = "After a run, verify commits one signed evidence record per claim whose test it ran, with its logs, under .vibecheck/evidence/<id>/<record sha256>/: holding and shown when the test failed on the old code, broken when it fails now."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**", "simulation/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_records --locked"
+files = ["crates/vibecheck/tests/claim_records.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "evidence-add-checks-before-storing"
+says = "vibecheck evidence add commits a record beside the code only when the shared checker accepts it and it is about a claim as worded at HEAD and a commit this repo has; an edited or reworded record is refused and nothing is committed."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_evidence_add --locked"
+files = ["crates/vibecheck/tests/claim_evidence_add.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+# Narrowed in dd8a7beb's follow-up: an unreadable record that says it was made for another wording
+# of its claim or other dependencies could not count for this code even if it checked out, so it now
+# reads out of date (claim evidence-retire-flags-and-never-clears-broken) instead of blocking. Every
+# unreadable record for this code still blocks.
+id = "gate-reads-the-claim-graph"
+says = "vibecheck gate exits 0 only when a passing run bundle covers the exact code and every claim holds by the evidence committed in the repo; a kept claim the change touched, vouched for only by its own old test, reads old_cases_only and is not ready, and any record made for this code that cannot be checked keeps it from being ready."
+depends_on = ["crates/**", "gate/**", "simulation/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_gate --locked"
+files = ["crates/vibecheck/tests/claim_gate.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "proof-tool-test-records-pass-core-checker"
+says = "A test record vibecheck-proof writes is accepted by the core's shared evidence checker, so vibecheck evidence add can store it beside the code."
+depends_on = ["proofs/**", "crates/vibecheck-core/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-proof --test core_accepts_tests --locked"
+files = ["proofs/tests/core_accepts_tests.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "gate-waits-on-evidence-it-cannot-check"
+says = "The gate does not ship a change while any evidence record it finds fails its own checks, such as a broken record whose outcome was flipped to holds without signing it again, because that record might be one that says broken; it names the record in its reasons, and rolling back stays possible."
+depends_on = ["gate/**", "crates/vibecheck-core/src/**", "simulation/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-gate --test cant_tell --locked"
+files = ["gate/cli/tests/cant_tell.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "review-records-reach-the-claims"
+says = "A review stores each claim's signed record with vibecheck evidence add, so a weak test it finds shows the claim as broken in vibecheck claims."
+depends_on = ["reviewer/src/review.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test review_evidence_add --locked"
+files = ["crates/vibecheck/tests/review_evidence_add.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# fresh-evidence-clears-old-cases-only was retired in favour of
+# fresh-evidence-from-verified-sessions-clears-old-cases-only, which says the same and more: a
+# review now earns "reviewed" only from two verified, differing sessions, and the old test's
+# review had only session names the reviewer wrote itself (approved by the Space).
+
+[[claim]]
+id = "review-attacks-kept-claims-in-touched-code"
+says = "The reviewer also attacks a claim the change keeps as worded when the change touched code it depends on, breaking only the lines the change added."
+depends_on = ["reviewer/src/plan.rs", "reviewer/src/review.rs", "reviewer/src/probe.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test review_kept_claims --locked"
+files = ["crates/vibecheck/tests/review_kept_claims.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# audit-pack-reads-claim-records was retired in favour of
+# audit-pack-reads-claim-records-from-verified-sessions, which says the same and more: a review
+# now earns "reviewed" only from two verified, differing sessions, and the old test counted the
+# sample's review, whose sessions were only names the reviewer wrote itself (approved by the Space).
+
+[[claim]]
+id = "audit-pack-rechecks-simulation-records"
+says = "An audit pack's offline checker re-checks simulation records: it rebuilds each record's numbers from its log and, with a clone of the repo, confirms the run replayed and passed every case the claim keeps, so a pack shown broadly by a simulation checks out and a record whose run skipped a kept case is refused, even when re-signed by the producer and the exporter."
+depends_on = ["compliance/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo build -p vibecheck -p vibecheck-sim --locked && cargo test -p vibecheck-audit --test simulation_records --locked"
+files = ["compliance/tests/simulation_records.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "agent-login-saves-a-one-team-token"
+says = "vibecheck login --github-token signs an agent in with no human step: it sends the GitHub token and the one team it names, saves the token it gets in credentials.json with mode 0600, and later commands use it with no flag or variable; an agent login without --team is refused, and one the server answers with owner rights is refused and not saved."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_login_agent --locked"
+files = ["crates/vibecheck/tests/claim_login_agent.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "saved-login-never-leaves-in-a-proof"
+says = "When a check's log holds the token of a saved vibecheck login, verify does not commit or push the proof, names which server's saved login it found, and never prints the token."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_login_secret --locked"
+files = ["crates/vibecheck/tests/claim_login_secret.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "edited-test-shows-a-kept-claim-again"
+says = "When a change touches a kept claim's code and edits its test, verify also runs the new test on the old code; if it fails there with its failure text and passes now, the claim is shown for this change, the run reads change shown, and the gate counts it as holding. An edited test that still passes on the old code leaves the claim holding for its old cases only."
+depends_on = ["crates/**", "gate/core/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_kept_shown --locked"
+files = ["crates/vibecheck/tests/claim_kept_shown.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "outside-probes-count-only-from-the-ledger"
+says = "A probe record, from vibecheck's servers testing the running app from outside, counts toward a claim in vibecheck claims and the gate only when a ledger key the reader pinned signed it and its plan was written for the claim as worded now; then all checks passing gives probed, which never stands in for shown, one failed check breaks the claim, and no checks or a probe that could not run is inconclusive."
+depends_on = ["crates/**", "gate/**", "simulation/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_probe --locked"
+files = ["crates/vibecheck/tests/claim_probe.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "pinned-keys-replace-file-keys"
+says = "With --pin, vibecheck-runtime check accepts evidence only from the pinned keys, never from a key listed in the repo."
+depends_on = ["runtime/src"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-runtime --test pin_cli --locked"
+files = ["runtime/tests/pin_cli.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# web-session-rechecked was retired in favour of web-session-checked-by-core, which promises the same
+# and more: its old test handed the app a bare time and expected it to count toward a session's
+# window; now the core takes the window only from the document's own receipt under a pinned ledger
+# key, so a time the page passes in no longer counts (approved by the Space).
+
+[[claim]]
+id = "adopt-switch-off-needs-agreement"
+says = "vibecheck adopt calls a CI job safe to switch off only after enough runs where CI and vibecheck ran the same code agree, at least one of them a failure both caught at the same step, and none disagree: passes alone leave it not yet safe, and one run where CI and vibecheck differ makes it disagree, naming the commit."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "crates/vibecheck-core/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked a_job_is_safe_to_switch_off_only"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "comparison-recomputes-from-its-logs"
+says = "A comparison's counts and differences can be recomputed from its comparison.json and observations.jsonl alone by a library that makes no OS calls, and an edited, doubled, or missing observation changes the answer or is refused."
+depends_on = ["behavior/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-behavior --test recompute --locked"
+files = ["behavior/tests/recompute.rs"]
+fails_with = "cannot find module or crate `vibecheck_behavior`"
+timeout_secs = 900
+
+[[claim]]
+id = "land-retries-a-refused-push"
+says = "When the remote refuses scripts/land.sh's push to main while main has not moved, as GitHub does with only \"(failed)\" when pushes collide, land.sh prints the remote's reply and pushes the same verified commit again instead of giving up."
+depends_on = ["scripts/land.sh"]
+required_strength = "shown"
+
+[claim.test]
+run = "sh scripts/claims/land-retry.sh"
+files = ["scripts/claims/land-retry.sh"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 120
+
+[[claim]]
+id = "adopt-quiet-npm-flags-still-mirror"
+says = "vibecheck adopt counts a vibecheck step as running CI's step when the two differ only by npm flags that quiet its output (--no-audit, --no-fund, --no-progress), and still calls a step with any other extra flag not mirrored."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked a_step_with_only_quieter_npm_flags_still_mirrors_ci"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-verdicts-are-coloured-by-meaning"
+says = "On a terminal, each vibecheck adopt verdict takes the colour of what it means: safe to switch off as holding, disagrees as broken, not yet as weak, not mirrored as unproven, and keep in CI as dim."
+depends_on = ["adopt/src/report.rs", "crates/vibecheck-core/src/screen.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked every_adopt_verdict_has_its_colour"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "review-ignores-runs-that-change-tracked-files"
+says = "When a claim's test changes a tracked file while a deliberate break is in, the review does not count that run as noticing the break, and puts every tracked file back before the next test runs."
+depends_on = ["reviewer/src/probe.rs", "reviewer/src/work.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test review_tracked_changes --locked"
+files = ["crates/vibecheck/tests/review_tracked_changes.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# gate-applies-claim-tables-to-rechecked-reviews was retired in favour of
+# gate-applies-claim-tables-to-verified-reviews, which says the same and more: a review now
+# earns "reviewed" only from two verified, differing sessions, and the old test's reviews had
+# only session names the reviewer wrote itself (approved by the Space).
+
+[[claim]]
+id = "review-breaks-one-line-pipes"
+says = "The reviewer drops each step of an Elixir pipeline written on one line, such as the sort in `job.args |> Map.keys() |> Enum.sort()`, one step at a time, including inside a `#{...}` interpolation, and never a pipe in a comment or in a string's plain text."
+depends_on = ["reviewer/src/mutate.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-reviewer --test one_line_pipes --locked"
+files = ["reviewer/tests/one_line_pipes.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "landings-in-line-verify-at-once"
+says = "Landings waiting in line in scripts/land.sh verify at the same time, each on top of the landing ahead of it, and each reaches main with its own passing proof made against the commit right before it; a landing that fails holds back only itself, and the one behind it lands verified on top of the one ahead."
+depends_on = ["scripts/land.sh"]
+required_strength = "shown"
+
+[claim.test]
+run = "sh scripts/claims/land-queue.sh queue"
+files = ["scripts/claims/land-queue.sh"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 300
+
+[[claim]]
+id = "land-says-why-without-a-ticket"
+says = "When scripts/land.sh cannot push its queue ticket, it says so on stderr and exits 3, instead of exiting 3 silently."
+depends_on = ["scripts/land.sh"]
+required_strength = "shown"
+
+[claim.test]
+run = "sh scripts/claims/land-queue.sh ticket"
+files = ["scripts/claims/land-queue.sh"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 120
+
+[[claim]]
+id = "claim-tests-run-side-by-side"
+says = "With [claims] parallel in vibecheck.toml, verify runs up to that many claim tests on the new code at once, never two whose test files match the same [claims] lock, and the bundle lists them in claims.toml order and validates."
+depends_on = ["crates/vibecheck-core/src/flow/verify.rs", "crates/vibecheck-core/src/config.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_parallel --locked"
+files = ["crates/vibecheck/tests/claim_parallel.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-reads-gitlab-and-circleci-files"
+says = "vibecheck adopt reads .gitlab-ci.yml (with extends, anchors, merge keys, !reference, and the repo's own files it includes with local:) and .circleci/config.yml (with reusable commands and workflow filters) into checks that vibecheck verify runs and passes; it keeps manual, tag-only and release jobs in CI, names each step that needs a variable only that CI provides, and a repo whose CI has no step it can translate still gets its files with the reason."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked adopt_turns_gitlab_and_circleci_files_into_checks"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-fills-in-workflow-expressions"
+says = "vibecheck adopt fills in a GitHub workflow's ${{ a || b }} and format() expressions for the matrix combination it runs, including a matrix of only include entries picked with --matrix, where a key the entry lacks reads as null."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked adopt_fills_in_or_and_format_expressions"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-replays-what-ci-finished"
+says = "vibecheck adopt --replay picks only CI runs where some job passed or failed, failures first, never a run whose jobs were cancelled even when GitHub calls the run failed; it replays before writing AGENTS.md and claims.toml, so its own new files never block a replay; and each job's report says how many runs it could not compare and why, even when other runs agree."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked replays_pick_finished_failures_and_skipped_runs_are_named"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-keeps-checks-out-of-machine-setup"
+says = "vibecheck adopt takes a CI step that only installs a build tool into the user's home (mix local.hex, mix local.rebar, corepack enable, gem install bundler) from this machine instead of running it as a check, and a line that changes CI's machine and also runs something else, such as `sudo true && ./check.sh`, is not translated rather than dropped as machine setup."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked tool_installs_come_from_this_machine_and_mixed_lines_are_not_dropped"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-agents-run-tests-the-repos-way"
+says = "The AGENTS.md section vibecheck adopt writes quotes the command the repo's vibecheck.toml runs its tests with, such as `MIX_ENV=test mise exec -- mix test --cover`, so agents run a claim's test with that wrapper and those variables rather than the example's bare command."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked agents_learn_how_this_repo_runs_its_tests"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "agent-session-signs-what-it-makes"
+says = "An agent login keeps a fresh session key in its own 0600 file and sends only its public half. The proof verify then commits carries the ledger's signed statement and is signed by the session key, then by a different producer key, and validate accepts it. The key is never in credentials.json or the proof, and a check that prints it gets no committed proof."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_login_session --locked"
+files = ["crates/vibecheck/tests/claim_login_session.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-database-setup-does-not-block-comparing"
+says = "When a CI job creates and migrates its test database in a step of its own (mix ecto.create, ecto.migrate or ecto.setup) and the repo's vibecheck.toml does that inside its own check, vibecheck adopt still calls the job mirrored and compares its runs, so replays of commits from before the repo moved that step are counted."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked a_database_step_ci_runs_on_its_own_does_not_stop_comparing"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-counts-failures-in-jobs-with-services"
+says = "In a GitHub job that starts services or runs in a container, where GitHub adds an \"Initialize containers\" step before the job's own steps, vibecheck adopt still matches CI's failed step to vibecheck's, so a failure both caught counts toward switching the job off."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked a_failure_both_caught_counts_in_a_job_that_starts_services"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "landings-that-rejoin-do-not-restart-the-line"
+says = "A landing whose scripts/land.sh ticket died, because its machine was paused or an older copy of the script stopped re-signing it, loses its place when it comes back: the landing behind it finishes the verify it is running instead of starting over, and both reach main with their own proofs."
+depends_on = ["scripts/land.sh"]
+required_strength = "shown"
+
+[claim.test]
+run = "sh scripts/claims/land-queue.sh rejoin"
+files = ["scripts/claims/land-queue.sh"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 300
+
+[[claim]]
+id = "tests-check-leaves-out-only-what-claims-run-whole"
+says = "The tests check runs cargo test --workspace leaving out only the integration-test files that a claim in the same commit's claims.toml runs in full (alone or in an && chain, with no filter), puts a file back as soon as no claim runs it whole, says in its log what it left out, and fails when cargo test fails."
+depends_on = ["scripts/workspace-tests.sh"]
+required_strength = "shown"
+
+[claim.test]
+run = "sh scripts/claims/workspace-tests.sh"
+files = ["scripts/claims/workspace-tests.sh"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 120
+
+[[claim]]
+id = "review-signs-with-its-session"
+says = "When the agent running a review is signed in with `vibecheck login`, every review record carries that session's signed block and names that session as the reviewer, says what a session does not prove, and a different --session is refused; without a login the record is as before."
+depends_on = ["reviewer/src/plan.rs", "reviewer/src/review.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test review_session --locked"
+files = ["crates/vibecheck/tests/review_session.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-setup-crashes-are-not-evidence"
+says = "vibecheck adopt never counts a run where vibecheck's setup failed, or where one of its mirrored steps could not start a command (exit 126 or 127, a missing tool), as a failure both caught or as a disagreement: the job's lines name it as not compared and why. A vibecheck failure on a toolchain CI pinned counts only when vibecheck's run checked that version, and a run on another version is not compared."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked a_replay_that_could_not_set_up_is_not_compared"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-compares-gitlab-and-circleci-results"
+says = "vibecheck adopt reads a public project's past GitLab pipelines and CircleCI workflows through their APIs with no token, compares each job with vibecheck's replay of the same commit, and calls the job safe to switch off only after enough runs agree including a failure both caught at the same command; it reads the repo's own files a .gitlab-ci.yml includes, and a GitLab job in a deploy, release or publish stage stays in CI."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked gitlab_and_circleci_results_are_compared_with_vibecheck"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "checks-run-only-when-their-files-change"
+says = "A check with when_changed runs only when a file the change touched matches one of its paths, or when vibecheck.toml changed; otherwise the run skips it, names it under not proven, and never counts it as passed. The 7200 s run limit counts setup and the checks that run, not the skipped ones."
+depends_on = ["crates/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_when_changed --locked"
+files = ["crates/vibecheck/tests/claim_when_changed.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "claims-flag-reads-another-claims-file"
+says = "evidence add, claims and gate take --claims <file>, a .toml path from the repo root such as examples/health/claims.toml: they then read the claims from that file at the commit instead of the root claims.toml, the report names the file it read, and a path outside the repo is refused."
+depends_on = ["crates/**", "gate/core/src/**", "gate/cli/src/**", "reviewer/src/review.rs", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_claims_path --locked"
+files = ["crates/vibecheck/tests/claim_claims_path.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "submit-sends-the-run-evidence-records"
+says = "After the ledger accepts a bundle, vibecheck submit also sends each evidence record the run committed for that exact commit and tree, with its logs, checks each receipt against the pinned ledger keys, saves it as receipt.json beside its record and commits the receipts, so the gate counts those records as countersigned. A record the ledger refuses stays self-signed and is reported."
+depends_on = ["crates/**", "gate/core/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_submit_records --locked"
+files = ["crates/vibecheck/tests/claim_submit_records.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "strengthened-test-shown-on-the-original-code"
+says = "When a change edits a kept claim's test but touches none of its code, verify runs the new test on the code from before the claim's behavior existed (the base of its last shown record, if that record checks out); if it fails there with its failure text and passes now, the claim is shown again, so a stronger test does not leave it weaker. An edited test that passes there shows nothing."
+depends_on = ["crates/**", "gate/core/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_origin_shown --locked"
+files = ["crates/vibecheck/tests/claim_origin_shown.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "every-reader-checks-the-whole-proof"
+says = "The core's evidence checker, which verify, the gate, the audit pack and the ledger's Rust check share, counts a proof record as proved only when its stored Verus log shows a clean strict run that proved every named function and the statement it proved is the pinned one; a record with only a clean exit, a proof of another statement, a body that says more than its log, or one whose not proven lines leave out what it assumed is rejected."
+depends_on = ["proofs/**", "crates/vibecheck-core/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-proof --test core_reads_proofs --locked"
+files = ["proofs/tests/core_reads_proofs.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "already-true-claim-shown-by-its-edited-test"
+says = "A claim marked already_true may name fails_with. When a later change touches its code and edits its test, verify runs the edited test on the old code, and the claim is shown again only if it fails there with that text and passes now; an edited test that passes on the old code shows nothing."
+depends_on = ["crates/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_already_true_shown --locked"
+files = ["crates/vibecheck/tests/claim_already_true_shown.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "proof-tool-names-records-like-core"
+says = "A record vibecheck-proof stores is filed under the same name the core's shared checker gives it, so vibecheck claims and gate can read it instead of calling it misnamed."
+depends_on = ["proofs/**", "crates/vibecheck-core/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-proof --test stored_name_matches_core --locked"
+files = ["proofs/tests/stored_name_matches_core.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-compares-gitlab-merge-request-pipelines"
+says = "vibecheck adopt also reads GitLab's merge request and merge train pipelines, whose recorded commit is the code GitLab tested (the request's own commit, or the merge commit GitLab made), replays that exact commit, and counts a failure both caught there toward switching the job off."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked a_failure_caught_in_a_gitlab_merge_request_pipeline_counts"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-uses-circlecis-job-names"
+says = "vibecheck adopt compares CircleCI jobs under the names CircleCI gives them: a workflow entry's name:, and for a matrix job its name and values joined with a dash, such as test-linux, running the first combination; and a step that only runs a fetched installer and adds a directory to PATH through $BASH_ENV is taken from this machine instead of blocking the job; a job given a CircleCI context, the secrets CircleCI keeps for releases, stays in CI and is never run here."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked circleci_jobs_are_compared_under_circlecis_names"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-replays-a-chosen-commit"
+says = "vibecheck adopt --replay-commit <sha> asks CI for its runs of exactly that commit, even one older than the runs it reads, replays it first and compares it, and later runs of adopt ask CI about every commit replayed before, so that comparison keeps counting; a GitLab pipeline from a source that does not check changes, such as an AI agent's run on the same commit, is not taken as CI's verdict on it."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked a_chosen_old_commit_is_replayed_against_ci"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-missing-tool-failures-are-not-evidence"
+says = "A vibecheck step that failed while its log says a command was not found (bash's command not found, dash's sh: n: x: not found, or Go's executable file not found in $PATH) is not compared, even when a wrapper such as task turned the 127 into its own exit code: it never counts as a failure both caught, nor as a disagreement."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked a_failure_from_a_missing_tool_is_not_one_both_caught"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-expands-circleci-steps-parameters"
+says = "vibecheck adopt runs the steps a CircleCI steps parameter holds where the job or command says steps: << parameters.x >>: the list the workflow entry or the command's use gives, else the parameter's default, so such a job becomes checks instead of not mirrored, and a default the entry replaced is not run."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked circleci_steps_parameters_run_the_steps_given"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# Replaces adopt-mirrors-github-actions, whose test pinned the exact text of
+# a check's command. Checks now also give each run its own global git config
+# (adopt-steps-keep-git-identity-to-the-run), so that text changed on purpose.
+# This claim keeps every old case and adds that the command carries it.
+
+[[claim]]
+id = "adopt-mirrors-github-actions-in-their-own-git-config"
+says = "vibecheck adopt reads a repo's GitHub Actions workflows and writes a vibecheck.toml whose checks run CI's steps with their variables and with a global git config of their run's own, and that vibecheck verify then runs and passes; it adds a section to AGENTS.md telling agents how to check a change and write a claim, writes a starter claims.toml, keeps deploys in CI, names each step it could not translate, and a second run changes nothing it wrote."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "crates/vibecheck-core/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked adopt_turns_ci_into_checks_that_run"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-steps-keep-git-identity-to-the-run"
+says = "The steps vibecheck adopt writes share one global git config per vibecheck run, copied from this machine's: a CI script that sets the git identity globally, as CI scripts do on CI's throwaway machine, sets it for the later steps of that run and leaves this machine's git config unchanged."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked ci_scripts_set_the_git_identity_only_for_the_run"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-never-mirrors-a-checkout-of-other-code"
+says = "A GitHub job that checks out other code than the change (another repository, a ref: other than the change's own, such as the base branch to diff an API against, or a second copy with path:) is not mirrored, and none of its steps, before or after that checkout, is written as a vibecheck check: vibecheck runs every step on the change, so such a step would compare the change with itself and could never fail."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked a_job_that_checks_out_other_code_is_not_mirrored"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "strengthened-test-shown-from-its-bundle"
+says = "When a kept claim whose test a change edits has no shown evidence record at the base, as for a claim shown before verify wrote records, verify takes the code from before its behavior from the newest bundle committed at the base (by commit order) that passes the bundle check with its logs, passed, and shows the claim as new with the same definition and test command as now; an edited bundle or log, a bundle for another definition or test command, or no bundle shows nothing."
+depends_on = ["crates/vibecheck-core/src/flow/verify.rs", "crates/vibecheck-core/src/flow/evidence.rs", "crates/vibecheck-core/src/validate.rs", "crates/vibecheck-core/src/bundle.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_bundle_origin_shown --locked"
+files = ["crates/vibecheck/tests/claim_bundle_origin_shown.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "front-landing-waits-for-the-one-verifying-behind"
+says = "When the landing at the front of scripts/land.sh's line has passed and the landing directly behind it is still verifying on top of it, the front waits and pushes both together, however much longer the one behind takes (up to 45 minutes), instead of pushing alone and making it verify again."
+depends_on = ["scripts/land.sh"]
+required_strength = "shown"
+
+[claim.test]
+run = "sh scripts/claims/land-queue.sh wait"
+files = ["scripts/claims/land-queue.sh"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 300
+
+[[claim]]
+id = "a-blocked-landing-moves-aside"
+says = "A landing whose commits do not apply on top of the landing ahead of it moves to the back of scripts/land.sh's line when others are behind it, so they verify at once instead of waiting for the front to land, and it still fails with exit 2 if it does not apply on main."
+depends_on = ["scripts/land.sh"]
+required_strength = "shown"
+
+[claim.test]
+run = "sh scripts/claims/land-queue.sh blocked"
+files = ["scripts/claims/land-queue.sh"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 300
+
+[[claim]]
+id = "evidence-retire-flags-and-never-clears-broken"
+says = "vibecheck evidence retire <record> --reason <why> moves a committed record unchanged to .vibecheck/retired/ with its reason and commits it. vibecheck claims then never counts it as holding, still counts it as broken if it says broken, and flags each retirement, loudly when the record says broken or cannot be checked. An unreadable record made for other code reads out of date instead of blocking."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**", "gate/core/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_evidence_retire --locked"
+files = ["crates/vibecheck/tests/claim_evidence_retire.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "gate-ships-a-retired-record-only-with-a-reason-and-approval"
+says = "The gate refuses a change that deletes a live or retired evidence record. It allows a live record moved unchanged to .vibecheck/retired/ only with a reason and, when its policy holds removals, the owner's retire-record approval, and it flags the retirement."
+depends_on = ["gate/**", "crates/vibecheck-core/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-gate --test retired_records --locked"
+files = ["gate/cli/tests/retired_records.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "fresh-evidence-from-verified-sessions-clears-old-cases-only"
+says = "A claim that holds only for its old cases holds again once there is evidence about the change itself: a test of it shown against the run's base, or a review from verified sessions, of the size the reviewer makes by default, whose deliberate breaks in a file the change touched were all caught. A test shown against other code, a review of untouched files, or a review whose sessions are only names the reviewer wrote itself leaves it flagged."
+depends_on = ["gate/**", "crates/vibecheck-core/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-gate --test fresh_evidence_sessions --locked"
+files = ["gate/cli/tests/fresh_evidence_sessions.rs", "gate/core/src/testkit.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "gate-applies-claim-tables-to-verified-reviews"
+says = "The gate judges evidence by the claim's own tables: a comparison holds only if every difference is in [claim.compare] declared, runtime evidence holds only from the claim's environment with min_observations as worded and every listed probe reporting while a violation anywhere breaks it, and review holds only when every break is inside [claim.review] mutate, every break's result is recomputed from its runs, and it comes from verified sessions."
+depends_on = ["gate/**", "crates/vibecheck-core/src/**", "simulation/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-gate --test claim_tables_sessions --locked"
+files = ["gate/cli/tests/claim_tables_sessions.rs", "gate/core/src/testkit.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# review-break-results-are-recomputed was retired in favour of
+# review-break-results-are-recomputed-and-need-verified-sessions, which says the same and more:
+# a review now earns "reviewed" only from two verified, differing sessions, and the old test's
+# record, with session names the reviewer wrote itself, was expected to hold (approved by the Space).
+
+[[claim]]
+id = "review-break-results-are-recomputed-and-need-verified-sessions"
+says = "A review record's checker recomputes each deliberate break's result from its logs and how its runs ended, counting a break a plain test caught by exiting non-zero, refusing any label the logs do not give, and believing no caught break in a record that does not state its runs; and a review holds only from verified sessions, never from session names the reviewer wrote itself."
+depends_on = ["crates/vibecheck-core/src/verdict.rs", "crates/vibecheck-core/src/evidence.rs", "crates/vibecheck-core/src/session.rs", "reviewer/src/classify.rs", "reviewer/src/review.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-reviewer --test recomputed_breaks_sessions --locked"
+files = ["reviewer/tests/recomputed_breaks_sessions.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "audit-pack-rechecks-kept-claims-shown-again"
+says = "An audit pack accepts a run where a change extends a kept claim's test so that it fails on the old code, re-checks that old-code run offline, and no longer names that claim as holding for its old cases only, while still naming the other kept claims the change touched."
+depends_on = ["compliance/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo build -p vibecheck --locked && cargo test -p vibecheck-audit --test shown_again --locked"
+files = ["compliance/tests/shown_again.rs", "compliance/sample/make-sample.sh"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "audit-pack-reads-claim-records-from-verified-sessions"
+says = "An audit pack reads each claim's evidence records with the core's checker and counts them by the gate's claim graph: a review that finds a break the test misses makes the claim broken and the change not shown, a review counts as reviewed only from verified sessions, never from session names the reviewer wrote itself, the pack's offline checker re-checks the records and both sessions, and a pack that leaves out a record committed at the head is refused."
+depends_on = ["compliance/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo build -p vibecheck --locked && cargo test -p vibecheck-audit --test claim_records_sessions --locked"
+files = ["compliance/tests/claim_records_sessions.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "audit-pack-rechecks-skipped-checks-and-origin-reruns"
+says = "An audit pack accepts runs that skipped a check because none of its files changed, re-checks offline that each skip followed the rule and says the skipped check shows nothing, and accepts a kept claim shown again by its edited test run on the code from before the claim existed."
+depends_on = ["compliance/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo build -p vibecheck --locked && cargo test -p vibecheck-audit --test skipped_and_origin --locked"
+files = ["compliance/tests/skipped_and_origin.rs", "compliance/sample/make-sample.sh"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "audit-pack-reads-retired-records"
+says = "An audit pack reads records vibecheck evidence retire moved to .vibecheck/retired/: a retired record never counts as holding, one that checks out and says broken still counts as broken, and each is listed with its reason; a record that does not check out but says (read without checking) it was made for another wording or other dependencies of a claim at a run's code does not keep that run from counting as shown. The pack's own checker recomputes both offline."
+depends_on = ["compliance/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo build -p vibecheck --locked && cargo test -p vibecheck-audit --test retired_records --locked"
+files = ["compliance/tests/retired_records.rs", "compliance/sample/make-sample.sh"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "review-carries-the-author-bundle"
+says = "A review record carries a copy of the author's attestation for the reviewed tree, listed in its logs with its sha256 and named in body.author_bundle, only when that attestation is authentic and was made on the same base as the review; an edited attestation or one on another base is left out."
+depends_on = ["reviewer/src/plan.rs", "reviewer/src/review.rs", "reviewer/src/record.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test review_author_bundle --locked"
+files = ["crates/vibecheck/tests/review_author_bundle.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "browser-login-waits-through-several-polls"
+says = "vibecheck login in a browser keeps waiting while the ledger says the sign-in is still pending, for as many polls as it takes within the time limit, and saves the token once the person signs in."
+depends_on = ["crates/vibecheck-core/src/flow/login.rs", "crates/vibecheck-core/src/flow/http.rs", "crates/vibecheck/src/os.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_login_browser --locked"
+files = ["crates/vibecheck/tests/claim_login_browser.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "records-survive-a-simulation-claim-without-a-report"
+says = "When a claim's test is marked as a simulation but its log holds no simulation report, verify records it as a plain test, never as broad evidence, and still commits a checked evidence record for every claim it ran."
+depends_on = ["crates/vibecheck-core/src/flow/records.rs", "crates/vibecheck-core/src/evidence.rs", "simulation/src/judge.rs", "crates/vibecheck-core/src/flow/verify.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_records_sim_driver --locked"
+files = ["crates/vibecheck/tests/claim_records_sim_driver.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "review-leaves-doc-text-alone"
+says = "The reviewer makes no deliberate breaks inside Elixir @moduledoc, @doc or @typedoc heredocs, which no test can notice, and still breaks the code around them and any other heredoc."
+depends_on = ["reviewer/src/mutate.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-reviewer --test doc_text_not_broken --locked"
+files = ["reviewer/tests/doc_text_not_broken.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "review-counts-a-catch-that-keeps-its-failure"
+says = "A break whose test fails and only appends its failing case to a tracked *.sim-regressions.jsonl counts as caught, and the reviewer puts that file back before the next run; a test that rewrites that file or changes any other tracked file still leaves the break unclear."
+depends_on = ["reviewer/src/probe.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test review_kept_failures --locked"
+files = ["crates/vibecheck/tests/review_kept_failures.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "review-drops-findings-whose-code-is-gone"
+says = "When a re-review finds that no line of a file at the new commit gives an earlier weak-test finding's break, it keeps that finding in the report as gone, blocking nothing and showing nothing, instead of open and blocking."
+depends_on = ["reviewer/src/report.rs", "reviewer/src/review.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test review_gone_findings --locked"
+files = ["crates/vibecheck/tests/review_gone_findings.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "sim-runs-leave-kept-failures-alone"
+says = "A vibecheck-sim run that finds a new failing case leaves its kept-failures file unchanged unless VIBECHECK_SIM_KEEP=1 or --save asks otherwise, so a claim's run never changes tracked files and a review can count the break it caught; vibecheck-sim keep LOG FILE adds the new failures from that run's log, once."
+depends_on = ["simulation/src/**", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-sim --test keep_failures --locked"
+files = ["simulation/tests/keep_failures.rs"]
+fails_with = "a run changed the kept-failures file"
+
+[[claim]]
+id = "adopt-replay-failing-on-added-vibecheck-toml-is-not-compared"
+says = "A replayed commit's vibecheck step that failed with its log naming vibecheck.toml, when CI's commit had no vibecheck.toml, is not compared: the replay added that file and CI's run never had it, as with a license-header check that rejects it. It is never a disagreement with CI nor a failure both caught, and the report says the check will reject vibecheck.toml once it is committed."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked a_replay_failing_on_the_vibecheck_toml_it_adds_is_not_compared"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "lookups-say-failed-over-a-bad-copy"
+says = "Looking up code whose newest valid run failed says FAILED and exits 1 even when another copy of its evidence fails its own checks, and still lists that copy under can't tell; when the newest valid run passed, such a copy still makes it CAN'T TELL, never PROVEN HERE."
+depends_on = ["crates/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test lookup_fail_wins --locked"
+files = ["crates/vibecheck/tests/lookup_fail_wins.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "runs-that-differ-only-in-the-claim-rule-are-not-flaky"
+says = "When runs on the same code passed and failed, vibecheck calls a check possibly flaky only when some check, setup step or claim test got a different result or ran in only one of them, and names it; runs that differ only in the claim rule are said to differ there, with the reason each gave."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_disagree_claim_rule --locked"
+files = ["crates/vibecheck/tests/claim_disagree_claim_rule.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "explain-names-a-claim-rule-failure"
+says = "vibecheck explain on code whose latest run failed the claim rule gives that reason word for word as the run printed it, and never says nothing failed."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_explain_claim_rule --locked"
+files = ["crates/vibecheck/tests/claim_explain_claim_rule.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "plain-vibecheck-finds-the-base-and-never-uses-the-change"
+says = "Plain vibecheck with no --base compares against the first of main, origin/main, origin/HEAD, master and origin/master that is not the change itself, and says which; when there is none it refuses with how to pass --base, and never compares a change with itself. Uncommitted changes are still refused first."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_default_base --locked"
+files = ["crates/vibecheck/tests/claim_default_base.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# Plain vibecheck on main with no remote now stops with how to pass --base,
+# instead of running with the change as its own base and writing a bundle.
+[claim.compare]
+declared = ["exit_code", "error_text", "files_written", "messages"]
+
+[[claim]]
+id = "logs-shows-a-failed-runs-log-labelled"
+says = "When no run of the code checks out, vibecheck logs prints a check's log from an authentic failed run of that code in this checkout, with every line marked as from a failed, unchecked run, only when the log matches its hash, and without changing any lookup's verdict."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_logs_unchecked_fail --locked"
+files = ["crates/vibecheck/tests/claim_logs_unchecked_fail.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "version-names-the-release-and-commit"
+says = "vibecheck --version prints the release version and, when it was built from git, the commit it was built from."
+depends_on = ["crates/vibecheck/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_version --locked"
+files = ["crates/vibecheck/tests/claim_version.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# The usage text gains a `vibecheck --version` line.
+[claim.compare]
+declared = ["error_text", "messages"]
+
+[[claim]]
+id = "adopt-first-run-says-only-what-applies"
+says = "vibecheck adopt with no CI says so in one line, with no empty CI sections or GitHub sign-in advice, says first to make the checks the project's own, and writes a starter showing a setup step and an AGENTS.md section naming no CI or remote the repo lacks; its first next step names only the files it changed and the exact first run; AGENTS.md names a check, never a setup step, as how tests run; nothing it writes ends a line in whitespace."
+depends_on = ["adopt/src/**", "crates/vibecheck/src/**", "crates/vibecheck-core/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt_first_run --locked"
+files = ["crates/vibecheck/tests/claim_adopt_first_run.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "a-repo-with-no-config-is-told-how-to-start"
+says = "Plain vibecheck and vibecheck verify on a commit with no vibecheck.toml stop with a usage error that says there is nothing to check yet and to set it up with vibecheck adopt, before anything about the base branch."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_first_run_not_set_up --locked"
+files = ["crates/vibecheck/tests/claim_first_run_not_set_up.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-warns-when-version-checks-conflict"
+says = "When vibecheck adopt writes required version checks of one tool that ask for different versions, as when two CI jobs' matrices pick different combinations, it warns that no machine passes them all and says to pick one combination with --matrix; when they agree it gives no such warning."
+depends_on = ["adopt/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt_version_conflict --locked"
+files = ["crates/vibecheck/tests/claim_adopt_version_conflict.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# Two claim tests failed landings with the vibecheck binary missing
+# (agent-session-signs-what-it-makes, audit-pack-refuses-inflated-claims):
+# the build script watched refs/heads, which a linked worktree like verify's
+# doesn't have, so every cargo build relinked target/debug/vibecheck while
+# another claim test was starting it.
+[[claim]]
+id = "rebuild-leaves-the-binary-alone"
+says = "Building vibecheck again with nothing changed, from a linked git worktree like the ones verify runs claims in, does not relink its binary, and a new commit still rebuilds it with that commit in its version."
+depends_on = ["crates/vibecheck/build.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "sh scripts/claims/build-leaves-binary-alone.sh"
+files = ["scripts/claims/build-leaves-binary-alone.sh"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 300
+
+# Moved to heimann/vibecheck-server (private), word for word, with the server, web app and probe
+# runner they test (dmeh: "The repo should not hold the server"). Each
+# runs there against this repo, pinned as its cli/ submodule:
+#   agent-login-never-gets-owner-rights
+#   board-sound-off-by-default
+#   ledger-hosts-team-runs
+#   ledger-judges-live-use-with-the-registered-key
+#   ledger-never-vouches-for-an-unread-proof
+#   ledger-probes-registered-apps-from-outside
+#   ledger-verdicts-come-from-the-core
+#   outside-probes-catch-a-planted-bug
+#   outside-probes-reach-https-apps
+#   probe-drafts-need-approval
+#   review-counts-end-to-end-through-the-ledger
+#   team-documents-and-logs-are-private
+#   web-audit-pack-rechecked
+#   web-check-log-matches-signed-run
+#   web-claim-trust-from-cli
+#   web-every-state-shown
+#   web-ledger-key-mismatch-fails-closed
+#   web-ledger-rechecked
+#   web-log-checked-by-core
+#   web-mislabelled-strength-rejected
+#   web-old-cases-only-never-holds
+#   web-project-pages-follow-the-cli
+#   web-retired-records-read
+#   web-session-checked-by-core
+#   web-tampered-log-not-counted
+#   web-team-run-rechecked
+#   web-unpinned-ledger-self-signed
+#   web-verdicts-from-core

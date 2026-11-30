@@ -1,0 +1,19 @@
+[package]
+name = "vibecheck-behavior"
+description = "Runs old and new code on the same inputs and turns every undeclared difference into a finding."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "vibecheck-behavior"
+path = "src/bin/vibecheck-behavior/main.rs"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+sha2.workspace = true
+
+[lints]
+workspace = true

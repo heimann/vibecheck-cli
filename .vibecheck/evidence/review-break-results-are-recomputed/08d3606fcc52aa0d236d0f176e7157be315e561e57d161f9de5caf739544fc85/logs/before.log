@@ -1,0 +1,24 @@
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-06700bfe8b65-200534774e6e1cde-base/crates/vibecheck-result)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-06700bfe8b65-200534774e6e1cde-base/crates/vibecheck-core)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-06700bfe8b65-200534774e6e1cde-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.07s
+     Running tests/recomputed_breaks.rs (target/debug/build/vibecheck-reviewer/c2a1f686a66068e9/out/recomputed_breaks-c2a1f686a66068e9)
+
+running 1 test
+test each_break_result_is_recomputed_from_its_logs ... FAILED
+
+failures:
+
+---- each_break_result_is_recomputed_from_its_logs stdout ----
+
+thread 'each_break_result_is_recomputed_from_its_logs' (419856) panicked at reviewer/tests/recomputed_breaks.rs:83:9:
+CLAIM-FAILED: a break a plain shell test caught was refused: Err("review body does not match: unknown field `clean`, expected one of `mutants`, `author_session`, `reviewer_session`, `same_session`, `reviewer_notes`")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    each_break_result_is_recomputed_from_its_logs
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p vibecheck-reviewer --test recomputed_breaks`

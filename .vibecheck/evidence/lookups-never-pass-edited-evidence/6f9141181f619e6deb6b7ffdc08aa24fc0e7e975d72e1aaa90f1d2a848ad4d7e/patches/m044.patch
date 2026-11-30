@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/flow/show.rs
++++ b/crates/vibecheck-core/src/flow/show.rs
+@@ -178 +178 @@
+-    } else if shown {
++    } else if false {

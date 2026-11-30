@@ -1,0 +1,113 @@
+{
+ "attempt": 3,
+ "claims": {
+  "v1": {
+   "cache-dirs-stay-inside": "passes",
+   "check-ids-unique-and-safe": "passes",
+   "locks-valid": "passes",
+   "needs-a-required-check": "passes",
+   "parallel-bounded": "passes",
+   "parses-spec-example": "passes",
+   "timeouts-bounded": "passes",
+   "unknown-keys-rejected": "passes",
+   "version-zero": "passes"
+  },
+  "v2": {
+   "cache-dirs-not-nested": "fails",
+   "cache-dirs-shape": "fails",
+   "cache-dirs-stay-inside": "passes",
+   "check-fields-required": "passes",
+   "check-id-alphabet": "fails",
+   "check-ids-unique-and-safe": "passes",
+   "counts-bounded": "passes",
+   "env-pass-names": "passes",
+   "file-is-bounded-utf8": "passes",
+   "kinds-and-commands": "passes",
+   "locks-valid": "passes",
+   "needs-a-required-check": "passes",
+   "parallel-bounded": "passes",
+   "parses-spec-example": "passes",
+   "runs-full-results-is-a-choice": "fails",
+   "runs-names-are-plain": "fails",
+   "setup-steps-are-plain": "fails",
+   "timeout-at-least-one": "passes",
+   "timeouts-bounded": "passes",
+   "types-are-exact": "passes",
+   "unknown-keys-rejected": "passes",
+   "version-zero": "passes"
+  }
+ },
+ "compare": {
+  "categories": {
+   "accepts_rejected": {
+    "count": 482,
+    "examples": [
+     {
+      "candidate": "value ok",
+      "input": "check_id(\"a.b\")",
+      "reference": "error invalid check id \"a.b\": use lowercase letters, digits, '-' and '_', at most 64 bytes, not starting with \"setup-\""
+     },
+     {
+      "candidate": "value ok",
+      "input": "check_id(\"setup-1\")",
+      "reference": "error invalid check id \"setup-1\": use lowercase letters, digits, '-' and '_', at most 64 bytes, not starting with \"setup-\""
+     },
+     {
+      "candidate": "value ok",
+      "input": "check_id(\"setup-1\")",
+      "reference": "error invalid check id \"setup-1\": use lowercase letters, digits, '-' and '_', at most 64 bytes, not starting with \"setup-\""
+     }
+    ],
+    "first_index": 16
+   },
+   "error_text": {
+    "count": 15669,
+    "examples": [
+     {
+      "candidate": "error vibecheck.toml: \"a_b-1\" run command is 4097 bytes, more than the limit of 4096",
+      "input": "version = 0\n\n[env]\npass = []\ncache_dirs = [\"a/b/c\", \"a\", \"a-b.c_d\"]\n\n[[setup]]\nrun = \"./run.sh --all\"\ntimeout_secs = 1\n\n[[setup]]\nrun = \"make\"\n\n[[check]]\nid = \"a_b-1\"\nkind = \"proof\"\nrun = \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx... (4327 chars)",
+      "reference": "error env.cache_dirs: a and a/b/c are nested"
+     },
+     {
+      "candidate": "error vibecheck.toml is invalid: TOML parse error at line 6, column 1\n  |\n6 | [[check]]\n  | ^^^^^^^^^\nmissing field `kind`\n",
+      "input": "version = 0\nparallel = 1\n\n[env]\n\n[[check]]\nid = \"fmt\"\nrun = \"make\"\nrequired = false\n\n[[check]]\nkind = \"static-analysis\"\nrun = \"./run.sh --all\"\nrequired = false\ntimeout_secs = 60\n\n[runs]\nremote = \"vibecheck-runs\"\nbranch = \"origin\"\nfull_results = \"no\"\n",
+      "reference": "error vibecheck.toml: TOML parse error at line 6, column 1\n  |\n6 | [[check]]\n  | ^^^^^^^^^\nmissing field `kind`\n"
+     },
+     {
+      "candidate": "error vibecheck.toml: no check has required = true, so nothing could pass",
+      "input": "version = 0\nparallel = 4\n\n[[setup]]\nrun = \"cargo test\"\n\n[[setup]]\nrun = \"cargo test\"\ntimeout_secs = 1\n\n[[check]]\nid = \"fmt\"\nkind = \"proof\"\nrun = \"./run.sh --all\"\nrequired = false\n",
+      "reference": "error vibecheck.toml has no required check, so nothing could pass"
+     }
+    ],
+    "first_index": 1
+   },
+   "value": {
+    "count": 965,
+    "examples": [
+     {
+      "candidate": "value logs/setup/0.log",
+      "input": "setup_log_path(0)",
+      "reference": "value logs/setup/1.log"
+     },
+     {
+      "candidate": "value setup-3",
+      "input": "setup_id(3)",
+      "reference": "value setup-4"
+     },
+     {
+      "candidate": "value logs/setup/18.log",
+      "input": "setup_log_path(18)",
+      "reference": "value logs/setup/19.log"
+     }
+    ],
+    "first_index": 0
+   }
+  },
+  "inputs": 20000,
+  "reference": "subjects/config/reference.rs"
+ },
+ "condition": "full",
+ "copied_line_share": 0.153,
+ "round": "v1",
+ "subject": "config"
+}

@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/flow/verify.rs
++++ b/crates/vibecheck-core/src/flow/verify.rs
+@@ -549 +549 @@
+-        .collect()
++        

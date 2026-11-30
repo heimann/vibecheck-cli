@@ -1,0 +1,51 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-6cf0b5aed64d-7ec2467d82a3f65b/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.13s
+     Running tests/review_evidence_add.rs (target/debug/build/vibecheck/18139171e9939c55/out/review_evidence_add-18139171e9939c55)
+
+running 1 test
+test a_review_that_finds_a_weak_test_makes_the_claim_broken ... FAILED
+
+failures:
+
+---- a_review_that_finds_a_weak_test_makes_the_claim_broken stdout ----
+
+thread 'a_review_that_finds_a_weak_test_makes_the_claim_broken' (3187589) panicked at crates/vibecheck/tests/review_evidence_add.rs:250:9:
+CLAIM-FAILED: not exactly one review record was stored for discount: vibecheck review of 54966ca8c81f
+  discount: noticed 1 of 6 deliberate breaks -> broken
+  worded: no deliberate breaks fell in code it depends on -> inconclusive
+  fresh: noticed 2 of 6 deliberate breaks -> broken
+  whole: noticed 0 of 6 deliberate breaks -> broken
+findings: 17 (17 open)
+ ! weak-58981aa637 [open] The test for "Small orders pay full price." still passed after the reviewer line 2 of price.py: took `if total >= 100:` and changed it to `if False:` (drop-branch).
+ ! weak-d85dc2126a [open] The test for "Small orders pay full price." still passed after the reviewer line 2 of tax.py: took `if total > 1000:` and changed it to `if False:` (drop-branch).
+ ! weak-134ea9bbf1 [open] The test for "Small orders pay full price." still passed after the reviewer line 3 of price.py: took `return total - 10` and changed it to `return None` (return-value).
+ ! weak-bef00adb19 [open] The test for "Small orders pay full price." still passed after the reviewer line 3 of tax.py: took `return total // 20` and changed it to `return None` (return-value).
+ ! weak-dbfe70fe99 [open] The test for "Small orders pay full price." still passed after the reviewer line 2 of tax.py: took `if total > 1000:` and changed it to `if True:` (force-branch).
+ ! weak-9bc2249983 [open] The test for "Orders of 100 or more get 10 off." still passed after the reviewer line 2 of tax.py: took `if total > 1000:` and changed it to `if False:` (drop-branch).
+ ! weak-86a341d28b [open] The test for "Orders of 100 or more get 10 off." still passed after the reviewer line 3 of tax.py: took `return total // 20` and changed it to `return None` (return-value).
+ ! weak-01bfc69f7d [open] The test for "Orders of 100 or more get 10 off." still passed after the reviewer line 2 of price.py: took `if total >= 100:` and changed it to `if True:` (force-branch).
+ ! weak-2e51742559 [open] The test for "Orders of 100 or more get 10 off." still passed after the reviewer line 2 of tax.py: took `if total > 1000:` and changed it to `if True:` (force-branch).
+ ! weak-65360259fd [open] The test for "Other still returns 1." still passed after the reviewer line 2 of price.py: took `if total >= 100:` and changed it to `if False:` (drop-branch).
+ ! weak-793ec708e3 [open] The test for "Other still returns 1." still passed after the reviewer line 2 of tax.py: took `if total > 1000:` and changed it to `if False:` (drop-branch).
+ ! weak-db6b0e8205 [open] The test for "Other still returns 1." still passed after the reviewer line 3 of price.py: took `return total - 10` and changed it to `return None` (return-value).
+ ! weak-d2abaf1e8b [open] The test for "Other still returns 1." still passed after the reviewer line 3 of tax.py: took `return total // 20` and changed it to `return None` (return-value).
+ ! weak-1624a05044 [open] The test for "Other still returns 1." still passed after the reviewer line 2 of price.py: took `if total >= 100:` and changed it to `if True:` (force-branch).
+ ! weak-adf94a3ab8 [open] The test for "Other still returns 1." still passed after the reviewer line 2 of tax.py: took `if total > 1000:` and changed it to `if True:` (force-branch).
+   unprobed-95ed578ee6 [open] This change adds code in style.py, which a claim depends on but its [claim.review] mutate leaves out, so the reviewer did not break it.
+   unprobed-af2bdbe1aa [open] The review tried 6 of 19 possible breaks; raise --max-mutants to try more.
+This report is for people; the gate counts only the evidence records, and only by their own rule.
+report: /tmp/vibecheck-evadd-3187587/repo/.vibecheck/review/54966ca8c81fb3ddf702b44b06aea377519387fe/report.json
+evidence: discount: refused by vibecheck evidence add (exit 1); the record is only in the review refused, nothing stored: /tmp/vibecheck-evadd-3187587/repo/.vibecheck/review/54966ca8c81fb3ddf702b44b06aea377519387fe/evidence/discount/record.json: not_proven has an empty or overlong line
+evidence: worded: refused by vibecheck evidence add (exit 1); the record is only in the review refused, nothing stored: /tmp/vibecheck-evadd-3187587/repo/.vibecheck/review/54966ca8c81fb3ddf702b44b06aea377519387fe/evidence/worded/record.json: not_proven has an empty or overlong line
+evidence: fresh: refused by vibecheck evidence add (exit 1); the record is only in the review refused, nothing stored: /tmp/vibecheck-evadd-3187587/repo/.vibecheck/review/54966ca8c81fb3ddf702b44b06aea377519387fe/evidence/fresh/record.json: not_proven has an empty or overlong line
+evidence: whole: refused by vibecheck evidence add (exit 1); the record is only in the review refused, nothing stored: /tmp/vibecheck-evadd-3187587/repo/.vibecheck/review/54966ca8c81fb3ddf702b44b06aea377519387fe/evidence/whole/record.json: not_proven has an empty or overlong line
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_review_that_finds_a_weak_test_makes_the_claim_broken
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.56s
+
+error: test failed, to rerun pass `-p vibecheck --test review_evidence_add`

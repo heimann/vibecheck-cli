@@ -1,0 +1,10 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-8ca59d9232f7-f59c5ace97a0d3a5/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.09s
+     Running tests/claim_origin_shown.rs (target/debug/build/vibecheck/96ac7e6ec330ae7f/out/claim_origin_shown-96ac7e6ec330ae7f)
+
+running 2 tests
+test an_edited_test_that_passes_on_the_original_code_shows_nothing ... ok
+test a_test_only_change_that_strengthens_a_test_shows_it_on_the_original_code ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.43s
+

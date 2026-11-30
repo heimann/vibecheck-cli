@@ -1,0 +1,73 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-6ab8b050668d-6067bcf5bd18caf1-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-6ab8b050668d-6067bcf5bd18caf1-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-6ab8b050668d-6067bcf5bd18caf1-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-6ab8b050668d-6067bcf5bd18caf1-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-6ab8b050668d-6067bcf5bd18caf1-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-6ab8b050668d-6067bcf5bd18caf1-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-6ab8b050668d-6067bcf5bd18caf1-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-6ab8b050668d-6067bcf5bd18caf1-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-6ab8b050668d-6067bcf5bd18caf1-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.30s
+     Running tests/claim_evidence_retire.rs (target/debug/build/vibecheck/b9c57d2ff961a9fd/out/claim_evidence_retire-b9c57d2ff961a9fd)
+
+running 1 test
+test retiring_a_record_is_flagged_and_never_clears_broken ... FAILED
+
+failures:
+
+---- retiring_a_record_is_flagged_and_never_clears_broken stdout ----
+
+thread 'retiring_a_record_is_flagged_and_never_clears_broken' (1640905) panicked at crates/vibecheck/tests/claim_evidence_retire.rs:70:5:
+CLAIM-FAILED: retiring a broken record cleared the claim, or was not moved and flagged: 2
+
+--- stderr ---
+vibecheck: evidence: the only subcommand is add <record>
+usage:
+  vibecheck [--rerun] [--json] [verify flags]   check what you're on (skips the run if it is already proven)
+  vibecheck <commit|jj change|branch> [--base <ref>] [--json] [--offline]
+  vibecheck explain <commit|jj change|branch> [--claim <id>] [--json] [--offline]
+  vibecheck covers <path>... [--at <commit>] [--json]   which claims depend on these files
+  vibecheck logs <commit|jj change|branch> <check> [--tail <n>]
+  vibecheck history [<branch>] [--since YYYY-MM-DD] [--limit <n>] [--json] [--offline]
+  vibecheck init
+  vibecheck verify [--base <ref>] [--head <ref>] [--out <dir>] [--session <id>] [--keep-worktree] [--allow-dirty]
+                   [--nothing-to-show <why>]
+  vibecheck show <bundle|commit|branch> [--markdown]
+  vibecheck validate <bundle> [--commit <ref>] [--trusted-key <file>]...
+  vibecheck claims [<commit>] [--base <ref>] [--claims <file>] [--ledger-key <file>]... [--json]   every claim's state, from the evidence in the repo
+  vibecheck gate [<commit>] [--base <ref>] [--claims <file>] [--require self-signed|countersigned|re-run] [--ledger-key <file>]... [--json]
+                   exit 0 only if a passing run bundle covers this exact code and every claim holds
+  vibecheck evidence add <record.json|dir> [--claims <file>]   check a record another tool made, then commit it beside the code
+  vibecheck submit <bundle> --ledger <url> [--ledger-key <file>]... [--wait <secs>]
+                   (token from $VIBECHECK_LEDGER_TOKEN, else from vibecheck login)
+  vibecheck login --server <url> [--team <team> [--create-team]]   sign in, in a browser
+  vibecheck login --server <url> --team <team> --github-actions|--github-token
+                   an agent signs in with no human step; gets a token for one team that can only submit and read
+  vibecheck logout [--server <url>]
+  vibecheck whoami [--server <url>]
+  vibecheck token create <label> [--days <n>] [--read-only] [--server <url>]   an agent token for your team
+  vibecheck adopt [--replay <n>] [--need <n>] [--runs <n>] [--repo <owner/name>] [--main <branch>]
+                  [--matrix <key=value>]... [--gate [--vibecheck-rev <commit>]] [--no-github] [--json]
+                   from CI to vibecheck: read .github/workflows, write the checks, compare both, say what can switch off
+  vibecheck review [--base <ref>] [--head <ref>] [--session <id>] [--max-mutants <n>]
+                   [--reading <file>] [--packet] [--out <dir>] [--keep-worktree]
+
+
+.vibecheck/evidence/names-link/35798a0ffb159a8aa49520518ee257893ee9c9dc43ae0eb2ed94601d7844fea8/logs/after.log
+.vibecheck/evidence/names-link/35798a0ffb159a8aa49520518ee257893ee9c9dc43ae0eb2ed94601d7844fea8/logs/before.log
+.vibecheck/evidence/names-link/35798a0ffb159a8aa49520518ee257893ee9c9dc43ae0eb2ed94601d7844fea8/record.json
+.vibecheck/out/6582c4574f1b683ac8f3b6a6951e8ee262da0797/attestation.json
+.vibecheck/out/6582c4574f1b683ac8f3b6a6951e8ee262da0797/logs/claims/after/names-link.log
+.vibecheck/out/6582c4574f1b683ac8f3b6a6951e8ee262da0797/logs/claims/before/names-link.log
+.vibecheck/out/6582c4574f1b683ac8f3b6a6951e8ee262da0797/logs/ok.log
+
+{"base_commit":"ea1896db9febe765546e33a0c1223a3b7f7f3ba5","claims":[{"cant_tell":[],"claim_sha256":"cee42ef191bea43668a6bffe17ecd1b85488983c71cb79324d195d79b07c9eab","definition_changed":false,"depends_on":["**"],"depends_on_is_default":true,"deps_sha256":"0f67f3b1ca22f49697b80c4fbd8a50fc5a4dc7dd0c1579558996a0122a6059fb","evidence":[{"counted":true,"kind":"test","outcome":"broken","path":".vibecheck/evidence/names-link/35798a0ffb159a8aa49520518ee257893ee9c9dc43ae0eb2ed94601d7844fea8/record.json","record_sha256":"35798a0ffb159a8aa49520518ee257893ee9c9dc43ae0eb2ed94601d7844fea8","strength":null,"trust":"self-signed","why_not":null}],"id":"names-link","needs":[],"not_proven":["that the sentence and the evidence mean the same thing","that the record was not forged by something holding the producer's key","that the environment was hermetic"],"required_strength":"checked","says":"Each collection name links to its collection.","state":"broken","strengths":[],"touched":false}],"claims_file":"claims.toml","commit":"ea1896db9febe765546e33a0c1223a3b7f7f3ba5","flags":[],"gate":{"evidence":null,"ready":false,"reasons":["no valid passing run bundle for this tree (.vibecheck/out/6582c4574f1b683ac8f3b6a6951e8ee262da0797/attestation.json: its result is fail)","claim names-link is broken; needs evidence that a test passes on this code (checked), at least self-signed; a fix: test evidence (.vibecheck/evidence/names-link/35798a0ffb159a8aa49520518ee257893ee9c9dc43ae0eb2ed94601d7844fea8/record.json) says it does not hold"],"run_bundle":"fail"},"repo":null,"schema":"vibecheck/claims/v1","tree_hash":"2f02348b031034335a9cf4ea2b0b77c9fba84db1"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    retiring_a_record_is_flagged_and_never_clears_broken
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_evidence_retire`

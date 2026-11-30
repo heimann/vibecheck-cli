@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/flow/login.rs
++++ b/crates/vibecheck-core/src/flow/login.rs
+@@ -34 +34 @@
+-pub const CREDENTIALS_SCHEMA: &str = "vibecheck/credentials/v0";
++pub const CREDENTIALS_SCHEMA: &str = "";

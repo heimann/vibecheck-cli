@@ -1,0 +1,429 @@
+# What auditors, regulators and insurers ask for about software changes, and
+# what a vibecheck audit pack shows for each. Compiled into vibecheck-audit;
+# every pack carries the result as controls.json and in its report.
+#
+# Each item is one requirement, paraphrased (never quoted unless marked), with
+# its source. `ceiling` is the most the evidence can ever do for it today:
+#   supported  the pack's evidence addresses the requirement directly
+#   partial    the pack is useful evidence, but the requirement needs more
+#   not_shown  the pack does not address it; say so and point elsewhere
+# `needs` lists facts about this pack that must all hold for the ceiling to
+# apply; if any fails, the item is "not shown" for this pack. Facts:
+#   every_change_verified      every commit in the range is covered by an
+#                              accepted bundle whose runs on that exact code
+#                              all passed
+#   no_config_change           no counted bundle flags a change to the check
+#                              config since its base
+#   producer_key_pinned        whoever ran the export pinned the producer
+#                              keys, and every counted bundle used one
+#   countersigned              every counted run has a valid receipt from a
+#                              ledger key the exporter pinned: the ledger saw
+#                              exactly these bytes then, in an append-only log
+#   independently_re_run       every counted run's receipt says the ledger
+#                              re-ran it in its own environment and agreed
+#                              (the ledger re-runs runs, not evidence records,
+#                              and only for repos it mirrors)
+#   human_approval_recorded    a named person's approval of each change is in
+#                              the pack (never true: vibecheck does not record it)
+#   behavior_claims            every change is verified and every passing run
+#                              on it says the change was shown: a new claim's
+#                              test failed on the old code and passes on the new,
+#                              and, by the gate's claim graph over every
+#                              per-claim evidence record at that code, no
+#                              claim is broken and no kept claim holds for its
+#                              old cases only without other evidence (such as
+#                              a review) clearing it; every record must check out
+# Research notes and sources: docs/requirements.md (in this directory).
+
+[[framework]]
+id = "soc2"
+name = "SOC 2 (AICPA Trust Services Criteria 2017, points of focus revised 2022)"
+source = "https://assets.ctfassets.net/rb9cdnjh59cm/5jT1narHNQNzt4JGlkd1gr/248661d08e42531329d147782a6f8854/Trust-services-criteria.pdf"
+human_sign_off = "Expected in practice. CC8.1 asks for a process to approve changes before they ship and for segregation of responsibilities when deploying (\"restricting unilateral code development or testing and implementation by a single user\"); auditors test for an approver who is not the author."
+
+[[framework]]
+id = "hipaa"
+name = "HIPAA Security Rule (45 CFR Part 164, Subpart C)"
+source = "https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-C"
+human_sign_off = "Not required for code changes. The rule is risk-based; it has no change-approval or segregation-of-duties provision."
+
+[[framework]]
+id = "iso27001"
+name = "ISO/IEC 27001:2022, Annex A"
+source = "https://www.iso.org/standard/27001"
+human_sign_off = "Effectively required: 8.32 change management, 5.3 segregation of duties, and 8.26 requirements that are approved."
+
+[[framework]]
+id = "fda"
+name = "FDA device software (premarket software guidance 2023, QMSR / ISO 13485, 21 CFR Part 11, IEC 62304, CSA guidance)"
+source = "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/content-premarket-submissions-device-software-functions"
+human_sign_off = "Required. Design changes are approved before implementation (ISO 13485 7.3.9, IEC 62304 8.2), and a Part 11 signature belongs to one named person. A key held by an agent cannot be one."
+
+[[framework]]
+id = "eu-ai-act"
+name = "EU AI Act (Regulation (EU) 2024/1689), as amended by Regulation (EU) 2026/1744"
+source = "https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng"
+human_sign_off = "Article 14 human oversight is about the AI system while it is in use, not about who reviewed its code. Annex IV asks for test reports signed by the responsible persons. Applies only when the software is, or is part of, a high-risk AI system; high-risk duties apply from 2 Dec 2027 (Annex III) or 2 Aug 2028 (Annex I)."
+
+[[framework]]
+id = "eu-cra"
+name = "EU Cyber Resilience Act (Regulation (EU) 2024/2847)"
+source = "https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng"
+human_sign_off = "No sign-off clause. The manufacturer is responsible however the code was written. Reporting duties from 11 Sep 2026; the rest from 11 Dec 2027."
+
+[[framework]]
+id = "slsa"
+name = "SLSA v1.2 (Build and Source tracks)"
+source = "https://slsa.dev/spec/v1.2/"
+human_sign_off = "Source Level 4 requires review by two trusted persons. Source levels must be claimed by the source control system, not by the developer's machine."
+
+[[framework]]
+id = "insurance"
+name = "Cyber and technology E&O underwriting questions"
+source = "https://www.chubb.com/content/dam/chubb-sites/chubb-com/ca-en/business-insurance/integrity-by-chubb/documents/pdf/eo-application-integrity-by-chubb.pdf"
+human_sign_off = "Asked about, not a published condition of cover: applications ask whether code changes are peer reviewed, tested and approved before release."
+
+# SOC 2 -----------------------------------------------------------------------
+
+[[control]]
+framework = "soc2"
+id = "CC8.1 / tests changes"
+requires = "System changes are tested before they are put into production (unit, integration, regression, static analysis or automated testing)."
+source = "https://assets.ctfassets.net/rb9cdnjh59cm/5jT1narHNQNzt4JGlkd1gr/248661d08e42531329d147782a6f8854/Trust-services-criteria.pdf#page=46"
+ceiling = "supported"
+needs = ["every_change_verified"]
+shows = "For every commit in the range, the exact code was checked out clean and the configured checks ran on it; exit codes, timings and full logs are recorded and hash-checked."
+does_not_show = [
+  "that the checks test the right things: a test that asserts nothing still passes",
+  "that this code is what was deployed: the pack has no deploy records",
+]
+
+[[control]]
+framework = "soc2"
+id = "CC8.1 / tracks and documents changes"
+requires = "Changes are tracked prior to implementation, and documented."
+source = "https://assets.ctfassets.net/rb9cdnjh59cm/5jT1narHNQNzt4JGlkd1gr/248661d08e42531329d147782a6f8854/Trust-services-criteria.pdf#page=46"
+ceiling = "partial"
+needs = []
+shows = "Every commit in the range is listed with its code (tree id), author and message as git records them, and whether evidence covers it."
+does_not_show = [
+  "why a change was made or who asked for it: tickets are not in the pack",
+  "author names and messages are whatever the committer typed",
+]
+
+[[control]]
+framework = "soc2"
+id = "CC8.1 / approves changes"
+requires = "A process approves system changes before implementation."
+source = "https://assets.ctfassets.net/rb9cdnjh59cm/5jT1narHNQNzt4JGlkd1gr/248661d08e42531329d147782a6f8854/Trust-services-criteria.pdf#page=46"
+ceiling = "not_shown"
+needs = ["human_approval_recorded"]
+shows = "Nothing. Passing checks are not an approval."
+does_not_show = ["who approved each change, or that anyone did: get pull-request approvals from the code host"]
+
+[[control]]
+framework = "soc2"
+id = "CC8.1 / segregation when deploying"
+requires = "Changes are deployed with segregation of responsibilities, so one person (or agent) cannot write, test and ship a change alone."
+source = "https://assets.ctfassets.net/rb9cdnjh59cm/5jT1narHNQNzt4JGlkd1gr/248661d08e42531329d147782a6f8854/Trust-services-criteria.pdf#page=46"
+ceiling = "not_shown"
+needs = ["independently_re_run"]
+shows = "Nothing yet. The agent that wrote the change also ran and signed its checks. A ledger countersignature does not change that: it shows when the ledger saw a record, not who ran it."
+does_not_show = ["that the checks were run by anyone other than the author; a ledger that re-runs or countersigns evidence is the planned fix"]
+
+[[control]]
+framework = "soc2"
+id = "CC8.1 / baseline configuration"
+requires = "A baseline configuration of IT technology and control systems is created and maintained."
+source = "https://assets.ctfassets.net/rb9cdnjh59cm/5jT1narHNQNzt4JGlkd1gr/248661d08e42531329d147782a6f8854/Trust-services-criteria.pdf#page=46"
+ceiling = "partial"
+needs = ["no_config_change"]
+shows = "The check configuration's hash is recorded for every run, and a change to it is flagged for a person."
+does_not_show = ["infrastructure or production configuration: only the check config is tracked"]
+
+[[control]]
+framework = "soc2"
+id = "Reliability of the evidence (information produced by the entity)"
+requires = "Auditors must judge whether evidence the company produced itself is complete and accurate before relying on it."
+source = "https://assets.ctfassets.net/rb9cdnjh59cm/2paxzm46AxmwDDSZGkdtFS/c01813c67d26de154898653c121a92ea/AAGSOP22E.pdf"
+ceiling = "partial"
+needs = ["producer_key_pinned"]
+shows = "Every record is signed, every log is hash-checked, and anyone can re-check it offline with the included verifier. The producer keys were pinned by whoever ran the export."
+does_not_show = [
+  "that a record was not forged: the signing key sits on the machine the agent uses",
+  "completeness beyond the range: commits outside base..head are not examined",
+]
+
+[[control]]
+framework = "soc2"
+id = "Records held outside the author's control"
+requires = "Evidence an auditor relies on is protected from later change or selective deletion by the people (or agents) it is about."
+source = "https://assets.ctfassets.net/rb9cdnjh59cm/2paxzm46AxmwDDSZGkdtFS/c01813c67d26de154898653c121a92ea/AAGSOP22E.pdf"
+ceiling = "partial"
+needs = ["countersigned"]
+shows = "Every counted run has a receipt from a pinned ledger: the ledger received exactly this record at that time and keeps it in an append-only log with a signed tree head and inclusion proof."
+does_not_show = [
+  "that the record was not forged before it reached the ledger: the agent still held the producer key",
+  "that the ledger operator is independent of the company being audited",
+  "that no run was kept away from the ledger: check the ledger's own export for that",
+]
+
+# HIPAA -----------------------------------------------------------------------
+
+[[control]]
+framework = "hipaa"
+id = "164.308(a)(8) evaluation after changes"
+requires = "Periodic technical and nontechnical evaluation, and subsequently in response to environmental or operational changes affecting the security of ePHI."
+source = "https://www.ecfr.gov/current/title-45/part-164/section-164.308#p-164.308(a)(8)"
+ceiling = "partial"
+needs = ["every_change_verified"]
+shows = "A per-change record that the configured checks ran and passed on the exact code."
+does_not_show = ["a security evaluation: the checks are whatever the repo configured, not a review of ePHI safeguards"]
+
+[[control]]
+framework = "hipaa"
+id = "164.308(a)(1)(ii)(A)-(B) risk analysis and management"
+requires = "An accurate and thorough risk analysis, and security measures that reduce risk to a reasonable level."
+source = "https://www.ecfr.gov/current/title-45/part-164/section-164.308#p-164.308(a)(1)(ii)(A)"
+ceiling = "not_shown"
+needs = []
+shows = "Nothing. vibecheck records checks; it does not assess risk."
+does_not_show = ["any risk analysis; this is the most common HIPAA enforcement finding and must come from the organization"]
+
+[[control]]
+framework = "hipaa"
+id = "164.312(b) audit controls"
+requires = "Mechanisms that record and examine activity in systems that contain or use ePHI."
+source = "https://www.ecfr.gov/current/title-45/part-164/section-164.312#p-164.312(b)"
+ceiling = "not_shown"
+needs = []
+shows = "Nothing. This is about activity on live systems holding ePHI; the pack covers development."
+does_not_show = ["runtime access logs of ePHI systems"]
+
+[[control]]
+framework = "hipaa"
+id = "164.316(b) documentation, kept 6 years"
+requires = "Written records of required actions and assessments, kept 6 years from creation or last effect."
+source = "https://www.ecfr.gov/current/title-45/part-164/section-164.316#p-164.316(b)(2)(i)"
+ceiling = "partial"
+needs = []
+shows = "A self-contained, signed record of each change's checks that can be stored and re-checked years later without vibecheck."
+does_not_show = ["that it is kept for 6 years: retention is the organization's job, and the ledger that would hold it is not built"]
+
+# ISO 27001 -------------------------------------------------------------------
+
+[[control]]
+framework = "iso27001"
+id = "A.8.29 security testing in development and acceptance"
+requires = "Security testing processes are defined and carried out in the development life cycle."
+source = "https://www.iso.org/standard/27001"
+ceiling = "partial"
+needs = ["every_change_verified"]
+shows = "The configured checks, with their kind labels (test, static-analysis, proof, security), ran on every change and passed."
+does_not_show = ["that the checks include security testing: kinds are labels the repo chose"]
+
+[[control]]
+framework = "iso27001"
+id = "A.8.32 change management"
+requires = "Changes are subject to change management procedures (ISO/IEC 27002:2022 8.32 guidance: assessing impact, authorization of changes, tests and acceptance, records of changes)."
+source = "https://www.iso.org/standard/27001"
+ceiling = "partial"
+needs = ["every_change_verified"]
+shows = "The testing and record-keeping parts, for every commit in the range."
+does_not_show = ["authorization of changes, or an assessment of their impact"]
+
+[[control]]
+framework = "iso27001"
+id = "A.5.3 segregation of duties"
+requires = "Conflicting duties and areas of responsibility are segregated (ISO/IEC 27002:2022 5.3 examples include initiating, approving and executing a change, and designing, implementing and reviewing code)."
+source = "https://www.iso.org/standard/27001"
+ceiling = "not_shown"
+needs = ["independently_re_run", "human_approval_recorded"]
+shows = "Nothing yet. The author of the change also ran and signed its checks."
+does_not_show = ["that anyone other than the author checked or approved the change"]
+
+[[control]]
+framework = "iso27001"
+id = "A.8.9 configuration management"
+requires = "Configurations, including security configurations, are established, documented, implemented, monitored and reviewed."
+source = "https://www.iso.org/standard/27001"
+ceiling = "partial"
+needs = ["no_config_change"]
+shows = "The check configuration's hash per run, with changes flagged."
+does_not_show = ["system or security configuration outside the check config"]
+
+[[control]]
+framework = "iso27001"
+id = "A.8.15 logging and 7.5.3 control of documented information"
+requires = "Logs are produced, stored, protected and analysed; records are protected and version-controlled."
+source = "https://www.iso.org/standard/27001"
+ceiling = "partial"
+needs = []
+shows = "Full check logs, hash-bound to signed records, with tampering detectable by the offline verifier."
+does_not_show = ["protection of the records against deletion: a pack can be withheld or regenerated without a ledger"]
+
+# FDA -------------------------------------------------------------------------
+
+[[control]]
+framework = "fda"
+id = "Premarket software guidance: software testing as part of verification and validation"
+requires = "Test protocols with expected and observed results and a pass/fail determination; enhanced documentation adds unit and integration test reports."
+source = "https://www.fda.gov/media/153781/download"
+ceiling = "partial"
+needs = ["every_change_verified"]
+shows = "Observed results (exit codes and full logs) and a pass/fail determination per check, per change."
+does_not_show = [
+  "test protocols or expected results: what each test should show is not written down (claims will add this)",
+  "traceability from requirements to tests",
+]
+
+[[control]]
+framework = "fda"
+id = "Premarket software guidance: software version history"
+requires = "Date, version and a brief description of all changes since the previously tested version."
+source = "https://www.fda.gov/media/153781/download"
+ceiling = "partial"
+needs = []
+shows = "Each commit, its date and message as git records them, and the evidence covering it."
+does_not_show = ["release versions: the pack works on commits, not released versions"]
+
+[[control]]
+framework = "fda"
+id = "ISO 13485 7.3.9 / IEC 62304 8.2 design change control"
+requires = "Before implementation, design and development changes are reviewed, verified, validated as appropriate, and approved (ISO 13485:2016 7.3.9, incorporated by 21 CFR 820.7; IEC 62304 8.2.1)."
+source = "https://www.fda.gov/media/189041/download"
+ceiling = "not_shown"
+needs = ["human_approval_recorded"]
+shows = "Verification records only."
+does_not_show = ["review and approval by a person before implementation", "validation against user needs"]
+
+[[control]]
+framework = "fda"
+id = "21 CFR 11.10(e), 11.50, 11.100 audit trail and electronic signatures"
+requires = "Secure, time-stamped audit trails recorded independently of the operator; signatures that show the signer's printed name, date and meaning, unique to one person."
+source = "https://www.ecfr.gov/current/title-21/part-11/section-11.10#p-11.10(e)"
+ceiling = "not_shown"
+needs = ["countersigned"]
+shows = "Nothing that counts. vibecheck signatures are machine keys, not a person's signature, and the time stamps come from the agent's own clock."
+does_not_show = [
+  "a Part 11 electronic signature",
+  "an audit trail recorded independently of the operator",
+]
+
+[[control]]
+framework = "fda"
+id = "General Principles of Software Validation 4.9 independence of review"
+requires = "Validation is better done by someone independent of the developer, especially for higher-risk software."
+source = "https://www.fda.gov/media/73141/download"
+ceiling = "not_shown"
+needs = ["independently_re_run"]
+shows = "Nothing yet. The developer (an agent) ran its own checks."
+does_not_show = ["independent verification"]
+
+# EU AI Act -------------------------------------------------------------------
+
+[[control]]
+framework = "eu-ai-act"
+id = "Art. 17(1)(d) examination, test and validation procedures"
+requires = "Providers of high-risk AI systems keep a quality management system with test and validation procedures before, during and after development."
+source = "https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng#art_17"
+ceiling = "partial"
+needs = ["every_change_verified"]
+shows = "Records that the configured checks ran on every change."
+does_not_show = ["the quality management system itself, or validation of the AI system's accuracy and robustness (Art. 15)"]
+
+[[control]]
+framework = "eu-ai-act"
+id = "Art. 11 and Annex IV technical documentation: test reports"
+requires = "Technical documentation includes validation and testing procedures and test logs and reports dated and signed by the responsible persons."
+source = "https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng#anx_IV"
+ceiling = "partial"
+needs = []
+shows = "Dated test logs and signed records."
+does_not_show = ["signatures by responsible persons: the records are signed by a machine key"]
+
+[[control]]
+framework = "eu-ai-act"
+id = "Art. 18 keep documentation 10 years"
+requires = "Providers keep technical documentation for 10 years after the system is placed on the market."
+source = "https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng#art_18"
+ceiling = "partial"
+needs = []
+shows = "A record that can be checked offline years later."
+does_not_show = ["that it is kept: retention is the provider's job"]
+
+# EU CRA ----------------------------------------------------------------------
+
+[[control]]
+framework = "eu-cra"
+id = "Annex VII technical documentation: reports of tests"
+requires = "Technical documentation includes the reports of tests carried out to verify conformity with the essential requirements."
+source = "https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng#anx_VII"
+ceiling = "partial"
+needs = ["every_change_verified"]
+shows = "Test records for every change in the range."
+does_not_show = ["that the tests cover the Annex I essential requirements"]
+
+[[control]]
+framework = "eu-cra"
+id = "Annex I Part II vulnerability handling: SBOM and regular security testing"
+requires = "Manufacturers identify components (including an SBOM) and test and review security regularly."
+source = "https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng#anx_I"
+ceiling = "not_shown"
+needs = []
+shows = "Nothing. The pack has no software bill of materials or vulnerability records."
+does_not_show = ["an SBOM", "vulnerability handling"]
+
+# SLSA ------------------------------------------------------------------------
+
+[[control]]
+framework = "slsa"
+id = "Build track levels"
+requires = "Build L1 needs provenance; L2 needs a hosted build platform that signs it; L3 needs a hardened, isolated platform."
+source = "https://slsa.dev/spec/v1.2/levels"
+ceiling = "not_shown"
+needs = []
+shows = "Provenance in the SLSA format for each run record. It claims no Build level: vibecheck checks code and builds no artifact, and its key is on the agent's machine."
+does_not_show = ["any SLSA Build level"]
+
+[[control]]
+framework = "slsa"
+id = "Source track levels"
+requires = "Source levels are attested by the source control system; Level 4 needs review by two trusted persons."
+source = "https://slsa.dev/spec/v1.2/source-requirements"
+ceiling = "not_shown"
+needs = []
+shows = "Test-result attestations about each attested tree, which SLSA lists as one kind of source attestation."
+does_not_show = ["any SLSA Source level: only the code host can claim one"]
+
+# Insurers --------------------------------------------------------------------
+
+[[control]]
+framework = "insurance"
+id = "Are code changes tested before release?"
+requires = "Technology E&O and cyber applications ask whether changes are tested (and how) before production."
+source = "https://madinsuranceusa.com/wp-content/uploads/MAD_Technology_Errors_and_Omissions_Questionnaire.pdf"
+ceiling = "supported"
+needs = ["every_change_verified"]
+shows = "Yes, for every commit in the range, with records anyone can re-check."
+does_not_show = ["the quality of the tests"]
+
+[[control]]
+framework = "insurance"
+id = "Are code changes peer reviewed and approved?"
+requires = "Applications ask whether changes are peer reviewed and signed off before release."
+source = "https://sites.hanover.com/linec/docs/114-10150.pdf"
+ceiling = "not_shown"
+needs = ["human_approval_recorded"]
+shows = "Nothing. Review and approval are not in the pack."
+does_not_show = ["peer review", "sign-off"]
+
+[[control]]
+framework = "insurance"
+id = "Is the stated behavior of each change shown?"
+requires = "Underwriting on agent-written software would need evidence that each change does what was intended, not only that checks pass."
+source = "https://www.armilla.ai/resources/lessons-from-a-year-of-underwriting-ai-liability-insurance"
+ceiling = "partial"
+needs = ["behavior_claims"]
+shows = "For every change, a claim (one sentence about behavior) whose test failed on the old code and passes on the new."
+does_not_show = ["that each claim's test checks what its sentence says: the same agent wrote both", "behavior nobody wrote a claim for"]

@@ -1,0 +1,139 @@
+version = 0
+# Checks run three at a time. A check's timeout counts from its start, so
+# checks that build in target/ (or target/verus) take turns rather than wait
+# on cargo's own lock inside their timeouts. ui-tests takes the target lock
+# too: its property test has its own 60 s limit and missed it beside the Rust
+# tests and a proof on a 2-CPU orb.
+parallel = 3
+
+[env]
+pass = ["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"]  # everything else is scrubbed
+cache_dirs = ["target", "examples/ui-app/node_modules"]  # vibecheck-owned caches, never the checkout's own
+
+[[setup]]
+run = "cargo fetch --locked"
+timeout_secs = 300
+
+[[setup]]
+run = "cd examples/ui-app && pnpm install --frozen-lockfile --prefer-offline"
+timeout_secs = 180
+
+[[check]]
+id = "fmt"
+kind = "static-analysis"
+run = "cargo fmt --all -- --check"
+required = true
+timeout_secs = 120
+
+[[check]]
+id = "tests"
+kind = "test"
+# cargo test --workspace, leaving out the test files a claim runs in full
+# (they still run, as those claims' tests); see the script.
+run = "./scripts/workspace-tests.sh"
+required = true
+timeout_secs = 900
+locks = ["target"]
+
+[[check]]
+id = "lint"
+kind = "static-analysis"
+run = "cargo clippy --workspace --all-targets --locked -- -D warnings"
+required = true
+timeout_secs = 900
+locks = ["target"]
+
+[[check]]
+id = "proof"
+kind = "proof"
+run = "./scripts/verus-verify.sh"
+required = true
+timeout_secs = 1800
+locks = ["verus"]
+
+[[check]]
+id = "simulation"
+kind = "simulation"
+run = "./simulation/scripts/verify-invariants.sh"
+required = true
+# The longest of the last 40 landings took 84 s; 600 leaves room for agent below
+# within the run's 7200 s.
+timeout_secs = 600
+locks = ["target"]
+
+[[check]]
+id = "kept-failures"
+kind = "simulation"
+run = "cargo run -q --locked -p vibecheck-sim -- audit simulation/vibecheck.sim-regressions.jsonl examples/health/sim/store.sim-regressions.jsonl examples/payments/test/properties/money_round_trip.sim-regressions.jsonl examples/payments/test/properties/refund_boundary.sim-regressions.jsonl examples/payments/test/properties/concurrent_refunds.sim-regressions.jsonl examples/payments/test/properties/concurrent_retries.sim-regressions.jsonl"
+required = true
+timeout_secs = 300
+locks = ["target"]
+
+# The Effect UI sample app (examples/ui-app): its type check, and the Play,
+# exhaustive and randomized tests behind its claims.
+[[check]]
+id = "ui-typecheck"
+kind = "static-analysis"
+run = "cd examples/ui-app && pnpm exec tsc -p ."
+required = true
+timeout_secs = 120
+locks = ["ui-app"]
+
+[[check]]
+id = "ui-tests"
+kind = "test"
+run = "cd examples/ui-app && pnpm exec vitest run"
+required = true
+timeout_secs = 300
+locks = ["ui-app", "target"]
+
+# Real clicks in headless Chromium (agent-browser), at two widths. The
+# tests above can't see layout: CSS that covers a button passes them.
+[[check]]
+id = "ui-real-click"
+kind = "test"
+run = "node examples/ui-app/test/browser/real-click.mjs"
+required = true
+timeout_secs = 120
+locks = ["ui-app"]
+
+# Each UI claim's test on the old code and the new, until vibecheck itself
+# does this. Not required yet: a claim added with a brand-new app can't be
+# shown to fail on old code that doesn't exist, so it would block that push.
+[[check]]
+id = "ui-claims"
+kind = "test"
+run = "node examples/ui-app/scripts/claims.mjs --base origin/main"
+required = false
+timeout_secs = 300
+locks = ["ui-app"]
+
+# The sample health service's proved core (examples/health, docs/proofs.md).
+[[check]]
+id = "health-proof"
+kind = "proof"
+run = "./scripts/verus-verify.sh examples/health/core"
+required = true
+timeout_secs = 300
+locks = ["verus"]
+
+[[check]]
+id = "agent"
+kind = "test"
+# The build is most of the time: a cold build takes 33 s quiet, and one
+# landing's took over 60 s beside proofs on a loaded 2-CPU orb. The tests
+# themselves take 1 s quiet and 5 s under load, so each test still fails
+# after 30 s, and a hang in them shows as a timeout, not a slow pass.
+run = "cargo build --locked -q -p vibecheck && VIBECHECK_BIN=target/debug/vibecheck node --test --test-timeout=30000 agent/mcp/"
+required = true
+timeout_secs = 300
+locks = ["target"]
+
+# Claim tests on the new code, two at a time (orbs have 2 CPUs). The UI
+# sample's claims all run pnpm in examples/ui-app, so they take one at a time.
+[claims]
+parallel = 2
+locks = [
+  { lock = "ui-app", files = ["examples/ui-app/**"] },
+]
+

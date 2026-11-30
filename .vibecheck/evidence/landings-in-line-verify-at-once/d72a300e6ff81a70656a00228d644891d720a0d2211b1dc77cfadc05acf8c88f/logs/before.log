@@ -1,0 +1,15 @@
+CLAIM-FAILED: landings in line verified one after another, not at the same time
+--- /tmp/tmp.nWd1PwE2Vy/out-c1
+land: lock taken
+vibecheck: PASS
+land: pushed 9a3b943 to origin/main
+--- /tmp/tmp.nWd1PwE2Vy/out-c2
+land: waiting in line: 1 landing(s) ahead
+land: lock taken
+vibecheck: PASS
+land: pushed f6ccb87 to origin/main
+--- /tmp/tmp.nWd1PwE2Vy/out-c3
+land: waiting in line: 2 landing(s) ahead
+land: lock taken
+vibecheck: PASS
+land: pushed 96c17fc to origin/main

@@ -1,0 +1,5 @@
+--- a/compliance/sample/pack/verify.py
++++ b/compliance/sample/pack/verify.py
+@@ -440 +440 @@
+-    k = 1
++    k = 2

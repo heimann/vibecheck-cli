@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/limits.rs
++++ b/crates/vibecheck-core/src/limits.rs
+@@ -71 +71 @@
+-pub const MAX_SAVED_LOGINS: usize = 32;
++pub const MAX_SAVED_LOGINS: usize = 33;

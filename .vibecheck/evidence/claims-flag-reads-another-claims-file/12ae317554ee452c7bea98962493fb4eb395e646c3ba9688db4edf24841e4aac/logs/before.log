@@ -1,0 +1,56 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-088af8d13479-44be3ca5356b345c-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
+     Running tests/claim_claims_path.rs (target/debug/build/vibecheck/06eb214d06213782/out/claim_claims_path-06eb214d06213782)
+
+running 1 test
+test claims_flag_reads_and_keeps_claims_from_another_file ... FAILED
+
+failures:
+
+---- claims_flag_reads_and_keeps_claims_from_another_file stdout ----
+
+thread 'claims_flag_reads_and_keeps_claims_from_another_file' (3615353) panicked at crates/vibecheck/tests/claim_claims_path.rs:65:5:
+CLAIM-FAILED: evidence add --claims sub/claims.toml refused a record for a claim it defines: 2
+
+--- stderr ---
+vibecheck: evidence add takes one record path
+usage:
+  vibecheck [--rerun] [--json] [verify flags]   check what you're on (skips the run if it is already proven)
+  vibecheck <commit|jj change|branch> [--base <ref>] [--json] [--offline]
+  vibecheck explain <commit|jj change|branch> [--claim <id>] [--json] [--offline]
+  vibecheck covers <path>... [--at <commit>] [--json]   which claims depend on these files
+  vibecheck logs <commit|jj change|branch> <check> [--tail <n>]
+  vibecheck history [<branch>] [--since YYYY-MM-DD] [--limit <n>] [--json] [--offline]
+  vibecheck init
+  vibecheck verify [--base <ref>] [--head <ref>] [--out <dir>] [--session <id>] [--keep-worktree] [--allow-dirty]
+                   [--nothing-to-show <why>]
+  vibecheck show <bundle|commit|branch> [--markdown]
+  vibecheck validate <bundle> [--commit <ref>] [--trusted-key <file>]...
+  vibecheck claims [<commit>] [--base <ref>] [--ledger-key <file>]... [--json]   every claim's state, from the evidence in the repo
+  vibecheck gate [<commit>] [--base <ref>] [--require self-signed|countersigned|re-run] [--ledger-key <file>]... [--json]
+                   exit 0 only if a passing run bundle covers this exact code and every claim holds
+  vibecheck evidence add <record.json|dir>   check a record another tool made, then commit it beside the code
+  vibecheck submit <bundle> --ledger <url> [--ledger-key <file>]... [--wait <secs>]
+                   (token from $VIBECHECK_LEDGER_TOKEN, else from vibecheck login)
+  vibecheck login --server <url> [--team <team> [--create-team]]   sign in, in a browser
+  vibecheck login --server <url> --team <team> --github-actions|--github-token
+                   an agent signs in with no human step; gets a token for one team that can only submit and read
+  vibecheck logout [--server <url>]
+  vibecheck whoami [--server <url>]
+  vibecheck token create <label> [--days <n>] [--read-only] [--server <url>]   an agent token for your team
+  vibecheck adopt [--replay <n>] [--need <n>] [--runs <n>] [--repo <owner/name>] [--main <branch>]
+                  [--matrix <key=value>]... [--gate [--vibecheck-rev <commit>]] [--no-github] [--json]
+                   from CI to vibecheck: read .github/workflows, write the checks, compare both, say what can switch off
+  vibecheck review [--base <ref>] [--head <ref>] [--session <id>] [--max-mutants <n>]
+                   [--reading <file>] [--packet] [--out <dir>] [--keep-worktree]
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    claims_flag_reads_and_keeps_claims_from_another_file
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_claims_path`

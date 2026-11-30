@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/flow/http.rs
++++ b/crates/vibecheck-core/src/flow/http.rs
+@@ -29 +29 @@
+-    let response = r.work.join(format!("{}.response", r.name));
++    let response = r.work.join(format!("", r.name));

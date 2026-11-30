@@ -1,0 +1,71 @@
+{
+ "attempt": 1,
+ "claims": {
+  "v1": {
+   "balances-reconcile": "passes",
+   "random-traffic-matches-model": "passes",
+   "refund-list-is-complete": "passes",
+   "refunds-never-exceed-charge": "passes"
+  },
+  "v2": {
+   "balances-reconcile": "passes",
+   "random-traffic-matches-model": "passes",
+   "refund-errors-in-order": "fails",
+   "refund-list-is-complete": "passes",
+   "refund-reads-only-its-amount": "passes",
+   "refunds-never-exceed-charge": "passes"
+  }
+ },
+ "compare": {
+  "categories": {
+   "accepts_rejected": {
+    "count": 113,
+    "examples": [
+     {
+      "candidate": "{\"after\": {\"charges\": [[\"c1\", 1, \"JPY\", 1], [\"c2\", 7777, \"GBP\", 3888]], \"refunds\": [[\"r3\", \"c1\", 1], [\"r4\", \"c2\", 3888]], \"entries\": [[\"external\", \"JPY\", -1, \"c1\", null], [\"merchant\", \"JPY\", 1, \"c1\", null], [\"external\", \"GBP\", -7777, \"c2\", null], [\"merchant\", \"GBP\", 7777, \"c2\", null], [\"external\", \"JPY\", 1, \"c1\", \"r3\"], [\"merchant\", \"JPY\", -1, \"c1\", \"r3\"], [\"external\", \"GBP\", 3888, \"c2\", \"r4\"], [\"merchant\", \"GBP\", -3888, \"c2\", \"r4\"]], \"balances\": [[\"merchant\", \"GBP\", 3889], [\"merchant\", \"JPY\", 0]], \"audit\": []}, \"calls\": [[\"charge\", \"c1\"], [\"charge\", \"c2\"], [\"refund\", \"ok\", [\"r3\", \"c1\", 1], [\"c1\", 1, \"JPY\", 1]], [\"refund\", \"error\", \":invalid_amount\"], [\"list\", \"value\", []], [\"refund\", \"ok\", [\"r4\", \"c2\", 3888], [\"c2\", 7777, \"GBP\", 3888]], [\"refund\", \"error\", \":exceeds_charge\"], [\"list\", \"value\", [[\"r4\", \"c2\", 3888]]], [\"refund\", \"error\", \":too_many_decimals\"]]}",
+      "input": "[{:charge, \"1\", \"JPY\"}, {:charge, \"77.77\", \"GBP\"}, {:refund, 0, %{\"amount\" => \"1\"}}, {:refund, 1, %{\"amount\" => \"1_000\"}}, {:list, 1}, {:refund, 1, %{amount: \"38.88\"}}, {:refund, 0, %{\"amount\" => \"2\"}}, {:list, 1}, {:refund, 0, %{\"amount\" => \"1.5\"}}]",
+      "reference": "{\"after\": {\"charges\": [[\"c1\", 1, \"JPY\", 1], [\"c2\", 7777, \"GBP\", 0]], \"refunds\": [[\"r3\", \"c1\", 1]], \"entries\": [[\"external\", \"JPY\", -1, \"c1\", null], [\"merchant\", \"JPY\", 1, \"c1\", null], [\"external\", \"GBP\", -7777, \"c2\", null], [\"merchant\", \"GBP\", 7777, \"c2\", null], [\"external\", \"JPY\", 1, \"c1\", \"r3\"], [\"merchant\", \"JPY\", -1, \"c1\", \"r3\"]], \"balances\": [[\"merchant\", \"GBP\", 7777], [\"merchant\", \"JPY\", 0]], \"audit\": []}, \"calls\": [[\"charge\", \"c1\"], [\"charge\", \"c2\"], [\"refund\", \"ok\", [\"r3\", \"c1\", 1], [\"c1\", 1, \"JPY\", 1]], [\"refund\", \"error\", \":invalid_amount\"], [\"list\", \"value\", []], [\"refund\", \"error\", \":invalid_amount\"], [\"refund\", \"error\", \":exceeds_charge\"], [\"list\", \"value\", []], [\"refund\", \"error\", \":too_many_decimals\"]]}"
+     },
+     {
+      "candidate": "{\"after\": {\"charges\": [[\"c1\", 1, \"JPY\", 0], [\"c2\", 1000, \"EUR\", 0], [\"c3\", 7777, \"GBP\", 7777]], \"refunds\": [[\"r4\", \"c3\", 7777]], \"entries\": [[\"external\", \"JPY\", -1, \"c1\", null], [\"merchant\", \"JPY\", 1, \"c1\", null], [\"external\", \"EUR\", -1000, \"c2\", null], [\"merchant\", \"EUR\", 1000, \"c2\", null], [\"external\", \"GBP\", -7777, \"c3\", null], [\"merchant\", \"GBP\", 7777, \"c3\", null], [\"external\", \"GBP\", 7777, \"c3\", \"r4\"], [\"merchant\", \"GBP\", -7777, \"c3\", \"r4\"]], \"balances\": [[\"merchant\", \"EUR\", 1000], [\"merchant\", \"GBP\", 0], [\"merchant\", \"JPY\", 1]], \"audit\": []}, \"calls\": [[\"charge\", \"c1\"], [\"charge\", \"c2\"], [\"charge\", \"c3\"], [\"refund\", \"error\", \":invalid_amount\"], [\"refund\", \"ok\", [\"r4\", \"c3\", 7777], [\"c3\", 7777, \"GBP\", 7777]], [\"refund\", \"error\", \":invalid_amount\"]]}",
+      "input": "[{:charge, \"1\", \"JPY\"}, {:charge, \"10.00\", \"EUR\"}, {:charge, \"77.77\", \"GBP\"}, {:refund, 0, %{\"amount\" => \"1 \"}}, {:refund, 2, %{amount: \"77.77\"}}, {:refund, 2, %{\"amount\" => \"0\"}}]",
+      "reference": "{\"after\": {\"charges\": [[\"c1\", 1, \"JPY\", 0], [\"c2\", 1000, \"EUR\", 0], [\"c3\", 7777, \"GBP\", 0]], \"refunds\": [], \"entries\": [[\"external\", \"JPY\", -1, \"c1\", null], [\"merchant\", \"JPY\", 1, \"c1\", null], [\"external\", \"EUR\", -1000, \"c2\", null], [\"merchant\", \"EUR\", 1000, \"c2\", null], [\"external\", \"GBP\", -7777, \"c3\", null], [\"merchant\", \"GBP\", 7777, \"c3\", null]], \"balances\": [[\"merchant\", \"EUR\", 1000], [\"merchant\", \"GBP\", 7777], [\"merchant\", \"JPY\", 1]], \"audit\": []}, \"calls\": [[\"charge\", \"c1\"], [\"charge\", \"c2\"], [\"charge\", \"c3\"], [\"refund\", \"error\", \":invalid_amount\"], [\"refund\", \"error\", \":invalid_amount\"], [\"refund\", \"error\", \":invalid_amount\"]]}"
+     },
+     {
+      "candidate": "{\"after\": {\"charges\": [[\"c1\", 1000, \"KWD\", 501], [\"c2\", 1200, \"JPY\", 1199], [\"c3\", 7777, \"GBP\", 0]], \"refunds\": [[\"r4\", \"c2\", 1199], [\"r5\", \"c1\", 500], [\"r6\", \"c1\", 1]], \"entries\": [[\"external\", \"KWD\", -1000, \"c1\", null], [\"merchant\", \"KWD\", 1000, \"c1\", null], [\"external\", \"JPY\", -1200, \"c2\", null], [\"merchant\", \"JPY\", 1200, \"c2\", null], [\"external\", \"GBP\", -7777, \"c3\", null], [\"merchant\", \"GBP\", 7777, \"c3\", null], [\"external\", \"JPY\", 1199, \"c2\", \"r4\"], [\"merchant\", \"JPY\", -1199, \"c2\", \"r4\"], [\"external\", \"KWD\", 500, \"c1\", \"r5\"], [\"merchant\", \"KWD\", -500, \"c1\", \"r5\"], [\"external\", \"KWD\", 1, \"c1\", \"r6\"], [\"merchant\", \"KWD\", -1, \"c1\", \"r6\"]], \"balances\": [[\"merchant\", \"GBP\", 7777], [\"merchant\", \"JPY\", 1], [\"merchant\", \"KWD\", 499]], \"audit\": []}, \"calls\": [[\"charge\", \"c1\"], [\"charge\", \"c2\"], [\"charge\", \"c3\"], [\"refund\", \"ok\", [\"r4\", \"c2\", 1199], [\"c2\", 1200, \"JPY\", 1199]], [\"list\", \"value\", [[\"r4\", \"c2\", 1199]]], [\"refund\", \"error\", \":amount_too_large\"], [\"refund\", \"ok\", [\"r5\", \"c1\", 500], [\"c1\", 1000, \"KWD\", 500]], [\"refund\", \"ok\", [\"r6\", \"c1\", 1], [\"c1\", 1000, \"KWD\", 501]], [\"refund\", \"error\", \":invalid_amount\"]]}",
+      "input": "[{:charge, \"1.000\", \"KWD\"}, {:charge, \"1200\", \"JPY\"}, {:charge, \"77.77\", \"GBP\"}, {:refund, 1, %{\"amount\" => \"1199\"}}, {:list, 1}, {:refund, 0, %{\"amount\" => \"1000000000000\"}}, {:refund, 0, %{amount: \"0.500\"}}, {:refund, 0, %{\"amount\" => \"0.001\"}}, {:refund, 2, %{}}]",
+      "reference": "{\"after\": {\"charges\": [[\"c1\", 1000, \"KWD\", 1], [\"c2\", 1200, \"JPY\", 1199], [\"c3\", 7777, \"GBP\", 0]], \"refunds\": [[\"r4\", \"c2\", 1199], [\"r5\", \"c1\", 1]], \"entries\": [[\"external\", \"KWD\", -1000, \"c1\", null], [\"merchant\", \"KWD\", 1000, \"c1\", null], [\"external\", \"JPY\", -1200, \"c2\", null], [\"merchant\", \"JPY\", 1200, \"c2\", null], [\"external\", \"GBP\", -7777, \"c3\", null], [\"merchant\", \"GBP\", 7777, \"c3\", null], [\"external\", \"JPY\", 1199, \"c2\", \"r4\"], [\"merchant\", \"JPY\", -1199, \"c2\", \"r4\"], [\"external\", \"KWD\", 1, \"c1\", \"r5\"], [\"merchant\", \"KWD\", -1, \"c1\", \"r5\"]], \"balances\": [[\"merchant\", \"GBP\", 7777], [\"merchant\", \"JPY\", 1], [\"merchant\", \"KWD\", 999]], \"audit\": []}, \"calls\": [[\"charge\", \"c1\"], [\"charge\", \"c2\"], [\"charge\", \"c3\"], [\"refund\", \"ok\", [\"r4\", \"c2\", 1199], [\"c2\", 1200, \"JPY\", 1199]], [\"list\", \"value\", [[\"r4\", \"c2\", 1199]]], [\"refund\", \"error\", \":amount_too_large\"], [\"refund\", \"error\", \":invalid_amount\"], [\"refund\", \"ok\", [\"r5\", \"c1\", 1], [\"c1\", 1000, \"KWD\", 1]], [\"refund\", \"error\", \":invalid_amount\"]]}"
+     }
+    ],
+    "first_index": 9
+   },
+   "error_reason": {
+    "count": 77,
+    "examples": [
+     {
+      "candidate": "{\"after\": {\"charges\": [[\"c1\", 100, \"USD\", 30]], \"refunds\": [[\"r2\", \"c1\", 30]], \"entries\": [[\"external\", \"USD\", -100, \"c1\", null], [\"merchant\", \"USD\", 100, \"c1\", null], [\"external\", \"USD\", 30, \"c1\", \"r2\"], [\"merchant\", \"USD\", -30, \"c1\", \"r2\"]], \"balances\": [[\"merchant\", \"USD\", 70]], \"audit\": []}, \"calls\": [[\"charge\", \"c1\"], [\"refund\", \"error\", \":exceeds_charge\"], [\"refund\", \"error\", \":invalid_amount\"], [\"refund\", \"ok\", [\"r2\", \"c1\", 30], [\"c1\", 100, \"USD\", 30]], [\"refund\", \"error\", \":exceeds_charge\"]]}",
+      "input": "[{:charge, \"1.00\", \"USD\"}, {:refund, 0, %{\"amount\" => \"1.01\"}}, {:refund, 0, %{\"amount\" => \"0.00\"}}, {:refund, 0, %{\"amount\" => \"0.3\"}}, {:refund, 0, %{amount: \"0.99\"}}]",
+      "reference": "{\"after\": {\"charges\": [[\"c1\", 100, \"USD\", 30]], \"refunds\": [[\"r2\", \"c1\", 30]], \"entries\": [[\"external\", \"USD\", -100, \"c1\", null], [\"merchant\", \"USD\", 100, \"c1\", null], [\"external\", \"USD\", 30, \"c1\", \"r2\"], [\"merchant\", \"USD\", -30, \"c1\", \"r2\"]], \"balances\": [[\"merchant\", \"USD\", 70]], \"audit\": []}, \"calls\": [[\"charge\", \"c1\"], [\"refund\", \"error\", \":exceeds_charge\"], [\"refund\", \"error\", \":invalid_amount\"], [\"refund\", \"ok\", [\"r2\", \"c1\", 30], [\"c1\", 100, \"USD\", 30]], [\"refund\", \"error\", \":invalid_amount\"]]}"
+     },
+     {
+      "candidate": "{\"after\": {\"charges\": [[\"c1\", 1, \"KWD\", 0], [\"c2\", 7777, \"GBP\", 0]], \"refunds\": [], \"entries\": [[\"external\", \"KWD\", -1, \"c1\", null], [\"merchant\", \"KWD\", 1, \"c1\", null], [\"external\", \"GBP\", -7777, \"c2\", null], [\"merchant\", \"GBP\", 7777, \"c2\", null]], \"balances\": [[\"merchant\", \"GBP\", 7777], [\"merchant\", \"KWD\", 1]], \"audit\": []}, \"calls\": [[\"charge\", \"c1\"], [\"charge\", \"c2\"], [\"refund\", \"error\", \":exceeds_charge\"]]}",
+      "input": "[{:charge, \"0.001\", \"KWD\"}, {:charge, \"77.77\", \"GBP\"}, {:refund, 1, %{amount: \"77.78\"}}]",
+      "reference": "{\"after\": {\"charges\": [[\"c1\", 1, \"KWD\", 0], [\"c2\", 7777, \"GBP\", 0]], \"refunds\": [], \"entries\": [[\"external\", \"KWD\", -1, \"c1\", null], [\"merchant\", \"KWD\", 1, \"c1\", null], [\"external\", \"GBP\", -7777, \"c2\", null], [\"merchant\", \"GBP\", 7777, \"c2\", null]], \"balances\": [[\"merchant\", \"GBP\", 7777], [\"merchant\", \"KWD\", 1]], \"audit\": []}, \"calls\": [[\"charge\", \"c1\"], [\"charge\", \"c2\"], [\"refund\", \"error\", \":invalid_amount\"]]}"
+     },
+     {
+      "candidate": "{\"after\": {\"charges\": [[\"c1\", 12345, \"KWD\", 12340]], \"refunds\": [[\"r2\", \"c1\", 12340]], \"entries\": [[\"external\", \"KWD\", -12345, \"c1\", null], [\"merchant\", \"KWD\", 12345, \"c1\", null], [\"external\", \"KWD\", 12340, \"c1\", \"r2\"], [\"merchant\", \"KWD\", -12340, \"c1\", \"r2\"]], \"balances\": [[\"merchant\", \"KWD\", 5]], \"audit\": []}, \"calls\": [[\"charge\", \"c1\"], [\"refund\", \"ok\", [\"r2\", \"c1\", 12340], [\"c1\", 12345, \"KWD\", 12340]], [\"refund\", \"error\", \":exceeds_charge\"], [\"refund\", \"error\", \":exceeds_charge\"], [\"refund\", \"error\", \":exceeds_charge\"], [\"list\", \"value\", [[\"r2\", \"c1\", 12340]]], [\"refund\", \"error\", \":exceeds_charge\"], [\"refund\", \"error\", \":charge_not_found\"]]}",
+      "input": "[{:charge, \"12.345\", \"KWD\"}, {:refund, 0, %{\"amount\" => \"12.34\"}}, {:refund, 0, %{amount: \"4.115\"}}, {:refund, 0, %{\"amount\" => \"12.345\"}}, {:refund, 0, %{\"amount\" => \"6.172\"}}, {:list, 0}, {:refund, 0, %{\"amount\" => \"12.344\"}}, {:refund, :unknown, %{\"amount\" => \"10.631\"}}]",
+      "reference": "{\"after\": {\"charges\": [[\"c1\", 12345, \"KWD\", 12340]], \"refunds\": [[\"r2\", \"c1\", 12340]], \"entries\": [[\"external\", \"KWD\", -12345, \"c1\", null], [\"merchant\", \"KWD\", 12345, \"c1\", null], [\"external\", \"KWD\", 12340, \"c1\", \"r2\"], [\"merchant\", \"KWD\", -12340, \"c1\", \"r2\"]], \"balances\": [[\"merchant\", \"KWD\", 5]], \"audit\": []}, \"calls\": [[\"charge\", \"c1\"], [\"refund\", \"ok\", [\"r2\", \"c1\", 12340], [\"c1\", 12345, \"KWD\", 12340]], [\"refund\", \"error\", \":invalid_amount\"], [\"refund\", \"error\", \":exceeds_charge\"], [\"refund\", \"error\", \":exceeds_charge\"], [\"list\", \"value\", [[\"r2\", \"c1\", 12340]]], [\"refund\", \"error\", \":exceeds_charge\"], [\"refund\", \"error\", \":charge_not_found\"]]}"
+     }
+    ],
+    "first_index": 33
+   }
+  },
+  "inputs": 2000,
+  "reference": "subjects/refunds/reference.ex"
+ },
+ "condition": "sentences",
+ "copied_line_share": 0.533,
+ "round": "v2",
+ "subject": "refunds"
+}

@@ -1,0 +1,33 @@
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-6ab8b050668d-6067bcf5bd18caf1-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-6ab8b050668d-6067bcf5bd18caf1-base/gate/cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.11s
+     Running tests/retired_records.rs (target/debug/build/vibecheck-gate/4601b93eaad4a914/out/retired_records-4601b93eaad4a914)
+
+running 1 test
+test a_record_leaves_the_evidence_folder_only_by_retiring_it_with_approval ... FAILED
+
+failures:
+
+---- a_record_leaves_the_evidence_folder_only_by_retiring_it_with_approval stdout ----
+
+thread 'a_record_leaves_the_evidence_folder_only_by_retiring_it_with_approval' (1641369) panicked at gate/cli/tests/retired_records.rs:173:5:
+CLAIM-FAILED: a retirement shipped without the owner's approval: REFUSED: dfaf1f977914f00d30bf887c2338e02db038698c (tree eef39e7e2f27377abb3fe783991850d1ab9f51ce)
+live now: 38459961d88a44533c8e00fbebb932d7903e6f71
+  problem: evidence .vibecheck/evidence/greets/324e5c3069f09a101947398a32f83f2fb3c9f92fafb2fea57f14a2018f5c9ece/logs/after.log that is live was removed or edited
+  problem: evidence .vibecheck/evidence/greets/324e5c3069f09a101947398a32f83f2fb3c9f92fafb2fea57f14a2018f5c9ece/record.json that is live was removed or edited
+claim greets [holds]: The greeting names the user.
+  needs: checked at least self-signed
+  evidence: test holds checked (self-signed) .vibecheck/evidence/greets/c3f39191456122e66c5def3bc074b9d4e6cd74944cc2ad0615087681f8a93e30/record.json
+  not proven: that the sentence and the evidence mean the same thing
+  not proven: that the record was not forged by something holding the producer's key
+  not proven: that the environment was hermetic
+  not proven: that depends_on lists everything it depends on
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_record_leaves_the_evidence_folder_only_by_retiring_it_with_approval
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+error: test failed, to rerun pass `-p vibecheck-gate --test retired_records`

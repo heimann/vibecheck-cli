@@ -1,0 +1,17 @@
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3776be17d5ba-88d504f296aaad92/crates/vibecheck-core)
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3776be17d5ba-88d504f296aaad92/simulation)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3776be17d5ba-88d504f296aaad92/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3776be17d5ba-88d504f296aaad92/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3776be17d5ba-88d504f296aaad92/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3776be17d5ba-88d504f296aaad92/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3776be17d5ba-88d504f296aaad92/crates/vibecheck)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 20.29s
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3776be17d5ba-88d504f296aaad92/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.72s
+     Running tests/simulation_records.rs (target/debug/build/vibecheck-audit/c2144f45fb5b474d/out/simulation_records-c2144f45fb5b474d)
+
+running 1 test
+test simulation_records_are_rechecked_offline ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.43s
+

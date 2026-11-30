@@ -1,0 +1,100 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/c27130b770bbfc2c/out/claim_adopt-c27130b770bbfc2c)
+
+running 1 test
+test replays_pick_finished_failures_and_skipped_runs_are_named ... FAILED
+
+failures:
+
+---- replays_pick_finished_failures_and_skipped_runs_are_named stdout ----
+
+thread 'replays_pick_finished_failures_and_skipped_runs_are_named' (1954935) panicked at crates/vibecheck/tests/claim_adopt.rs:433:5:
+CLAIM-FAILED: replays did not pick CI's finished runs, or a run left out was not named:
+--- replay ---
+vibecheck adopt: 2 CI jobs that check merges; 1 mirrored by vibecheck, 0 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [~] NOT YET             ci.yml / Unit tests
+      0 runs agree (none of them a failure both caught); 1 needed
+  [-] KEEP IN CI          ci.yml / release
+      deploys (environment "production")
+  [ ] NOT MIRRORED        ci.yml / docs
+      - step "Run someone/publish-docs@v2": it uses the action someone/publish-docs, which vibecheck can't run; add a [[check]] that does the same by hand
+Left out, since they decide nothing: 1 checkout step, 1 cache step
+
+Side by side
+  4 push and merge-queue runs read from github.com/example/app; 0 on code vibecheck also ran
+  4 on code vibecheck has no run of
+  pull request runs are left out: CI tests their merge with the base, not their own code
+  not replayed: --replay needs vibecheck.toml committed and nothing else uncommitted
+
+Files
+  kept vibecheck.toml (already there; vibecheck adopt never rewrites it)
+  runs here are signed with key 5fd14a51e92a8d8f
+  wrote claims.toml: no claims yet, and one example
+  wrote AGENTS.md: how agents check changes and write claims
+
+Next
+  1. Review and commit what vibecheck adopt wrote (git add vibecheck.toml claims.toml AGENTS.md .gitignore), then run it again.
+  2. For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.
+  3. Run `vibecheck adopt --replay 5` to run vibecheck on 5 of CI's commits (CI's failures first) and compare. A job needs a failure both caught before it is safe.
+  4. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+
+--- replays ---
+
+--- later ---
+vibecheck adopt: 2 CI jobs that check merges; 1 mirrored by vibecheck, 0 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [~] NOT YET             ci.yml / Unit tests
+      0 runs agree (none of them a failure both caught); 1 needed
+  [-] KEEP IN CI          ci.yml / release
+      deploys (environment "production")
+  [ ] NOT MIRRORED        ci.yml / docs
+      - step "Run someone/publish-docs@v2": it uses the action someone/publish-docs, which vibecheck can't run; add a [[check]] that does the same by hand
+Left out, since they decide nothing: 1 checkout step, 1 cache step
+
+Side by side
+  2 push and merge-queue runs read from github.com/example/app; 0 on code vibecheck also ran
+  2 on code vibecheck has no run of
+  pull request runs are left out: CI tests their merge with the base, not their own code
+
+Files
+  kept vibecheck.toml (already there; vibecheck adopt never rewrites it)
+  runs here are signed with key 5fd14a51e92a8d8f
+  kept claims.toml (already there)
+  kept AGENTS.md (its vibecheck section is current)
+
+Next
+  1. Review and commit what vibecheck adopt wrote (git add vibecheck.toml claims.toml AGENTS.md .gitignore), then run it again.
+  2. For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.
+  3. Run `vibecheck adopt --replay 5` to run vibecheck on 5 of CI's commits (CI's failures first) and compare. A job needs a failure both caught before it is safe.
+  4. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    replays_pick_finished_failures_and_skipped_runs_are_named
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.60s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

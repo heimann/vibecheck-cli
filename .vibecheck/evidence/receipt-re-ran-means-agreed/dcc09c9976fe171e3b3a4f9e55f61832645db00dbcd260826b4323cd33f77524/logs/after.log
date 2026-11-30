@@ -1,0 +1,9 @@
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-6ab8b050668d-6067bcf5bd18caf1/crates/vibecheck-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.26s
+     Running tests/receipt_rerun.rs (target/debug/build/vibecheck-core/2fb9a9e5811f0991/out/receipt_rerun-2fb9a9e5811f0991)
+
+running 1 test
+test a_receipt_says_re_ran_only_for_a_rerun_that_agreed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,52 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-318d76fdc746-1136d452eff14827-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s
+     Running tests/claim_records_sim_driver.rs (target/debug/build/vibecheck/551fe454e4c13d66/out/claim_records_sim_driver-551fe454e4c13d66)
+
+running 1 test
+test a_simulation_claim_without_a_report_does_not_drop_the_other_records ... FAILED
+
+failures:
+
+---- a_simulation_claim_without_a_report_does_not_drop_the_other_records stdout ----
+
+thread 'a_simulation_claim_without_a_report_does_not_drop_the_other_records' (2707849) panicked at crates/vibecheck/tests/claim_records_sim_driver.rs:54:5:
+CLAIM-FAILED: verify did not commit a record for each claim it ran: []
+vibecheck: PASS: change shown, nothing else broke
+  head 289f5be597440f0bae37687eed9cd7e55f6a1771 (tree 03c08b682357a01bf7e9c43cf4d96444826fd3af)
+  base 74b7a83c1c7f0d2caada59445066726e7270b522
+  change: 4 files, +20 -1
+  ok           ok                0.0s  required  logs/ok.log
+  [+] SHOWN / SELF-SIGNED  new claim names-link: Each collection name links to its collection.
+      before (base)  failed, as it should: AssertionError: no link in row
+      after          ok
+  [+] SHOWN / SELF-SIGNED  new claim random-rows-link: Random rows all link.
+      before (base)  failed, as it should: AssertionError: no link
+      after          ok
+not proven:
+  - that the checks are meaningful (a test that asserts nothing still passes)
+  - that the bundle was not forged by something with access to the signing key
+  - that the environment was hermetic (global toolchain, network, and shared caches can differ from CI)
+  - the repo URL and the agent session id, which are self-reported
+  - that each claim's test checks what its sentence says (the same agent wrote both)
+bundle: /tmp/vibecheck-claim-records-sim-driver-2707848/repo/.vibecheck/out/289f5be597440f0bae37687eed9cd7e55f6a1771/attestation.json
+
+--- stderr ---
+vibecheck: checking 289f5be597440f0bae37687eed9cd7e55f6a1771 in /tmp/vibecheck-claim-records-sim-driver-2707848/home/.cache/vibecheck/worktrees/vibecheck-289f5be59744-b0cc1b7d2daaecbd
+vibecheck: running ok: echo ok
+vibecheck: running names-link: sh tests/link.sh
+vibecheck: running random-rows-link: sh tests/sim.sh
+vibecheck: checking claims against the base 74b7a83c1c7f0d2caada59445066726e7270b522 in /tmp/vibecheck-claim-records-sim-driver-2707848/home/.cache/vibecheck/worktrees/vibecheck-289f5be59744-b0cc1b7d2daaecbd-base
+vibecheck: running names-link: sh tests/link.sh
+vibecheck: running random-rows-link: sh tests/sim.sh
+vibecheck: warning: evidence records not written; the bundle holds the same runs: simulation inputs do not match the log's last line
+vibecheck: proof committed as 0ea01389e4ff
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_simulation_claim_without_a_report_does_not_drop_the_other_records
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_records_sim_driver`

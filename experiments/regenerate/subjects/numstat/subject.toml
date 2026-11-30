@@ -1,0 +1,4 @@
+source = "crates/vibecheck-core/src/change.rs"
+source_commit = "c18f970b860dd2f9fd1aab351edcf23030234e01"
+dependencies = []
+called = ["parse_numstat"]

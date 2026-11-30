@@ -1,0 +1,12 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-9159c069ab0c-b3cd5dc5a794b175/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.26s
+     Running tests/claim_tables.rs (target/debug/build/vibecheck/b9f3009cf1fbc1b5/out/claim_tables-b9f3009cf1fbc1b5)
+
+running 1 test
+test verify_reads_claims_with_the_optional_tables ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+

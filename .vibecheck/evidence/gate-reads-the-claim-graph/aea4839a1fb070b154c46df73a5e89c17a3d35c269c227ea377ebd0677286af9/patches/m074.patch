@@ -1,0 +1,5 @@
+--- a/crates/vibecheck/src/login_cmd.rs
++++ b/crates/vibecheck/src/login_cmd.rs
+@@ -15 +15 @@
+-        create_team: false,
++        create_team: true,

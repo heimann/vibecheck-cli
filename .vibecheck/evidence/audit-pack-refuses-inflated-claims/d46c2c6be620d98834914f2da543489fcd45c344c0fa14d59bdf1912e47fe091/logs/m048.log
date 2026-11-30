@@ -1,0 +1,15 @@
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/crates/vibecheck-core)
+error: argument never used
+   --> crates/vibecheck-core/src/validate.rs:134:36
+    |
+134 |             return Err(format!("", k.id));
+    |                                --  ^^^^ argument never used
+    |                                |
+    |                                formatting specifier missing
+    |
+help: format specifiers use curly braces, consider adding a format specifier
+    |
+134 |             return Err(format!("{}", k.id));
+    |                                 ++
+
+error: could not compile `vibecheck-core` (lib) due to 1 previous error

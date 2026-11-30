@@ -1,0 +1,5 @@
+--- a/compliance/src/git.rs
++++ b/compliance/src/git.rs
+@@ -134 +134 @@
+-            let entry = std::str::from_utf8(entry).map_err(|_| "git printed a non-UTF-8 path")?;
++            let entry = std::str::from_utf8(entry).map_err(|_| "")?;

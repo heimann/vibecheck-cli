@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3724a7d2bb3e-ce3a4608086fa10c/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.76s
+     Running tests/claim_exec_bit.rs (target/debug/build/vibecheck/aaefe186790c7c11/out/claim_exec_bit-aaefe186790c7c11)
+
+running 1 test
+test an_executable_test_script_runs_on_the_old_code ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+

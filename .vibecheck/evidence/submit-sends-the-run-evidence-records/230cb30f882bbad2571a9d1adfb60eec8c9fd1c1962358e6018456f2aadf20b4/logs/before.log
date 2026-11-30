@@ -1,0 +1,32 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-088af8d13479-44be3ca5356b345c-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.43s
+     Running tests/claim_submit_records.rs (target/debug/build/vibecheck/8500d09095f65f50/out/claim_submit_records-8500d09095f65f50)
+
+running 1 test
+test submit_sends_the_runs_evidence_records_and_commits_their_receipts ... FAILED
+
+failures:
+
+---- submit_sends_the_runs_evidence_records_and_commits_their_receipts stdout ----
+
+thread 'submit_sends_the_runs_evidence_records_and_commits_their_receipts' (3615538) panicked at crates/vibecheck/tests/claim_submit_records.rs:126:5:
+CLAIM-FAILED: submit did not send the run's evidence record: 0
+ok: sent the bundle and 3 logs to http://127.0.0.1:34341
+ok: receipt checked: entry 0 in a log of 1, received 2026-11-29T00:00:00Z, submitted as "test"
+ok: countersigned by pinned ledger key fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef43fb33e252ef7ff552263889
+ledger checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed
+ledger did not check: tree_matches, claim_matches_repo, re_ran
+not proven: that the run was not forged by something holding the agent's key
+receipt: /tmp/vibecheck-claim-submit-records-3615537/repo/.vibecheck/out/451f214989d46cee718ae30f2af3817979b84641/receipt.json
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    submit_sends_the_runs_evidence_records_and_commits_their_receipts
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_submit_records`

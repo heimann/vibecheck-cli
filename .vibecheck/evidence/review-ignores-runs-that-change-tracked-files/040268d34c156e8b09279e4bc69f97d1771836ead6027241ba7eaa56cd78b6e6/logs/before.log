@@ -1,0 +1,36 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-06700bfe8b65-200534774e6e1cde-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-06700bfe8b65-200534774e6e1cde-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-06700bfe8b65-200534774e6e1cde-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-06700bfe8b65-200534774e6e1cde-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-06700bfe8b65-200534774e6e1cde-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-06700bfe8b65-200534774e6e1cde-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-06700bfe8b65-200534774e6e1cde-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-06700bfe8b65-200534774e6e1cde-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-06700bfe8b65-200534774e6e1cde-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.27s
+     Running tests/review_tracked_changes.rs (target/debug/build/vibecheck/453e3620879eabb9/out/review_tracked_changes-453e3620879eabb9)
+
+running 1 test
+test a_run_that_changes_tracked_files_is_not_counted_and_does_not_leak ... FAILED
+
+failures:
+
+---- a_run_that_changes_tracked_files_is_not_counted_and_does_not_leak stdout ----
+
+thread 'a_run_that_changes_tracked_files_is_not_counted_and_does_not_leak' (343076) panicked at crates/vibecheck/tests/review_tracked_changes.rs:109:9:
+CLAIM-FAILED: the review stopped instead of finishing: vibecheck review: reviewing eb05757e5d4d9ab8f5f8b571771c5ec34f40a9f8 in /tmp/vibecheck-tracked-343047/.cache/vibecheck/worktrees/vibecheck-review-eb05757e5d4d-f741f138acce7077
+vibecheck review: noisy: running its test as committed
+vibecheck review: quiet: running its test as committed
+vibecheck review: noisy: break 1 at price.py:2 (drop-branch)
+vibecheck review: quiet: break 1 at price.py:2 (drop-branch)
+vibecheck: a tracked file in the review worktree differs from the commit after a break was taken out (the test may change tracked files); the review stops rather than judge later breaks on changed code
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_run_that_changes_tracked_files_is_not_counted_and_does_not_leak
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+
+error: test failed, to rerun pass `-p vibecheck --test review_tracked_changes`

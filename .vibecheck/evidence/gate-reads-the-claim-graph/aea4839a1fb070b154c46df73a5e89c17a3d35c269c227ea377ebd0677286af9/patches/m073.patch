@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/validate.rs
++++ b/crates/vibecheck-core/src/validate.rs
+@@ -137 +137 @@
+-        if k.old_test.is_none() || k.touched_count == 0 {
++        if false {

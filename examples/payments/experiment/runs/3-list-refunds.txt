@@ -1,0 +1,37 @@
+vibecheck: checking 24187c9d26cabecf98e621f94012e5e5e8338565 in /home/user/.cache/vibecheck/worktrees/vibecheck-24187c9d26ca-e46581271a2ecf6e
+vibecheck: running setup-1: mix deps.get
+vibecheck: running format: mix format --check-formatted
+vibecheck: running compile: MIX_ENV=test mix compile --warnings-as-errors --force
+vibecheck: running tests: mix test
+vibecheck: running refund-list-is-complete: mix test test/claims/refund_list_test.exs
+vibecheck: running refunds-never-exceed-charge: mix test test/claims/refund_limit_test.exs
+vibecheck: running balances-reconcile: mix test test/claims/reconcile_test.exs
+vibecheck: running retry-never-charges-twice: mix test test/claims/idempotency_test.exs
+vibecheck: running random-traffic-matches-model: sh scripts/simulate.sh
+vibecheck: checking the new claims against the base 08641a6984741a47de53263cfd2f8e81fa0b7181 in /home/user/.cache/vibecheck/worktrees/vibecheck-24187c9d26ca-e46581271a2ecf6e-base
+vibecheck: running base-setup-1: mix deps.get
+vibecheck: running refund-list-is-complete: mix test test/claims/refund_list_test.exs
+vibecheck: proof committed as add74d846b02
+vibecheck: PASS: change shown, nothing else broke
+  head 24187c9d26cabecf98e621f94012e5e5e8338565 (tree 615fd0b27e81763324e3b10adfd529fa97d29150)
+  base 08641a6984741a47de53263cfd2f8e81fa0b7181
+  change: 4 files, +57 -0
+  setup-1      ok                1.0s  required  logs/setup/1.log
+  format       ok                0.5s  required  logs/format.log
+  compile      ok                1.2s  required  logs/compile.log
+  tests        ok                5.2s  required  logs/tests.log
+  SHOWN  new claim refund-list-is-complete: Listing a charge's refunds returns every refund of that charge and only those, oldest first, with amounts in the charge's currency.
+      before (base)  failed, as it should:      claim violated: listing refunds returned 404
+      after          ok
+  holds    claim refunds-never-exceed-charge: The refunds of a charge never add up to more than the charge, in its own currency, even when several arrive at once.
+  holds    claim balances-reconcile: The ledger sums to zero in every currency, every balance equals its ledger entries, and a merchant's balance is its charges minus its refunds.
+  holds    claim retry-never-charges-twice: Repeating a charge request with the same idempotency key never charges twice, whether the retries come one after another or at the same time.
+  holds    claim random-traffic-matches-model: Under random sequences of charges, retries, conflicting retries and partial refunds in USD, JPY and KWD, every result matches a simple model and the books reconcile after each sequence.
+not proven:
+  - that the checks are meaningful (a test that asserts nothing still passes)
+  - that the bundle was not forged by something with access to the signing key
+  - that the environment was hermetic (global toolchain, network, and shared caches can differ from CI)
+  - that shared caches were not stale: deps, _build
+  - the repo URL and the agent session id, which are self-reported
+  - that each claim's test checks what its sentence says (the same agent wrote both)
+bundle: /home/user/workspace/lab/app/.vibecheck/out/24187c9d26cabecf98e621f94012e5e5e8338565/attestation.json

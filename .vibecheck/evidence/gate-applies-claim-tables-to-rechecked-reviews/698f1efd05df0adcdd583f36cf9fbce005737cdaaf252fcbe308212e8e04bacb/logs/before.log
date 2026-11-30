@@ -1,0 +1,27 @@
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-06700bfe8b65-200534774e6e1cde-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-06700bfe8b65-200534774e6e1cde-base/gate/cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.56s
+     Running tests/claim_tables_rechecked.rs (target/debug/build/vibecheck-gate/3ce94d496c520466/out/claim_tables_rechecked-3ce94d496c520466)
+
+running 3 tests
+test review_holds_only_when_rechecked_and_inside_mutate ... FAILED
+test runtime_holds_only_as_the_claim_asks ... ok
+test only_differences_the_claim_declares_are_allowed ... ok
+
+failures:
+
+---- review_holds_only_when_rechecked_and_inside_mutate stdout ----
+
+thread 'review_holds_only_when_rechecked_and_inside_mutate' (400348) panicked at gate/cli/tests/claim_tables_rechecked.rs:183:5:
+assertion `left != right` failed: CLAIM-FAILED: a review whose breaks cannot be recomputed held
+  left: "holds"
+ right: "holds"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    review_holds_only_when_rechecked_and_inside_mutate
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p vibecheck-gate --test claim_tables_rechecked`

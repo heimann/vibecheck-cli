@@ -1,0 +1,5 @@
+--- a/gate/core/src/testkit.rs
++++ b/gate/core/src/testkit.rs
+@@ -419 +419 @@
+-                "deps_sha256": "b".repeat(64),
++                "": "b".repeat(64),

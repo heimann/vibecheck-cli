@@ -1,0 +1,25 @@
+[package]
+name = "vibecheck-sim"
+description = "Property and simulation evidence for vibecheck: the report format, the rules that judge a run, and a Rust property harness with seeds, fault plans and shrinking."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+default = ["host"]
+# The parts that touch the OS: reading the driver's environment variables and
+# appending to the report file. Everything else in the library is pure.
+host = []
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+
+[[bin]]
+name = "vibecheck-sim"
+path = "src/bin/vibecheck-sim.rs"
+required-features = ["host"]
+
+[lints]
+workspace = true

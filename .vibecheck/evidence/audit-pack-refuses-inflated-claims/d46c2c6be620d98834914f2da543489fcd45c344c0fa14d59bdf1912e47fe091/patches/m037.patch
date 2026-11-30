@@ -1,0 +1,5 @@
+--- a/compliance/src/report.rs
++++ b/compliance/src/report.rs
+@@ -201 +201 @@
+-    line(o, "## Each claim\n");
++    line(o, "");

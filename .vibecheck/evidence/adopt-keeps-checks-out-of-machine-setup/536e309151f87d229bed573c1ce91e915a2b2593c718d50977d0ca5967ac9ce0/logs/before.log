@@ -1,0 +1,82 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/c27130b770bbfc2c/out/claim_adopt-c27130b770bbfc2c)
+
+running 1 test
+test tool_installs_come_from_this_machine_and_mixed_lines_are_not_dropped ... FAILED
+
+failures:
+
+---- tool_installs_come_from_this_machine_and_mixed_lines_are_not_dropped stdout ----
+
+thread 'tool_installs_come_from_this_machine_and_mixed_lines_are_not_dropped' (1955347) panicked at crates/vibecheck/tests/claim_adopt.rs:454:5:
+CLAIM-FAILED: a tool install ran as a check, or a line that also runs a check was dropped as machine setup:
+vibecheck adopt: 2 CI jobs that check merges; 2 mirrored by vibecheck, 0 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [~] NOT YET             ci.yml / Unit tests
+      0 runs agree (none of them a failure both caught); 5 needed
+  [~] NOT YET             ci.yml / mixed
+      0 runs agree (none of them a failure both caught); 5 needed
+
+Taken from this machine (CI sets these up itself)
+  - ci.yml / mixed: changes CI's machine (`sudo true && ./check.sh`); vibecheck assumes this machine already has it
+
+Side by side
+  CI results not read (--no-github)
+
+Files
+  wrote vibecheck.toml: 0 setup steps and 2 checks, from CI
+  added .vibecheck/ to .gitignore (commit it)
+  runs here are signed with key fdb9f2eb66297c86
+  wrote claims.toml: no claims yet, and one example
+  wrote AGENTS.md: how agents check changes and write claims
+
+Next
+  1. Review and commit what vibecheck adopt wrote (git add vibecheck.toml claims.toml AGENTS.md .gitignore), then run it again.
+  2. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+
+version = 0
+# Written by `vibecheck adopt` from .github/workflows/. Each step names the
+# CI job and step it mirrors. Edit freely: `vibecheck adopt` finds CI's
+# steps here by their commands, so a reworded check stops counting as one.
+# Checks run one at a time; raise `parallel` once they can share a machine.
+parallel = 1
+
+[env]
+pass = ["PATH", "HOME", "LANG"]
+cache_dirs = ["deps", "_build"]
+
+# CI: ci.yml / Unit tests / Run mix local.hex --force
+[[check]]
+id = "test-run-mix-local-hex-force"
+kind = "check"
+run = "export CI=true && mix local.hex --force"
+required = true
+timeout_secs = 900
+
+# CI: ci.yml / Unit tests / Run ./check.sh
+[[check]]
+id = "test-run-check-sh"
+kind = "static-analysis"
+run = "export CI=true MODE=strict && ./check.sh"
+required = true
+timeout_secs = 900
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tool_installs_come_from_this_machine_and_mixed_lines_are_not_dropped
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

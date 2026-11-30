@@ -1,0 +1,21 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.12s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/c27130b770bbfc2c/out/claim_adopt-c27130b770bbfc2c)
+
+running 1 test
+test every_adopt_verdict_has_its_colour ... FAILED
+
+failures:
+
+---- every_adopt_verdict_has_its_colour stdout ----
+
+thread 'every_adopt_verdict_has_its_colour' (2010793) panicked at crates/vibecheck/tests/claim_adopt.rs:288:5:
+CLAIM-FAILED: adopt's verdicts are not coloured by what they mean: ["[~] NOT YET: Text, want Weak", "[ ] NOT MIRRORED: Text, want Unproven", "[-] KEEP IN CI: Text, want Dim"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    every_adopt_verdict_has_its_colour
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

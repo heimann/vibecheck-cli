@@ -1,0 +1,24 @@
+{
+  "name": "vibecheck-sim-fast-check",
+  "version": "0.1.0",
+  "private": true,
+  "description": "vibecheck-sim adapter for fast-check: property evidence with seeds, shrinking and kept failures.",
+  "type": "module",
+  "main": "index.mjs",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.mjs"
+    }
+  },
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "peerDependencies": {
+    "fast-check": "^4.0.0"
+  },
+  "devDependencies": {
+    "fast-check": "4.11.0"
+  }
+}

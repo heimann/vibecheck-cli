@@ -1,0 +1,18 @@
+warning: unused variable: `url`
+  --> crates/vibecheck-core/src/flow/results.rs:55:10
+   |
+55 |     for (url, saved) in crate::flow::login::load(w)? {
+   |          ^^^ help: if this is intentional, prefix it with an underscore: `_url`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `vibecheck-core` (lib) generated 1 warning (run `cargo fix --lib -p vibecheck-core` to apply 1 suggestion)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
+     Running tests/lookup_claim.rs (target/debug/build/vibecheck/1c64630966da0831/out/lookup_claim-1c64630966da0831)
+
+running 1 test
+test a_lookup_says_cant_tell_when_any_log_of_the_run_was_edited ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+

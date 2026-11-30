@@ -1,0 +1,70 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-d4f16cee242d-88ea2f680470d61e-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-d4f16cee242d-88ea2f680470d61e-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-d4f16cee242d-88ea2f680470d61e-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-d4f16cee242d-88ea2f680470d61e-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-d4f16cee242d-88ea2f680470d61e-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-d4f16cee242d-88ea2f680470d61e-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-d4f16cee242d-88ea2f680470d61e-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-d4f16cee242d-88ea2f680470d61e-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-d4f16cee242d-88ea2f680470d61e-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.16s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/c27130b770bbfc2c/out/claim_adopt-c27130b770bbfc2c)
+
+running 1 test
+test a_failure_caught_in_a_gitlab_merge_request_pipeline_counts ... FAILED
+
+failures:
+
+---- a_failure_caught_in_a_gitlab_merge_request_pipeline_counts stdout ----
+
+thread 'a_failure_caught_in_a_gitlab_merge_request_pipeline_counts' (2169073) panicked at crates/vibecheck/tests/claim_adopt.rs:586:5:
+CLAIM-FAILED: a failure GitLab caught in a merge request pipeline was not compared:
+vibecheck adopt: 1 CI job that checks merges; 1 mirrored by vibecheck, 0 safe to switch off
+read: .gitlab-ci.yml
+
+CI jobs
+  [~] NOT YET             .gitlab-ci.yml / tests
+      2 runs agree (none of them a failure both caught); 2 needed
+      latest at 39cffd0: both passed; CI https://gitlab.com/example/app/-/jobs/30, vibecheck .vibecheck/adopt/39cffd0ac36d
+  [-] KEEP IN CI          .gitlab-ci.yml / release-edge
+      a release or deploy: it runs in the release stage
+
+Side by side
+  2 CI runs of pushed code read from gitlab.com/example/app; 2 on code vibecheck also ran (2 replayed here)
+  pull and merge request runs are left out: CI may test their merge with the base, not their own code
+
+Files
+  kept vibecheck.toml (already there; vibecheck adopt never rewrites it)
+  runs here are signed with key f0f4a5d1a601e180
+  kept claims.toml (already there)
+  kept AGENTS.md (its vibecheck section is current)
+
+Next
+  1. Run `vibecheck adopt --replay 5` to run vibecheck on more of CI's commits (CI's failures first) and compare. A job needs a failure both caught before it is safe.
+  2. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+vibecheck adopt: replaying CI's commit 39cffd0ac36d with this vibecheck.toml
+vibecheck: checking a5f7a5fbdcb5a857b1a6fd5d8d05e03556bd955d in /tmp/vibecheck-claim-adopt-gl-mr-2169072/home/.cache/vibecheck/worktrees/vibecheck-a5f7a5fbdcb5-d7258231e55282c3
+vibecheck: running tests-before-script: export CI=true MODE=strict && test -f status.txt
+vibecheck: running tests-script: export CI=true MODE=strict && ./check.sh
+vibecheck adopt: replaying CI's commit 4eb6bf0e918f with this vibecheck.toml
+vibecheck: checking 89937cfd274f87f0395faaa07535db9c49af0194 in /tmp/vibecheck-claim-adopt-gl-mr-2169072/home/.cache/vibecheck/worktrees/vibecheck-89937cfd274f-df748aac41e79ff3
+vibecheck: running tests-before-script: export CI=true MODE=strict && test -f status.txt
+vibecheck: running tests-script: export CI=true MODE=strict && ./check.sh
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_failure_caught_in_a_gitlab_merge_request_pipeline_counts
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.45s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

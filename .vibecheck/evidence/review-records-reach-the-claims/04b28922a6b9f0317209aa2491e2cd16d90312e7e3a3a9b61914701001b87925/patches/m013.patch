@@ -1,0 +1,5 @@
+--- a/reviewer/src/review.rs
++++ b/reviewer/src/review.rs
+@@ -177 +177 @@
+-        vec!["breaks only in lines this change added, never in code it left alone".to_string()];
++        vec!["".to_string()];

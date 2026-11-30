@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shelf</title>
+    <style>
+      body { font: 15px/1.4 system-ui, sans-serif; margin: 0; background: #f6f5f2; color: #222; }
+      .shelf { max-width: 760px; margin: 0 auto; padding: 16px; }
+      .bar { display: flex; gap: 12px; align-items: center; }
+      .bar h1 { margin: 0; font-size: 22px; flex: 1; }
+      .sync { font-size: 13px; padding: 2px 8px; border-radius: 10px; }
+      .sync.online { background: #e3f3e6; color: #1d6b31; }
+      .sync.offline { background: #fbe9e7; color: #9b2d1f; }
+      .collections { display: flex; gap: 6px; margin: 16px 0; flex-wrap: wrap; }
+      .collections button { border: 1px solid #ccc; background: #fff; border-radius: 14px; padding: 4px 12px; cursor: pointer; }
+      .collections button[aria-current="true"] { background: #222; color: #fff; border-color: #222; }
+      .items h2 { font-size: 17px; margin: 8px 0; }
+      .items ul { list-style: none; padding: 0; margin: 0 0 12px; }
+      .items li { display: flex; gap: 10px; background: #fff; padding: 10px 12px; border-radius: 8px; margin-bottom: 6px; }
+      .items li .title { flex: 1; }
+      .items li .collection { color: #777; font-size: 13px; }
+      .items li.pending { outline: 1px dashed #d08a00; }
+      .badge { font-size: 12px; color: #8a5a00; background: #fff4d6; padding: 1px 6px; border-radius: 6px; }
+      form { display: flex; gap: 6px; }
+      form input { flex: 1; padding: 6px 8px; }
+      [role="alert"] { color: #9b2d1f; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

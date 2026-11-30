@@ -1,0 +1,10 @@
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck-proof v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-61d68c2f2cc6-b3a579bbba216943/proofs)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.14s
+     Running tests/stored_name_matches_core.rs (target/debug/build/vibecheck-proof/8dc95ac7146fe679/out/stored_name_matches_core-8dc95ac7146fe679)
+
+running 1 test
+test a_record_vibecheck_proof_stores_is_filed_under_the_name_core_expects ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+

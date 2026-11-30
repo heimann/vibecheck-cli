@@ -1,0 +1,95 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-232dcee2434b-645a65d7e52b2f7d-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-232dcee2434b-645a65d7e52b2f7d-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-232dcee2434b-645a65d7e52b2f7d-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-232dcee2434b-645a65d7e52b2f7d-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-232dcee2434b-645a65d7e52b2f7d-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-232dcee2434b-645a65d7e52b2f7d-base/gate/cli)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-232dcee2434b-645a65d7e52b2f7d-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-232dcee2434b-645a65d7e52b2f7d-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.78s
+     Running tests/claim_probe.rs (target/debug/build/vibecheck/2f74236bf555d6e6/out/claim_probe-2f74236bf555d6e6)
+
+running 3 tests
+test a_ledger_signed_probe_counts_and_a_failed_check_breaks ... FAILED
+test probed_never_stands_in_for_shown ... FAILED
+test probes_not_signed_by_the_ledger_or_showing_nothing_never_count ... FAILED
+
+failures:
+
+---- a_ledger_signed_probe_counts_and_a_failed_check_breaks stdout ----
+
+thread 'a_ledger_signed_probe_counts_and_a_failed_check_breaks' (563123) panicked at crates/vibecheck/tests/claim_probe.rs:39:5:
+assertion `left == right` failed: CLAIM-FAILED: a claim that needs probed evidence is refused: 
+--- stderr ---
+vibecheck: checking a5f57ef75fd46f36828a31ef45f4a8a36ff3a9d4 in /tmp/vibecheck-claim-probe-counts-563122/home/.cache/vibecheck/worktrees/vibecheck-a5f57ef75fd4-abef817796467f91
+vibecheck: claims.toml: TOML parse error at line 5, column 21
+  |
+5 | required_strength = "probed"
+  |                     ^^^^^^^^
+unknown variant `probed`, expected one of `checked`, `shown`, `shown_broadly`, `reviewed`, `proved`, `observed`
+ (at the new code)
+
+  left: 2
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- probed_never_stands_in_for_shown stdout ----
+
+thread 'probed_never_stands_in_for_shown' (563124) panicked at crates/vibecheck/tests/claim_probe.rs:55:5:
+CLAIM-FAILED: vibecheck claims takes no pinned ledger key: 
+--- stderr ---
+vibecheck: claims: unexpected flag "--ledger-key"
+usage:
+  vibecheck [--rerun] [--json] [verify flags]   check what you're on (skips the run if it is already proven)
+  vibecheck <commit|jj change|branch> [--base <ref>] [--json] [--offline]
+  vibecheck explain <commit|jj change|branch> [--claim <id>] [--json] [--offline]
+  vibecheck covers <path>... [--at <commit>] [--json]   which claims depend on these files
+  vibecheck logs <commit|jj change|branch> <check> [--tail <n>]
+  vibecheck history [<branch>] [--since YYYY-MM-DD] [--limit <n>] [--json] [--offline]
+  vibecheck init
+  vibecheck verify [--base <ref>] [--head <ref>] [--out <dir>] [--session <id>] [--keep-worktree] [--allow-dirty]
+                   [--nothing-to-show <why>]
+  vibecheck show <bundle|commit|branch> [--markdown]
+  vibecheck validate <bundle> [--commit <ref>] [--trusted-key <file>]...
+  vibecheck claims [<commit>] [--base <ref>] [--json]   every claim's state, from the evidence in the repo
+  vibecheck gate [<commit>] [--base <ref>] [--require self-signed|countersigned|re-run] [--ledger-key <file>]... [--json]
+                   exit 0 only if a passing run bundle covers this exact code and every claim holds
+  vibecheck evidence add <record.json|dir>   check a record another tool made, then commit it beside the code
+  vibecheck submit <bundle> --ledger <url> [--ledger-key <file>]... [--wait <secs>]
+                   (token from $VIBECHECK_LEDGER_TOKEN, else from vibecheck login)
+  vibecheck login --server <url> [--team <team> [--create-team]]   sign in, in a browser
+  vibecheck login --server <url> --team <team> --github-actions|--github-token
+                   an agent signs in with no human step; gets a token for one team that can only submit and read
+  vibecheck logout [--server <url>]
+  vibecheck whoami [--server <url>]
+  vibecheck token create <label> [--days <n>] [--read-only] [--server <url>]   an agent token for your team
+  vibecheck review [--base <ref>] [--head <ref>] [--session <id>] [--max-mutants <n>]
+                   [--reading <file>] [--packet] [--out <dir>] [--keep-worktree]
+
+
+
+---- probes_not_signed_by_the_ledger_or_showing_nothing_never_count stdout ----
+
+thread 'probes_not_signed_by_the_ledger_or_showing_nothing_never_count' (563203) panicked at crates/vibecheck/tests/claim_probe.rs:39:5:
+assertion `left == right` failed: CLAIM-FAILED: a claim that needs probed evidence is refused: 
+--- stderr ---
+vibecheck: checking a5f57ef75fd46f36828a31ef45f4a8a36ff3a9d4 in /tmp/vibecheck-claim-probe-refused-563122/home/.cache/vibecheck/worktrees/vibecheck-a5f57ef75fd4-ec24ec0871e4c6bb
+vibecheck: claims.toml: TOML parse error at line 5, column 21
+  |
+5 | required_strength = "probed"
+  |                     ^^^^^^^^
+unknown variant `probed`, expected one of `checked`, `shown`, `shown_broadly`, `reviewed`, `proved`, `observed`
+ (at the new code)
+
+  left: 2
+ right: 0
+
+
+failures:
+    a_ledger_signed_probe_counts_and_a_failed_check_breaks
+    probed_never_stands_in_for_shown
+    probes_not_signed_by_the_ledger_or_showing_nothing_never_count
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_probe`

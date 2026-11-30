@@ -1,0 +1,97 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-cf594d732e96-af39d582eeb3565c-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-cf594d732e96-af39d582eeb3565c-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-cf594d732e96-af39d582eeb3565c-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-cf594d732e96-af39d582eeb3565c-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-cf594d732e96-af39d582eeb3565c-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-cf594d732e96-af39d582eeb3565c-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-cf594d732e96-af39d582eeb3565c-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-cf594d732e96-af39d582eeb3565c-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-cf594d732e96-af39d582eeb3565c-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.23s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/c27130b770bbfc2c/out/claim_adopt-c27130b770bbfc2c)
+
+running 1 test
+test a_chosen_old_commit_is_replayed_against_ci ... FAILED
+
+failures:
+
+---- a_chosen_old_commit_is_replayed_against_ci stdout ----
+
+thread 'a_chosen_old_commit_is_replayed_against_ci' (3914937) panicked at crates/vibecheck/tests/claim_adopt.rs:647:5:
+CLAIM-FAILED: the failure CI caught on a chosen older commit was not replayed and compared:
+
+--- stderr ---
+vibecheck: adopt: unexpected argument "--replay-commit"
+usage:
+  vibecheck [--rerun] [--json] [verify flags]   check what you're on (skips the run if it is already proven)
+  vibecheck <commit|jj change|branch> [--base <ref>] [--json] [--offline]
+  vibecheck explain <commit|jj change|branch> [--claim <id>] [--json] [--offline]
+  vibecheck covers <path>... [--at <commit>] [--json]   which claims depend on these files
+  vibecheck logs <commit|jj change|branch> <check> [--tail <n>]
+  vibecheck history [<branch>] [--since YYYY-MM-DD] [--limit <n>] [--json] [--offline]
+  vibecheck init
+  vibecheck verify [--base <ref>] [--head <ref>] [--out <dir>] [--session <id>] [--keep-worktree] [--allow-dirty]
+                   [--nothing-to-show <why>]
+  vibecheck show <bundle|commit|branch> [--markdown]
+  vibecheck validate <bundle> [--commit <ref>] [--trusted-key <file>]...
+  vibecheck claims [<commit>] [--base <ref>] [--claims <file>] [--ledger-key <file>]... [--json]   every claim's state, from the evidence in the repo
+  vibecheck gate [<commit>] [--base <ref>] [--claims <file>] [--require self-signed|countersigned|re-run] [--ledger-key <file>]... [--json]
+                   exit 0 only if a passing run bundle covers this exact code and every claim holds
+  vibecheck evidence add <record.json|dir> [--claims <file>]   check a record another tool made, then commit it beside the code
+  vibecheck evidence retire <dir> --reason <why>             move a committed record to .vibecheck/retired/ and commit; flagged for a person
+  vibecheck submit <bundle> --ledger <url> [--ledger-key <file>]... [--wait <secs>]
+                   (token from $VIBECHECK_LEDGER_TOKEN, else from vibecheck login)
+  vibecheck login --server <url> [--team <team> [--create-team]]   sign in, in a browser
+  vibecheck login --server <url> --team <team> --github-actions|--github-token
+                   an agent signs in with no human step; gets a token for one team that can only submit and read
+  vibecheck logout [--server <url>]
+  vibecheck whoami [--server <url>]
+  vibecheck token create <label> [--days <n>] [--read-only] [--server <url>]   an agent token for your team
+  vibecheck adopt [--replay <n>] [--need <n>] [--runs <n>] [--repo <owner/name>] [--main <branch>]
+                  [--matrix <key=value>]... [--gate [--vibecheck-rev <commit>]] [--no-github] [--json]
+                   from CI to vibecheck: read .github/workflows, write the checks, compare both, say what can switch off
+  vibecheck review [--base <ref>] [--head <ref>] [--session <id>] [--max-mutants <n>]
+                   [--reading <file>] [--packet] [--out <dir>] [--keep-worktree]
+
+
+--- later run ---
+vibecheck adopt: 1 CI job that checks merges; 1 mirrored by vibecheck, 0 safe to switch off
+read: .gitlab-ci.yml
+
+CI jobs
+  [~] NOT YET             .gitlab-ci.yml / tests
+      0 runs agree (none of them a failure both caught); 2 needed
+  [-] KEEP IN CI          .gitlab-ci.yml / release-edge
+      a release or deploy: it runs in the release stage
+
+Side by side
+  2 finished CI runs read from gitlab.com/example/app; 0 on code vibecheck also ran
+  2 on code vibecheck has no run of
+
+Files
+  kept vibecheck.toml (already there; vibecheck adopt never rewrites it)
+  runs here are signed with key aa2b85e5bad1fd7f
+  kept claims.toml (already there)
+  kept AGENTS.md (its vibecheck section is current)
+
+Next
+  1. Run `vibecheck adopt --replay 5` to run vibecheck on 5 of CI's commits (CI's failures first) and compare. A job needs a failure both caught before it is safe.
+  2. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_chosen_old_commit_is_replayed_against_ci
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.18s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

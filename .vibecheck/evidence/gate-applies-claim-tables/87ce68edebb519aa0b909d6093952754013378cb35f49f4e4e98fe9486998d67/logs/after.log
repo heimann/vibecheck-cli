@@ -1,0 +1,11 @@
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-972afb4b120d-3d7c87124f2e3860/gate/cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+     Running tests/claim_tables.rs (target/debug/build/vibecheck-gate/700e72d4f9e46a2c/out/claim_tables-700e72d4f9e46a2c)
+
+running 3 tests
+test review_counts_only_inside_mutate ... ok
+test only_differences_the_claim_declares_are_allowed ... ok
+test runtime_holds_only_as_the_claim_asks ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

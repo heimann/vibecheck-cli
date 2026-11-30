@@ -1,0 +1,89 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/c27130b770bbfc2c/out/claim_adopt-c27130b770bbfc2c)
+
+running 1 test
+test gitlab_and_circleci_results_are_compared_with_vibecheck ... FAILED
+
+failures:
+
+---- gitlab_and_circleci_results_are_compared_with_vibecheck stdout ----
+
+thread 'gitlab_and_circleci_results_are_compared_with_vibecheck' (2669917) panicked at crates/vibecheck/tests/claim_adopt.rs:555:5:
+CLAIM-FAILED: GitLab's or CircleCI's results were not compared with vibecheck's runs:
+--- gitlab ---
+vibecheck adopt: 2 CI jobs that check merges; 2 mirrored by vibecheck, 0 safe to switch off
+read: .gitlab-ci.yml
+
+CI jobs
+  [~] NOT YET             .gitlab-ci.yml / tests
+      0 runs agree (none of them a failure both caught); 2 needed
+      note: its results are in GitLab CI, which vibecheck adopt doesn't read yet, so it can't be compared or switched off
+  [~] NOT YET             .gitlab-ci.yml / release-edge
+      0 runs agree (none of them a failure both caught); 2 needed
+      note: its results are in GitLab CI, which vibecheck adopt doesn't read yet, so it can't be compared or switched off
+
+Side by side
+  CI results not read: the origin remote is not on github.com; pass --repo owner/name
+
+Files
+  kept vibecheck.toml (already there; vibecheck adopt never rewrites it)
+  runs here are signed with key e3bf4d90e2f9fefc
+  kept claims.toml (already there)
+  kept AGENTS.md (its vibecheck section is current)
+
+Next
+  1. To compare with CI, install the GitHub CLI and run `gh auth login`, or pass --repo owner/name.
+  2. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+
+--- circleci ---
+vibecheck adopt: 1 CI job that checks merges; 1 mirrored by vibecheck, 0 safe to switch off
+read: .circleci/config.yml
+
+CI jobs
+  [~] NOT YET             config.yml / tests
+      0 runs agree (none of them a failure both caught); 2 needed
+      note: its results are in CircleCI, which vibecheck adopt doesn't read yet, so it can't be compared or switched off
+      note: CI runs it inside the container cimg/base:stable; vibecheck runs it on this machine
+
+Taken from this machine (CI sets these up itself)
+  - config.yml / tests: CI runs it inside the container cimg/base:stable; vibecheck runs it on this machine
+Left out, since they decide nothing: 1 checkout step
+
+Side by side
+  CI results not read: gh api repos/example/app/actions/runs?event=push&status=completed&per_page=100&page=1: cat: /tmp/vibecheck-claim-adopt-cc-results-2669916/bin/../gh/runs.json: No such file or directory
+
+Files
+  kept vibecheck.toml (already there; vibecheck adopt never rewrites it)
+  runs here are signed with key 811ef6fb6275513d
+  kept claims.toml (already there)
+  kept AGENTS.md (its vibecheck section is current)
+
+Next
+  1. To compare with CI, install the GitHub CLI and run `gh auth login`, or pass --repo owner/name.
+  2. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    gitlab_and_circleci_results_are_compared_with_vibecheck
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.16s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/flow/http.rs
++++ b/crates/vibecheck-core/src/flow/http.rs
+@@ -35 +35 @@
+-        Some((f, kind)) => format!("-H 'Content-Type: {kind}' --data-binary @{}", quote(f)),
++        Some((f, kind)) => format!("", quote(f)),

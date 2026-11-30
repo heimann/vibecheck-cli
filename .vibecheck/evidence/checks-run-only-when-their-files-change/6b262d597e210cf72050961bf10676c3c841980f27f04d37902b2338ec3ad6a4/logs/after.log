@@ -1,0 +1,11 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-8ca59d9232f7-f59c5ace97a0d3a5/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.93s
+     Running tests/claim_when_changed.rs (target/debug/build/vibecheck/227a99d259884f54/out/claim_when_changed-227a99d259884f54)
+
+running 3 tests
+test a_change_to_their_files_runs_them_and_the_limit_counts_them ... ok
+test a_change_to_vibecheck_toml_runs_every_check ... ok
+test checks_whose_files_did_not_change_are_skipped_and_named ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
+

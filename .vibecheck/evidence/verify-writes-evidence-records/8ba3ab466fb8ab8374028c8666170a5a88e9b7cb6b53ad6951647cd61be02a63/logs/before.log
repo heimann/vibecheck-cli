@@ -1,0 +1,49 @@
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a19eabcb2b56-1d376c2087091389-base/crates/vibecheck-result)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a19eabcb2b56-1d376c2087091389-base/crates/vibecheck-core)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a19eabcb2b56-1d376c2087091389-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a19eabcb2b56-1d376c2087091389-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.37s
+     Running tests/claim_records.rs (target/debug/build/vibecheck/fd421f963d388b6f/out/claim_records-fd421f963d388b6f)
+
+running 1 test
+test verify_commits_a_checked_record_for_each_claim_it_ran ... FAILED
+
+failures:
+
+---- verify_commits_a_checked_record_for_each_claim_it_ran stdout ----
+
+thread 'verify_commits_a_checked_record_for_each_claim_it_ran' (3006124) panicked at crates/vibecheck/tests/claim_records.rs:50:5:
+CLAIM-FAILED: no committed, checking record saying shown: []
+vibecheck: PASS: change shown, nothing else broke
+  head cec8408136560f2898b41d20595eabf09f6cb4a9 (tree 4bad9c1992e36282a2217a2aba704ec904248f7a)
+  base cd9691942ef9c6ef9f2515bf3a23ee08532d79c8
+  change: 3 files, +10 -1
+  ok           ok                0.0s  required  logs/ok.log
+  [+] SHOWN / SELF-SIGNED  new claim names-link: Each collection name links to its collection.
+      before (base)  failed, as it should: AssertionError: no link in row
+      after          ok
+not proven:
+  - that the checks are meaningful (a test that asserts nothing still passes)
+  - that the bundle was not forged by something with access to the signing key
+  - that the environment was hermetic (global toolchain, network, and shared caches can differ from CI)
+  - the repo URL and the agent session id, which are self-reported
+  - that each claim's test checks what its sentence says (the same agent wrote both)
+bundle: /tmp/vibecheck-claim-records-3006123/repo/.vibecheck/out/cec8408136560f2898b41d20595eabf09f6cb4a9/attestation.json
+
+--- stderr ---
+vibecheck: checking cec8408136560f2898b41d20595eabf09f6cb4a9 in /tmp/vibecheck-claim-records-3006123/home/.cache/vibecheck/worktrees/vibecheck-cec840813656-346f7dd6be0e78c9
+vibecheck: running ok: echo ok
+vibecheck: running names-link: sh tests/link.sh
+vibecheck: checking the new claims against the base cd9691942ef9c6ef9f2515bf3a23ee08532d79c8 in /tmp/vibecheck-claim-records-3006123/home/.cache/vibecheck/worktrees/vibecheck-cec840813656-346f7dd6be0e78c9-base
+vibecheck: running names-link: sh tests/link.sh
+vibecheck: proof committed as 0d7bb76818a8
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    verify_commits_a_checked_record_for_each_claim_it_ran
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_records`

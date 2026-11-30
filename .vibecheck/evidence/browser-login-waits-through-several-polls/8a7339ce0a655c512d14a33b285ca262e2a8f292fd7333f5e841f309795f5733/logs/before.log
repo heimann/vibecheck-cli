@@ -1,0 +1,37 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-318d76fdc746-1136d452eff14827-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-318d76fdc746-1136d452eff14827-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-318d76fdc746-1136d452eff14827-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-318d76fdc746-1136d452eff14827-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-318d76fdc746-1136d452eff14827-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-318d76fdc746-1136d452eff14827-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-318d76fdc746-1136d452eff14827-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-318d76fdc746-1136d452eff14827-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-318d76fdc746-1136d452eff14827-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.89s
+     Running tests/claim_login_browser.rs (target/debug/build/vibecheck/3d397e6775de8308/out/claim_login_browser-3d397e6775de8308)
+
+running 1 test
+test a_browser_login_still_pending_after_one_poll_signs_in ... FAILED
+
+failures:
+
+---- a_browser_login_still_pending_after_one_poll_signs_in stdout ----
+
+thread 'a_browser_login_still_pending_after_one_poll_signs_in' (2707718) panicked at crates/vibecheck/tests/claim_login_browser.rs:76:5:
+CLAIM-FAILED: a browser login that was pending for two polls did not sign in (exit 4, 1 polls):
+
+--- stderr ---
+vibecheck: open this page and sign in with GitHub:
+  http://127.0.0.1:45207/login/device?code=ABCD-EFGH
+It must show the code ABCD-EFGH. Waiting up to 10 minutes.
+vibecheck: cannot create log /tmp/vibecheck-claim-login-browser-2707717/home/.cache/vibecheck/login-2a70787950a18fac/poll.log: File exists (os error 17)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_browser_login_still_pending_after_one_poll_signs_in
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_login_browser`

@@ -1,0 +1,138 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/c27130b770bbfc2c/out/claim_adopt-c27130b770bbfc2c)
+
+running 1 test
+test circleci_jobs_are_compared_under_circlecis_names ... FAILED
+
+failures:
+
+---- circleci_jobs_are_compared_under_circlecis_names stdout ----
+
+thread 'circleci_jobs_are_compared_under_circlecis_names' (2169285) panicked at crates/vibecheck/tests/claim_adopt.rs:661:5:
+CLAIM-FAILED: CircleCI's jobs were not compared under the names CircleCI gives them:
+vibecheck adopt: 3 CI jobs that check merges; 2 mirrored by vibecheck, 0 safe to switch off
+read: .circleci/config.yml
+
+CI jobs
+  [ ] NOT MIRRORED        config.yml / test
+      - step "Install go-task": it uses $BASH_ENV, which only CircleCI provides
+      note: its matrix has include/exclude or computed values; vibecheck runs only the first plain combination
+      note: CI runs it inside the container cimg/base:stable; vibecheck runs it on this machine
+  [~] NOT YET             config.yml / lint
+      0 runs agree (none of them a failure both caught); 5 needed
+      note: CI runs it inside the container cimg/base:stable; vibecheck runs it on this machine
+  [~] NOT YET             config.yml / release-pr
+      0 runs agree (none of them a failure both caught); 5 needed
+      note: CI runs it inside the container cimg/base:stable; vibecheck runs it on this machine
+
+Taken from this machine (CI sets these up itself)
+  - config.yml / test: CI runs it inside the container cimg/base:stable; vibecheck runs it on this machine
+  - config.yml / lint: CI runs it inside the container cimg/base:stable; vibecheck runs it on this machine
+  - config.yml / release-pr: CI runs it inside the container cimg/base:stable; vibecheck runs it on this machine
+Left out, since they decide nothing: 1 checkout step
+
+Side by side
+  CI results not read (--no-github)
+
+Files
+  wrote vibecheck.toml: 0 setup steps and 2 checks, from CI
+  added .vibecheck/ to .gitignore (commit it)
+  runs here are signed with key 0ce48a04974919d7
+  wrote claims.toml: no claims yet, and one example
+  wrote AGENTS.md: how agents check changes and write claims
+
+Next
+  1. Review and commit what vibecheck adopt wrote (git add vibecheck.toml claims.toml AGENTS.md .gitignore), then run it again.
+  2. For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.
+  3. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+
+version = 0
+# Written by `vibecheck adopt` from .github/workflows/. Each step names the
+# CI job and step it mirrors. Edit freely: `vibecheck adopt` finds CI's
+# steps here by their commands, so a reworded check stops counting as one.
+# Checks run one at a time; raise `parallel` once they can share a machine.
+parallel = 1
+
+[env]
+pass = ["PATH", "HOME", "LANG"]
+cache_dirs = []
+
+# CI: config.yml / test / Run MODE=strict ./check.sh
+# CI: config.yml / lint / Run MODE=strict ./check.sh
+[[check]]
+id = "test-run-mode-strict-check-sh"
+kind = "static-analysis"
+run = "export CI=true && MODE=strict ./check.sh"
+required = true
+timeout_secs = 900
+
+# CI: config.yml / release-pr / Run ./open-release-pr.sh
+[[check]]
+id = "release-pr-run-open-release-pr-sh"
+kind = "check"
+run = "export CI=true && ./open-release-pr.sh"
+required = true
+timeout_secs = 900
+
+--- replayed ---
+vibecheck adopt: 3 CI jobs that check merges; 2 mirrored by vibecheck, 0 safe to switch off
+read: .circleci/config.yml
+
+CI jobs
+  [ ] NOT MIRRORED        config.yml / test
+      - step "Install go-task": it uses $BASH_ENV, which only CircleCI provides
+      note: its matrix has include/exclude or computed values; vibecheck runs only the first plain combination
+      note: CI runs it inside the container cimg/base:stable; vibecheck runs it on this machine
+  [~] NOT YET             config.yml / lint
+      0 runs agree (none of them a failure both caught); 2 needed
+      note: CI runs it inside the container cimg/base:stable; vibecheck runs it on this machine
+  [~] NOT YET             config.yml / release-pr
+      0 runs agree (none of them a failure both caught); 2 needed
+      note: CI runs it inside the container cimg/base:stable; vibecheck runs it on this machine
+
+Taken from this machine (CI sets these up itself)
+  - config.yml / test: CI runs it inside the container cimg/base:stable; vibecheck runs it on this machine
+  - config.yml / lint: CI runs it inside the container cimg/base:stable; vibecheck runs it on this machine
+  - config.yml / release-pr: CI runs it inside the container cimg/base:stable; vibecheck runs it on this machine
+Left out, since they decide nothing: 1 checkout step
+
+Side by side
+  3 CI runs of pushed code read from CircleCI (github/example/app); 0 on code vibecheck also ran
+  3 on code vibecheck has no run of
+
+Files
+  kept vibecheck.toml (already there; vibecheck adopt never rewrites it)
+  runs here are signed with key 0ce48a04974919d7
+  kept claims.toml (already there)
+  kept AGENTS.md (its vibecheck section is current)
+
+Next
+  1. For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.
+  2. Run `vibecheck adopt --replay 5` to run vibecheck on 5 of CI's commits (CI's failures first) and compare. A job needs a failure both caught before it is safe.
+  3. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    circleci_jobs_are_compared_under_circlecis_names
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.23s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

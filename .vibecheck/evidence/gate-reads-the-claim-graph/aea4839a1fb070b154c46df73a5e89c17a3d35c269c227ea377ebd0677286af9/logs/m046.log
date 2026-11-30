@@ -1,0 +1,22 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.17s
+     Running tests/claim_gate.rs (target/debug/build/vibecheck/ce2299a675a2829d/out/claim_gate-ce2299a675a2829d)
+
+running 1 test
+test gate_is_ready_only_when_every_claim_holds_for_this_change ... FAILED
+
+failures:
+
+---- gate_is_ready_only_when_every_claim_holds_for_this_change stdout ----
+
+thread 'gate_is_ready_only_when_every_claim_holds_for_this_change' (694703) panicked at crates/vibecheck/tests/claim_gate.rs:42:5:
+CLAIM-FAILED: a touched claim vouched for only by its old test was ready: 1 {"base_commit":null,"claims":[{"cant_tell":[],"claim_sha256":"cee42ef191bea43668a6bffe17ecd1b85488983c71cb79324d195d79b07c9eab","definition_changed":false,"depends_on":["**"],"depends_on_is_default":true,"deps_sha256":"c78dfce4d79820e64b2f3d44ce3f053856beae7d1b6f62542d4d39f677259b00","evidence":[{"counted":false,"kind":"test","outcome":"holds","path":".vibecheck/evidence/names-link/6ee7473e309bb3ea3de365b5aac42c3f4b3eadcd04077e0b278ce1c73aa701d5/record.json","record_sha256":"6ee7473e309bb3ea3de365b5aac42c3f4b3eadcd04077e0b278ce1c73aa701d5","strength":"shown","trust":"self-signed","why_not":"stale: written for other versions of the files it depends on"},{"counted":true,"kind":"test","outcome":"holds","path":".vibecheck/evidence/names-link/82bcae0bbc0f843be041c0131f2a99dd12a5964f6b775b7335e3da37972ca6a3/record.json","record_sha256":"82bcae0bbc0f843be041c0131f2a99dd12a5964f6b775b7335e3da37972ca6a3","strength":"checked","trust":"self-signed","why_not":null}],"id":"names-link","needs":[],"not_proven":["that the sentence and the evidence mean the same thing","that the record was not forged by something holding the producer's key","that the environment was hermetic"],"required_strength":"checked","says":"Each collection name links to its collection.","state":"holds","strengths":[{"label":"checked","trust":"self-signed"}],"touched":false}],"commit":"f7aed85115a6efde2ca7dd624c6d9091ba338b5c","flags":[],"gate":{"evidence":null,"ready":false,"reasons":["no valid passing run bundle for this tree (.vibecheck/out/4f61c39509db1fcafbdc9bdd34b0e9645c80e034/attestation.json: it attests a different tree; .vibecheck/out/86016ef28e40c9272356b944ce4b06b82c4d9f8d/attestation.json: claim names-link: a base run without an edited test on touched code)"],"run_bundle":"fail"},"repo":null,"schema":"vibecheck/claims/v1","tree_hash":"9deacf30ea953a4cb256174d4e34aab70bcbb046"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    gate_is_ready_only_when_every_claim_holds_for_this_change
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_gate`

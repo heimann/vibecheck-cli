@@ -1,0 +1,777 @@
+//! CI and vibecheck side by side on the same code, and when each CI job is
+//! safe to switch off. Pure: every input was read and checked before.
+//!
+//! A job is compared at a commit only when CI tested exactly that commit's
+//! code (a push or merge queue run, never a pull request's merge with its
+//! base), vibecheck has a run of the same code that re-checks, and every CI
+//! step that can decide the result has a vibecheck step that runs it.
+
+use crate::github::{CiJob, CiRun};
+use crate::translate::{Fate, JobPlan, Role};
+
+/// One vibecheck step as its run recorded it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcStep {
+    pub command: String,
+    pub ok: bool,
+    /// One of vibecheck.toml's `[[setup]]` steps.
+    pub setup: bool,
+    /// `None` when it did not exit by itself.
+    pub exit_code: Option<i32>,
+    /// A line of its log saying a command was not found, when one does.
+    pub missing: Option<String>,
+    /// A line of its log naming vibecheck.toml, when one does.
+    pub names_config: Option<String>,
+}
+
+/// A shell's exit codes for a command it could not start: not executable
+/// (126) or not found (127), or a log saying a command was not found, as
+/// when a task runner wraps the 127 in its own exit code. Such a step may
+/// have checked nothing: its failure is the machine's, not the code's.
+fn could_not_start(v: &VcStep) -> bool {
+    matches!(v.exit_code, Some(126 | 127)) || v.missing.is_some()
+}
+
+/// The first line of a log that says a command was not found: bash's
+/// `x: command not found`, dash's `sh: 1: x: not found`, or Go's
+/// `executable file not found in $PATH`. Matching too much only ever
+/// leaves a failure uncompared.
+pub fn missing_command(log: &[u8]) -> Option<String> {
+    let text = String::from_utf8_lossy(log);
+    text.lines()
+        .map(|l| crate::ci_results::plain(l).trim().to_string())
+        .find(|l| {
+            l.ends_with(": command not found")
+                || l.contains("executable file not found in $PATH")
+                || (l.starts_with("sh: ") && l.ends_with(": not found"))
+        })
+        .map(|l| l.chars().take(200).collect())
+}
+
+/// The first line of a log that names vibecheck.toml. A replay adds that
+/// file to CI's commit, so a failure naming it may be about the one file
+/// CI's run never had. Matching too much only ever leaves a failure
+/// uncompared.
+pub fn names_config(log: &[u8]) -> Option<String> {
+    let text = String::from_utf8_lossy(log);
+    text.lines()
+        .map(|l| crate::ci_results::plain(l).trim().to_string())
+        .find(|l| l.contains(vibecheck_core::config::CONFIG_FILE))
+        .map(|l| l.chars().take(200).collect())
+}
+
+/// A vibecheck run of the code CI tested.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcRun {
+    /// Where the bundle is, for the reader.
+    pub source: String,
+    /// Run by `vibecheck adopt --replay` on CI's code plus vibecheck.toml.
+    pub replay: bool,
+    pub steps: Vec<VcStep>,
+}
+
+/// What CI and vibecheck said about one commit.
+pub struct Sample<'a> {
+    pub run: &'a CiRun,
+    pub jobs: &'a [CiJob],
+    /// The jobs as the workflow was written at that commit.
+    pub plans: &'a [JobPlan],
+    pub vc: &'a VcRun,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Outcome {
+    Pass,
+    Fail,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Comparison {
+    pub commit: String,
+    pub workflow: String,
+    /// The job's name as GitHub shows it, which is what branch protection requires.
+    pub job: String,
+    pub ci: Outcome,
+    pub vc: Outcome,
+    pub ci_url: String,
+    pub vc_source: String,
+    pub replay: bool,
+    /// Both failed, and vibecheck failed the step CI failed at: a failure
+    /// both caught, not two failures that happen to coincide.
+    pub same_failure: bool,
+    /// For a disagreement, what each side failed at.
+    pub detail: String,
+}
+
+impl Comparison {
+    pub fn agrees(&self) -> bool {
+        self.ci == self.vc
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Skipped {
+    pub commit: String,
+    pub workflow: String,
+    pub job: String,
+    pub why: String,
+}
+
+/// The plan for a CI job name, and whether this name is the matrix
+/// combination vibecheck runs.
+fn plan_for<'a>(plans: &'a [JobPlan], workflow: &str, name: &str) -> Option<(&'a JobPlan, bool)> {
+    let mine = || plans.iter().filter(|p| p.workflow == workflow);
+    mine()
+        .find(|p| p.ci_name == name)
+        .map(|p| (p, true))
+        .or_else(|| mine().find(|p| p.is_other_combo(name)).map(|p| (p, false)))
+}
+
+fn outcome(conclusion: Option<&str>) -> Option<Outcome> {
+    match conclusion {
+        Some("success") => Some(Outcome::Pass),
+        Some("failure") => Some(Outcome::Fail),
+        _ => None,
+    }
+}
+
+/// Compares every job of one CI run with the vibecheck run of its code.
+pub fn compare(s: &Sample) -> (Vec<Comparison>, Vec<Skipped>) {
+    let mut done = Vec::new();
+    let mut skipped = Vec::new();
+    for job in s.jobs {
+        match compare_job(s, job) {
+            Some(Ok(c)) => done.push(c),
+            Some(Err(why)) => skipped.push(Skipped {
+                commit: s.run.head_sha.clone(),
+                workflow: s.run.workflow_path.clone(),
+                job: job.name.clone(),
+                why,
+            }),
+            None => {}
+        }
+    }
+    (done, skipped)
+}
+
+/// The version a toolchain check wants, from its `CI uses ...` message.
+fn wanted_version(t: &crate::translate::Translated) -> String {
+    t.command
+        .split("CI uses ")
+        .nth(1)
+        .unwrap_or("")
+        .split('"')
+        .next()
+        .unwrap_or("")
+        .to_string()
+}
+
+/// Why a failed vibecheck step of `ix` says nothing about CI's code, when
+/// one does: it could not start a command, or it failed on the
+/// vibecheck.toml a replay added to CI's commit.
+fn not_the_codes_failure(vc: &VcRun, ix: &[usize], first: &str) -> Option<String> {
+    let failed = || ix.iter().map(|i| &vc.steps[*i]).filter(|v| !v.ok);
+    if let Some(v) = failed().find(|v| could_not_start(v)) {
+        let why = v
+            .missing
+            .clone()
+            .unwrap_or_else(|| format!("exit {}", v.exit_code.unwrap_or(127)));
+        return Some(format!(
+            "vibecheck's `{}` could not start a command there ({why}: missing on this machine), so its failure says nothing about the code",
+            v.command.lines().next().unwrap_or("")
+        ));
+    }
+    let line = failed()
+        .find_map(|v| v.names_config.as_deref())
+        .filter(|_| vc.replay)?;
+    Some(format!(
+        "vibecheck's `{first}` failed on vibecheck.toml, the file a replay adds to CI's commit (its log: `{line}`), so CI's run never had it to fail on; once vibecheck.toml is committed this check fails on it in CI too, so make the file pass it"
+    ))
+}
+
+/// The CI scripts whose vibecheck steps failed, with their step numbers,
+/// or why the run cannot be compared. A run whose setup failed, or where a step could not start
+/// because a tool was missing, says nothing about the code: it is never
+/// a failure both caught, nor a disagreement.
+fn vibecheck_side(plan: &JobPlan, vc: &VcRun) -> Result<Vec<(usize, String)>, String> {
+    if let Some(s) = vc.steps.iter().find(|s| s.setup && !s.ok) {
+        return Err(format!(
+            "vibecheck's setup failed there (`{}`), so its checks say nothing about that code",
+            s.command.lines().next().unwrap_or("")
+        ));
+    }
+    let mut failed = Vec::new();
+    // Toolchain versions CI pinned that vibecheck's run did not check.
+    let mut unshown = Vec::new();
+    let commands: Vec<&str> = vc.steps.iter().map(|v| v.command.as_str()).collect();
+    for (step, t) in plan.translated() {
+        let first = t.script.lines().next().unwrap_or("");
+        match crate::translate::run_by(&commands, t) {
+            Some(ix) if ix.iter().any(|i| !vc.steps[*i].ok) => {
+                if let Some(why) = not_the_codes_failure(vc, &ix, first) {
+                    return Err(why);
+                }
+                if crate::translate::optional(t) {
+                    return Err(format!(
+                        "this machine did not have the toolchain CI used there ({})",
+                        wanted_version(t)
+                    ));
+                }
+                if matches!(step.fate, Fate::Setup(_)) {
+                    return Err(format!(
+                        "vibecheck failed setting up there (`{first}`), so its checks say nothing about that code"
+                    ));
+                }
+                failed.push((step.number, format!("`{first}`")));
+            }
+            Some(_) => {}
+            None if crate::translate::other_version(&commands, t).is_some() => {
+                return Err(format!(
+                    "vibecheck's run there checked another version than this job's ({})",
+                    wanted_version(t)
+                ));
+            }
+            None if crate::translate::optional(t) => unshown.push(wanted_version(t)),
+            // A setup step vibecheck did differently cannot make the two
+            // agree falsely: a CI failure there is one vibecheck did not
+            // have at that step, so the run reads as a disagreement.
+            None if matches!(step.fate, Fate::Setup(_)) => {}
+            None => {
+                return Err(format!(
+                    "vibecheck's run there has no step that runs `{first}`"
+                ))
+            }
+        }
+    }
+    // A vibecheck failure on a toolchain CI pinned but vibecheck's run did
+    // not check may be the toolchain's, not the code's: neither a failure
+    // both caught nor a disagreement. CI failing where vibecheck passed
+    // stays a disagreement.
+    if !failed.is_empty() && !unshown.is_empty() {
+        return Err(format!(
+            "CI used {} there, and vibecheck's run does not show it used the same (a check of that version would)",
+            unshown.join(", ")
+        ));
+    }
+    Ok(failed)
+}
+
+/// One job: `None` for a job that stays in CI anyway, `Err` with the
+/// reason it was not compared.
+fn compare_job(s: &Sample, job: &CiJob) -> Option<Result<Comparison, String>> {
+    let Some((plan, first)) = plan_for(s.plans, &s.run.workflow_path, &job.name) else {
+        return Some(Err("the workflow at this commit has no such job".into()));
+    };
+    if !first {
+        return Some(Err(
+            "vibecheck runs only the first matrix combination".into()
+        ));
+    }
+    if plan.role != Role::MergeCheck {
+        return None;
+    }
+    let Some(ci) = outcome(job.conclusion.as_deref()) else {
+        let c = job.conclusion.as_deref().unwrap_or("did not finish");
+        return Some(Err(format!("CI's job {c}")));
+    };
+    let gaps = plan.gaps();
+    if !gaps.is_empty() {
+        return Some(Err(format!("not mirrored there: {}", gaps.join("; "))));
+    }
+    let vc_fail = match vibecheck_side(plan, s.vc) {
+        Ok(f) => f,
+        Err(why) => return Some(Err(why)),
+    };
+    let vc = if vc_fail.is_empty() {
+        Outcome::Pass
+    } else {
+        Outcome::Fail
+    };
+
+    let ci_failed_step = failed_step(job, plan).map(|(n, _)| n).filter(|n| *n > 0);
+    let same_failure = ci == Outcome::Fail
+        && vc == Outcome::Fail
+        && ci_failed_step.is_some_and(|n| vc_fail.iter().any(|(m, _)| *m == n));
+    let vc_fail: Vec<String> = vc_fail.into_iter().map(|(_, s)| s).collect();
+    let detail = if ci == vc && (ci == Outcome::Pass || same_failure) {
+        String::new()
+    } else if ci == vc {
+        format!(
+            "both failed, but not at the same step: CI at {}, vibecheck at {}",
+            failed_at(job, plan),
+            vc_fail.join(", ")
+        )
+    } else if vc == Outcome::Pass {
+        format!(
+            "CI failed at {}; vibecheck passed every step it mirrors",
+            failed_at(job, plan)
+        )
+    } else {
+        format!("vibecheck failed {}; CI passed", vc_fail.join(", "))
+    };
+    Some(Ok(Comparison {
+        commit: s.run.head_sha.clone(),
+        workflow: s.run.workflow_path.clone(),
+        job: job.name.clone(),
+        ci,
+        vc,
+        ci_url: job.url.clone(),
+        vc_source: s.vc.source.clone(),
+        replay: s.vc.replay,
+        same_failure,
+        detail,
+    }))
+}
+
+/// The step CI's job failed at, as the job's own step number and the name
+/// CI gave it. GitHub numbers it; GitLab and CircleCI name the command or
+/// step instead, and it is the one step of the job that name matches, or
+/// 0 when none or several do.
+fn failed_step<'a>(job: &'a CiJob, plan: &JobPlan) -> Option<(usize, &'a str)> {
+    let st = job
+        .steps
+        .iter()
+        .find(|st| st.conclusion.as_deref() == Some("failure"))?;
+    if st.number > 0 {
+        return Some((st.number, &st.name));
+    }
+    let name = st.name.trim();
+    let first = name.lines().next().unwrap_or("").trim();
+    let hits: Vec<usize> = plan
+        .steps
+        .iter()
+        .filter(|p| {
+            p.display.trim() == name
+                || matches!(&p.fate, Fate::Check(t) | Fate::Setup(t)
+                    if t.script.lines().any(|l| l.trim() == first))
+        })
+        .map(|p| p.number)
+        .collect();
+    Some((if hits.len() == 1 { hits[0] } else { 0 }, &st.name))
+}
+
+/// The CI step that failed, and what vibecheck does with it.
+fn failed_at(job: &CiJob, plan: &JobPlan) -> String {
+    let Some((number, name)) = failed_step(job, plan) else {
+        return "a step CI did not name".into();
+    };
+    let fate = plan
+        .steps
+        .iter()
+        .find(|p| number > 0 && p.number == number)
+        .map(|p| &p.fate);
+    let what = match fate {
+        Some(Fate::Machine(_)) => " (a step vibecheck assumes of this machine)",
+        Some(Fate::Speed(_) | Fate::Outside(_) | Fate::Checkout) => {
+            " (a step vibecheck leaves out)"
+        }
+        _ => "",
+    };
+    format!("\"{name}\"{what}")
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Verdict {
+    /// Mirrored, enough runs agree including a failure both caught, none disagree.
+    Safe,
+    /// Mirrored, nothing disagrees, but not enough evidence yet.
+    NotYet,
+    /// At least one run disagrees.
+    Disagrees,
+    /// Some step is not mirrored; the reasons say which.
+    NotMirrored(Vec<String>),
+    /// Stays in CI.
+    Keep(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct JobReport {
+    pub workflow: String,
+    /// The check name branch protection uses.
+    pub job: String,
+    pub verdict: Verdict,
+    pub agree: usize,
+    /// Agreeing runs where both failed.
+    pub agree_fail: usize,
+    pub need: usize,
+    pub disagree: Vec<Comparison>,
+    pub latest: Option<Comparison>,
+    pub skipped: usize,
+    /// The most common reason runs were not compared.
+    pub skipped_why: Option<String>,
+    pub notes: Vec<String>,
+}
+
+/// Each job's verdict from the comparisons, newest first, and the gaps
+/// between today's workflow and today's vibecheck.toml.
+pub fn verdicts(
+    plans: &[JobPlan],
+    config_gaps: &dyn Fn(&JobPlan) -> Vec<String>,
+    comparisons: &[Comparison],
+    skipped: &[Skipped],
+    need: usize,
+) -> Vec<JobReport> {
+    let mut out = Vec::new();
+    for p in plans {
+        let name = p.ci_name.clone();
+        let mine: Vec<&Comparison> = comparisons
+            .iter()
+            .filter(|c| c.workflow == p.workflow && c.job == name)
+            .collect();
+        let skips: Vec<&Skipped> = skipped
+            .iter()
+            .filter(|s| s.workflow == p.workflow && s.job == name)
+            .collect();
+        let agree = mine.iter().filter(|c| c.agrees()).count();
+        let agree_fail = mine.iter().filter(|c| c.same_failure).count();
+        let disagree: Vec<Comparison> = mine
+            .iter()
+            .filter(|c| !c.agrees())
+            .map(|c| (*c).clone())
+            .collect();
+        let mut gaps = p.gaps();
+        gaps.extend(config_gaps(p));
+        let verdict = match &p.role {
+            Role::Keep(why) => Verdict::Keep(why.clone()),
+            Role::MergeCheck if !gaps.is_empty() => Verdict::NotMirrored(gaps),
+            Role::MergeCheck if !disagree.is_empty() => Verdict::Disagrees,
+            Role::MergeCheck if agree >= need && agree_fail > 0 => Verdict::Safe,
+            Role::MergeCheck => Verdict::NotYet,
+        };
+        let mut notes = p.notes.clone();
+        if p.combos > 1 {
+            notes.push(format!(
+                "its other {} matrix combinations stay in CI",
+                p.combos - 1
+            ));
+        }
+        out.push(JobReport {
+            workflow: p.workflow.clone(),
+            job: name,
+            verdict,
+            agree,
+            agree_fail,
+            need,
+            disagree,
+            latest: mine.first().map(|c| (*c).clone()),
+            skipped: skips.len(),
+            skipped_why: most_common(skips.iter().map(|s| s.why.as_str())),
+            notes,
+        });
+    }
+    out
+}
+
+fn most_common<'a>(whys: impl Iterator<Item = &'a str>) -> Option<String> {
+    let mut counts: Vec<(&str, usize)> = Vec::new();
+    for w in whys {
+        match counts.iter_mut().find(|(x, _)| *x == w) {
+            Some(c) => c.1 += 1,
+            None => counts.push((w, 1)),
+        }
+    }
+    counts
+        .iter()
+        .max_by_key(|(_, n)| *n)
+        .map(|(w, _)| (*w).to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::github::CiStepResult;
+    use crate::translate::plan;
+    use crate::workflow::read;
+
+    const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
+
+    fn setup() -> (Vec<JobPlan>, CiRun) {
+        let src = "on: push\njobs:\n  test:\n    name: Test\n    steps:\n      - uses: actions/checkout@v4\n\
+                   \x20     - run: sudo ./certs.sh\n      - run: npm ci\n      - run: npm test\n";
+        let plans = plan(
+            &[read(".github/workflows/ci.yml", src).unwrap()],
+            &|_| None,
+            &[],
+        );
+        let run = CiRun {
+            forge: crate::github::Forge::GitHub,
+            id: 1,
+            key: "1".into(),
+            name: "CI".into(),
+            workflow_path: ".github/workflows/ci.yml".into(),
+            event: "push".into(),
+            head_sha: SHA.into(),
+            conclusion: Some("failure".into()),
+            attempt: 1,
+            url: String::new(),
+        };
+        (plans, run)
+    }
+
+    fn job(conclusion: &str, failed_step: Option<usize>) -> CiJob {
+        CiJob {
+            name: "Test".into(),
+            conclusion: Some(conclusion.into()),
+            url: "https://github.com/o/r/actions/runs/1/job/2".into(),
+            steps: (1..=5)
+                .map(|n| CiStepResult {
+                    number: n,
+                    name: format!("step {n}"),
+                    conclusion: Some(
+                        if Some(n) == failed_step {
+                            "failure"
+                        } else {
+                            "success"
+                        }
+                        .into(),
+                    ),
+                })
+                .collect(),
+        }
+    }
+
+    fn vc(test_ok: bool) -> VcRun {
+        VcRun {
+            source: "b".into(),
+            replay: false,
+            steps: vec![
+                VcStep {
+                    command: "export CI=true && npm ci".into(),
+                    ok: true,
+                    setup: false,
+                    exit_code: Some(0),
+                    missing: None,
+                    names_config: None,
+                },
+                VcStep {
+                    command: "export CI=true && npm test".into(),
+                    ok: test_ok,
+                    setup: false,
+                    exit_code: Some(if test_ok { 0 } else { 1 }),
+                    missing: None,
+                    names_config: None,
+                },
+            ],
+        }
+    }
+
+    #[test]
+    fn a_failure_vibecheck_missed_is_a_disagreement_naming_the_step() {
+        let (plans, run) = setup();
+        let jobs = [job("failure", Some(3))];
+        let v = vc(true);
+        let (c, _) = compare(&Sample {
+            run: &run,
+            jobs: &jobs,
+            plans: &plans,
+            vc: &v,
+        });
+        assert!(!c[0].agrees());
+        assert!(
+            c[0].detail
+                .contains("\"step 3\" (a step vibecheck assumes of this machine)"),
+            "{}",
+            c[0].detail
+        );
+    }
+
+    #[test]
+    fn safe_needs_enough_agreement_and_one_shared_failure() {
+        let (plans, run) = setup();
+        let none = |_: &JobPlan| Vec::new();
+        let mut all = Vec::new();
+        for (ci, ok) in [("success", true); 4] {
+            let jobs = [job(ci, None)];
+            let v = vc(ok);
+            all.extend(
+                compare(&Sample {
+                    run: &run,
+                    jobs: &jobs,
+                    plans: &plans,
+                    vc: &v,
+                })
+                .0,
+            );
+        }
+        let r = verdicts(&plans, &none, &all, &[], 4);
+        assert_eq!(
+            r[0].verdict,
+            Verdict::NotYet,
+            "passes alone never make it safe"
+        );
+        let jobs = [job("failure", Some(5))];
+        let v = vc(false);
+        all.extend(
+            compare(&Sample {
+                run: &run,
+                jobs: &jobs,
+                plans: &plans,
+                vc: &v,
+            })
+            .0,
+        );
+        let r = verdicts(&plans, &none, &all, &[], 4);
+        assert_eq!(
+            (r[0].verdict.clone(), r[0].agree, r[0].agree_fail),
+            (Verdict::Safe, 5, 1)
+        );
+        let jobs = [job("success", None)];
+        let v = vc(false);
+        all.extend(
+            compare(&Sample {
+                run: &run,
+                jobs: &jobs,
+                plans: &plans,
+                vc: &v,
+            })
+            .0,
+        );
+        assert_eq!(
+            verdicts(&plans, &none, &all, &[], 4)[0].verdict,
+            Verdict::Disagrees
+        );
+        let gap = |_: &JobPlan| vec!["vibecheck.toml has no step that runs `npm test`".to_string()];
+        assert!(matches!(
+            verdicts(&plans, &gap, &all, &[], 4)[0].verdict,
+            Verdict::NotMirrored(_)
+        ));
+    }
+
+    #[test]
+    fn a_run_on_another_toolchain_version_is_not_compared() {
+        let src = "on: push\njobs:\n  test:\n    name: Test\n    steps:\n      - uses: actions/setup-node@v4\n\
+                   \x20       with:\n          node-version: 22\n      - run: npm test\n";
+        let plans = plan(
+            &[read(".github/workflows/ci.yml", src).unwrap()],
+            &|_| None,
+            &[],
+        );
+        let (_, run) = setup();
+        let node26 = plan(
+            &[read(".github/workflows/ci.yml", &src.replace("22", "26")).unwrap()],
+            &|_| None,
+            &[],
+        );
+        let check26 = match &node26[0].steps[0].fate {
+            crate::translate::Fate::Check(t) => t.command.clone(),
+            other => panic!("{other:?}"),
+        };
+        let v = VcRun {
+            source: "b".into(),
+            replay: false,
+            steps: vec![
+                VcStep {
+                    command: check26,
+                    ok: true,
+                    setup: false,
+                    exit_code: Some(0),
+                    missing: None,
+                    names_config: None,
+                },
+                VcStep {
+                    command: "export CI=true && npm test".into(),
+                    ok: true,
+                    setup: false,
+                    exit_code: Some(0),
+                    missing: None,
+                    names_config: None,
+                },
+            ],
+        };
+        let jobs = [job("success", None)];
+        let (c, s) = compare(&Sample {
+            run: &run,
+            jobs: &jobs,
+            plans: &plans,
+            vc: &v,
+        });
+        assert!(c.is_empty(), "compared across node versions: {c:?}");
+        assert!(s[0].why.contains("another version"), "{}", s[0].why);
+        // A hand-written vibecheck.toml with no version check at all is compared.
+        let v = VcRun {
+            steps: v.steps[1..].to_vec(),
+            ..v
+        };
+        assert_eq!(
+            compare(&Sample {
+                run: &run,
+                jobs: &jobs,
+                plans: &plans,
+                vc: &v
+            })
+            .0
+            .len(),
+            1
+        );
+    }
+
+    #[test]
+    fn a_failure_counts_on_a_pinned_toolchain_only_when_its_version_was_checked() {
+        let src = "on: push\njobs:\n  test:\n    name: Test\n    steps:\n      - uses: erlef/setup-beam@v1\n\
+                   \x20       with:\n          elixir-version: '1.18.x'\n      - run: mix test\n";
+        let plans = plan(
+            &[read(".github/workflows/ci.yml", src).unwrap()],
+            &|_| None,
+            &[],
+        );
+        let crate::translate::Fate::Check(check) = &plans[0].steps[0].fate else {
+            panic!("{:?}", plans[0].steps[0].fate)
+        };
+        let (_, run) = setup();
+        // CI failed at `mix test` (GitHub's step 3).
+        let jobs = [job("failure", Some(3))];
+        let step = |command: &str, ok: bool| VcStep {
+            command: command.into(),
+            ok,
+            setup: false,
+            exit_code: Some(if ok { 0 } else { 1 }),
+            missing: None,
+            names_config: None,
+        };
+        let run_with = |steps: Vec<VcStep>| {
+            compare(&Sample {
+                run: &run,
+                jobs: &jobs,
+                plans: &plans,
+                vc: &VcRun {
+                    source: "b".into(),
+                    replay: true,
+                    steps,
+                },
+            })
+        };
+        let (c, s) = run_with(vec![step("export CI=true && mix test", false)]);
+        assert!(c.is_empty(), "counted on an unchecked Elixir: {c:?}");
+        assert!(s[0].why.contains("CI used elixir 1.18"), "{}", s[0].why);
+        let (c, _) = run_with(vec![
+            step(&check.command, true),
+            step("export CI=true && mix test", false),
+        ]);
+        assert!(c[0].same_failure, "{c:?}");
+        // Another Elixir on this machine is not compared either.
+        let (c, s) = run_with(vec![
+            step(&check.command, false),
+            step("export CI=true && mix test", false),
+        ]);
+        assert!(
+            c.is_empty() && s[0].why.contains("did not have the toolchain"),
+            "{s:?}"
+        );
+    }
+
+    #[test]
+    fn a_run_missing_a_step_is_not_compared() {
+        let (plans, run) = setup();
+        let jobs = [job("success", None)];
+        let mut v = vc(true);
+        v.steps.pop();
+        let (c, s) = compare(&Sample {
+            run: &run,
+            jobs: &jobs,
+            plans: &plans,
+            vc: &v,
+        });
+        assert!(c.is_empty());
+        assert!(s[0].why.contains("npm test"));
+    }
+}

@@ -1,0 +1,135 @@
+# Round 2: round 1, plus a claim for every way round 1's regenerations
+# differed from the original. Two of them (counts-are-digits-or-dash for '+3',
+# and never-crashes-on-big-counts) the original itself fails; reference.rs
+# here is the original with those two fixes, and nothing else.
+version = 0
+
+[[claim]]
+id = "sums-text-and-binary"
+says = "Insertions and deletions are the sums over all records; a binary file reports '-' for both counts and adds 0."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- sums_text_and_binary --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "paths-in-order"
+says = "paths lists every changed path in the order git printed them, and files_changed is how many there are."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- paths_in_order --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "root-config-only"
+says = "config_changed is true only when the root vibecheck.toml changed, not a vibecheck.toml in a subdirectory."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- root_config_only --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "empty-output"
+says = "Empty git output is a change with no files."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- empty_output --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "bounded"
+says = "More than MAX_CHANGED_PATHS paths, or a path that is empty or longer than MAX_PATH_BYTES bytes, is an error, never a silent truncation."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- bounded --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "trailing-nul-optional"
+says = "The last record may end in NUL or not; both parse the same."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- trailing_nul_optional --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "empty-records-skipped"
+says = "Empty records, such as a lone NUL or two NULs in a row, are skipped."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- empty_records_skipped --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "record-shape"
+says = "A record is <insertions> TAB <deletions> TAB <path>. The path is everything after the second tab, tabs included. A record with fewer than two tabs is an error."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- record_shape --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "counts-are-digits-or-dash"
+says = "Each count on its own is either '-', which adds 0, or one or more ASCII digits. Anything else, such as '+3', ' 3', '-1', '1.5' or an empty count, is an error."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- counts_are_digits_or_dash --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "never-crashes-on-big-counts"
+says = "A count that does not fit in a u64, or totals that would overflow a u64, are errors, never a crash."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- never_crashes_on_big_counts --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "not-utf8"
+says = "Output that is not valid UTF-8 anywhere is an error."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- not_utf8 --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "limits-are-inclusive"
+says = "Exactly MAX_CHANGED_PATHS paths, and a path of exactly MAX_PATH_BYTES bytes, are fine."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- limits_are_inclusive --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "config-path-exact"
+says = "config_changed needs the path to be exactly vibecheck.toml: ./vibecheck.toml, VIBECHECK.toml or 'vibecheck.toml ' do not count."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- config_path_exact --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"

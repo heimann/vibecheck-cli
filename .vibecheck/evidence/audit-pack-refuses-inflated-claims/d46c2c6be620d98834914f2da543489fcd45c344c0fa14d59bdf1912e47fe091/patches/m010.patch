@@ -1,0 +1,5 @@
+--- a/compliance/src/report.rs
++++ b/compliance/src/report.rs
+@@ -44 +44 @@
+-    claims_section(o, input);
++    

@@ -1,0 +1,37 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b981c749aff9-eb1e9a7906077ccb-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b981c749aff9-eb1e9a7906077ccb-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b981c749aff9-eb1e9a7906077ccb-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b981c749aff9-eb1e9a7906077ccb-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b981c749aff9-eb1e9a7906077ccb-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b981c749aff9-eb1e9a7906077ccb-base/gate/cli)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b981c749aff9-eb1e9a7906077ccb-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b981c749aff9-eb1e9a7906077ccb-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.36s
+     Running tests/review_evidence_add.rs (target/debug/build/vibecheck/18139171e9939c55/out/review_evidence_add-18139171e9939c55)
+
+running 1 test
+test a_review_that_finds_a_weak_test_makes_the_claim_broken ... FAILED
+
+failures:
+
+---- a_review_that_finds_a_weak_test_makes_the_claim_broken stdout ----
+
+thread 'a_review_that_finds_a_weak_test_makes_the_claim_broken' (920652) panicked at crates/vibecheck/tests/review_evidence_add.rs:73:5:
+CLAIM-FAILED: no review record was stored as evidence: vibecheck review of 7286a0680050
+  discount: noticed 4 of 6 deliberate breaks -> broken
+findings: 3 (3 open)
+ ! weak-2abdee1afb [open] The test for "Orders of 100 or more get 10 off." still passed after the reviewer line 4 of price.py: took `return total` and changed it to `return None` (return-value).
+ ! weak-aa83b80f8e [open] The test for "Orders of 100 or more get 10 off." still passed after the reviewer line 2 of price.py: took `if total >= 100:` and changed it to `if True:` (force-branch).
+   unprobed-af2bdbe1aa [open] The review tried 6 of 11 possible breaks; raise --max-mutants to try more.
+This report is for people; the gate counts only the evidence records, and only by their own rule.
+report: /tmp/vibecheck-evadd-920651/repo/.vibecheck/review/7286a06800508bb3d1da339662d9332aa409c3af/report.json
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_review_that_finds_a_weak_test_makes_the_claim_broken
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+
+error: test failed, to rerun pass `-p vibecheck --test review_evidence_add`

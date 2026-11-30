@@ -1,0 +1,10 @@
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-61d68c2f2cc6-b3a579bbba216943/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.84s
+     Running tests/review_mutate_list.rs (target/debug/build/vibecheck/8c78d5a4f399d8da/out/review_mutate_list-8c78d5a4f399d8da)
+
+running 1 test
+test only_code_mutate_lists_is_broken_and_the_rest_is_reported ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.99s
+

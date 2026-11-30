@@ -1,0 +1,878 @@
+//! `vibecheck login`, `logout`, `whoami` and `token create`: sign in to a
+//! vibecheck server and keep its token for `submit` and other server calls.
+//!
+//! A login is saved in `credentials.json` in the config dir (mode 0600,
+//! written atomically), one per server. It holds only server tokens: login
+//! never reads the signing key or any policy file, and a token never decides a
+//! verdict; it only lets `submit` and these commands talk to a server.
+//!
+//! People sign in in a browser (`login`, a device login). Agents sign in with
+//! no human step and get an agent token, which the server limits to one team
+//! and to submitting and reading: `--github-actions` (the job's own OIDC
+//! identity) or `--github-token` (an existing GitHub sign-in, such as `gh`).
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use ed25519_dalek::SigningKey;
+
+use serde_json::{json, Map, Value};
+
+use crate::bundle::canonical_bytes;
+use crate::flow::http::{self, base_url, safe_url};
+use crate::flow::submit::TOKEN_VAR;
+use crate::flow::{
+    cache_dir, config_dir, internal, random_suffix, read_text, stopped, Exit, Stop, EXIT_FAIL,
+    EXIT_PASS,
+};
+use crate::keys::{
+    decode_signing_key, encode_public_key, encode_signing_key, signing_key_from_seed,
+};
+use crate::limits::{
+    LEDGER_TIMEOUT_SECS, LOGIN_POLL_SECS, MAX_CREDENTIALS_BYTES, MAX_ID_TOKEN_BYTES,
+    MAX_LOGIN_RESPONSE_BYTES, MAX_LOGIN_WAIT_SECS, MAX_SAVED_LOGINS, MAX_TOKEN_BYTES,
+    MAX_TOKEN_DAYS,
+};
+use crate::session::{self, Statement};
+use crate::traits::{RunRequest, World};
+
+pub const CREDENTIALS_FILE: &str = "credentials.json";
+pub const CREDENTIALS_SCHEMA: &str = "vibecheck/credentials/v0";
+/// GitHub Actions sets these in a job with `permissions: id-token: write`.
+const ACTIONS_URL_VAR: &str = "ACTIONS_ID_TOKEN_REQUEST_URL";
+const ACTIONS_TOKEN_VAR: &str = "ACTIONS_ID_TOKEN_REQUEST_TOKEN";
+/// Where `--github-token` looks first, in order, before asking `gh`.
+const GITHUB_TOKEN_VARS: [&str; 2] = ["GH_TOKEN", "GITHUB_TOKEN"];
+const MAX_TEAM_BYTES: usize = 64;
+const MAX_LABEL_BYTES: usize = 64;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Method {
+    /// A person, in a browser.
+    Device,
+    /// An agent in a GitHub Actions job, by the job's OIDC token.
+    GithubActions,
+    /// An agent with a GitHub sign-in ($GH_TOKEN, $GITHUB_TOKEN or `gh`).
+    GithubToken,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoginArgs {
+    pub server: String,
+    pub team: Option<String>,
+    /// Device login only: make `team`, with this person as its owner.
+    pub create_team: bool,
+    pub method: Method,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ServerArgs {
+    /// Default: the only saved login.
+    pub server: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TokenArgs {
+    pub server: Option<String>,
+    pub label: String,
+    pub days: u64,
+    pub read_only: bool,
+}
+
+/// One saved login.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Saved {
+    pub token: String,
+    pub token_id: String,
+    pub kind: String,
+    pub team: String,
+    pub member: Option<String>,
+    pub scopes: Vec<String>,
+    pub expires_at: Option<String>,
+}
+
+pub fn run_login(w: &World, args: &LoginArgs) -> Exit {
+    finish(w, login(w, args))
+}
+
+pub fn run_logout(w: &World, args: &ServerArgs) -> Exit {
+    finish(w, logout(w, args))
+}
+
+pub fn run_whoami(w: &World, args: &ServerArgs) -> Exit {
+    finish(w, whoami(w, args))
+}
+
+pub fn run_token_create(w: &World, args: &TokenArgs) -> Exit {
+    finish(w, token_create(w, args))
+}
+
+fn finish(w: &World, result: Result<Exit, Stop>) -> Exit {
+    result.unwrap_or_else(|stop| stopped(w, &stop))
+}
+
+/// The token `submit` sends to `url`: `$VIBECHECK_LEDGER_TOKEN` when set,
+/// else the saved login for that server.
+pub fn token_for(w: &World, url: &str) -> Result<String, Stop> {
+    if let Some(t) = w.proc.env_var(TOKEN_VAR).filter(|t| !t.is_empty()) {
+        return check_token(&t).map_err(|e| Stop::Usage(format!("{TOKEN_VAR}: {e}")));
+    }
+    let saved = load(w)?;
+    saved.get(url).map(|s| s.token.clone()).ok_or_else(|| {
+        Stop::Usage(format!(
+            "no token for {url}: run `vibecheck login --server {url}`, or set {TOKEN_VAR}"
+        ))
+    })
+}
+
+// ---- commands --------------------------------------------------------------
+
+fn login(w: &World, args: &LoginArgs) -> Result<Exit, Stop> {
+    let url = base_url(&args.server, "--server")?;
+    let team = args.team.as_deref().map(check_team).transpose()?;
+    if args.method != Method::Device && team.is_none() {
+        return Err(Stop::Usage(
+            "an agent login needs --team <team>: an agent token is limited to one team".into(),
+        ));
+    }
+    if args.create_team && (args.method != Method::Device || team.is_none()) {
+        return Err(Stop::Usage(
+            "--create-team needs --team <name> and a browser login".into(),
+        ));
+    }
+    // An agent gets a session key of its own; only its public half is sent.
+    let session_key = match args.method {
+        Method::Device => None,
+        _ => Some(fresh_key(w)?),
+    };
+    let session_public = session_key
+        .as_ref()
+        .map(|k| encode_public_key(&k.verifying_key()).trim_end().to_string());
+    let got = with_work(w, None, |s| match args.method {
+        Method::Device => device(w, s, &url, team, args.create_team),
+        Method::GithubActions => github_actions(
+            w,
+            s,
+            &url,
+            team.unwrap_or_default(),
+            session_public.as_deref().unwrap_or_default(),
+        ),
+        Method::GithubToken => github_token(
+            w,
+            s,
+            &url,
+            team.unwrap_or_default(),
+            session_public.as_deref().unwrap_or_default(),
+        ),
+    })?;
+    let (saved, statement) = match got {
+        Ok(got) => got,
+        Err(refused) => return Ok(refused),
+    };
+    if args.method != Method::Device && (saved.kind != "agent" || has(&saved, "owner")) {
+        return Ok(fail(format!(
+            "REFUSED: the server gave this agent login a {} token with scopes {}; an agent \
+             login must get an agent token without owner rights, so it was not saved\n",
+            saved.kind,
+            saved.scopes.join(", ")
+        )));
+    }
+    let mut all = load(w)?;
+    all.insert(url.clone(), saved.clone());
+    let file = save(w, &all)?;
+    let mut out = format!("ok: signed in to {url}: {}\n", describe(&saved));
+    out.push_str(&format!("ok: saved to {}\n", file.display()));
+    if let Some(key) = &session_key {
+        out.push_str(&keep_session(w, key, statement.as_ref(), &saved)?);
+    }
+    Ok(pass(out))
+}
+
+fn logout(w: &World, args: &ServerArgs) -> Result<Exit, Stop> {
+    let mut all = load(w)?;
+    let url = pick_server(&all, args.server.as_deref())?;
+    let Some(saved) = all.remove(&url) else {
+        return Err(Stop::Usage(format!("not signed in to {url}")));
+    };
+    let answer = with_work(w, Some(&saved.token), |s| {
+        call(
+            w,
+            s,
+            "logout",
+            "DELETE",
+            &format!("{url}/v1/tokens/self"),
+            None,
+        )
+    });
+    save(w, &all)?;
+    let mut out = format!("ok: removed the saved login for {url}\n");
+    match answer {
+        Ok((200 | 204, _)) => out.push_str("ok: the server revoked the token\n"),
+        Ok((401, _)) => out.push_str("ok: the server no longer accepted the token\n"),
+        Ok((status, body)) => out.push_str(&format!(
+            "warning: the server did not revoke the token (HTTP {status}: {})\n",
+            reason(&body)
+        )),
+        Err(stop) => out.push_str(&format!(
+            "warning: the server was not told; the token stays valid until it expires: {}\n",
+            stop.message()
+        )),
+    }
+    Ok(pass(out))
+}
+
+fn whoami(w: &World, args: &ServerArgs) -> Result<Exit, Stop> {
+    let all = load(w)?;
+    let url = pick_server(&all, args.server.as_deref())?;
+    let token = token_for(w, &url)?;
+    let (status, body) = with_work(w, Some(&token), |s| {
+        call(w, s, "me", "GET", &format!("{url}/v1/me"), None)
+    })?;
+    if status != 200 {
+        return Ok(refused("the token", status, &body));
+    }
+    let me = parse_token_info(&json_of(&body)?, false)?;
+    Ok(pass(format!("{url}: {}\n", describe(&me))))
+}
+
+fn token_create(w: &World, args: &TokenArgs) -> Result<Exit, Stop> {
+    let all = load(w)?;
+    let url = pick_server(&all, args.server.as_deref())?;
+    let label = check_label(&args.label)?;
+    if args.days == 0 || args.days > MAX_TOKEN_DAYS {
+        return Err(Stop::Usage(format!(
+            "--days must be from 1 to {MAX_TOKEN_DAYS}"
+        )));
+    }
+    let token = token_for(w, &url)?;
+    let scopes: &[&str] = if args.read_only {
+        &["read"]
+    } else {
+        &["read", "submit"]
+    };
+    let result = with_work(w, Some(&token), |s| {
+        let (status, body) = call(w, s, "me", "GET", &format!("{url}/v1/me"), None)?;
+        if status != 200 {
+            return Ok(Err(refused("the token", status, &body)));
+        }
+        let me = parse_token_info(&json_of(&body)?, false)?;
+        let request = json!({"label": label, "scopes": scopes, "expires_in_days": args.days});
+        let target = format!("{url}/v1/teams/{}/agent-tokens", me.team);
+        let (status, body) = call(w, s, "create", "POST", &target, Some(&request))?;
+        if status != 200 && status != 201 {
+            return Ok(Err(refused("to make the token", status, &body)));
+        }
+        Ok(Ok(parse_token_info(&json_of(&body)?, true)?))
+    })?;
+    match result {
+        Ok(made) => {
+            w.proc.stderr_line(&format!(
+                "vibecheck: made an agent token for {url}: {}; it is shown only once",
+                describe(&made)
+            ));
+            Ok(pass(format!("{}\n", made.token)))
+        }
+        Err(exit) => Ok(exit),
+    }
+}
+
+// ---- the three ways in ------------------------------------------------------
+
+type Got = Result<(Saved, Option<Value>), Exit>;
+
+fn device(
+    w: &World,
+    s: &Work,
+    url: &str,
+    team: Option<&str>,
+    create_team: bool,
+) -> Result<Got, Stop> {
+    let (status, body) = call(
+        w,
+        s,
+        "device",
+        "POST",
+        &format!("{url}/v1/login/device"),
+        Some(&json!({})),
+    )?;
+    if status != 200 && status != 201 {
+        return Ok(Err(refused("a browser login", status, &body)));
+    }
+    let start = json_of(&body)?;
+    let code = text(&start, "device_code", MAX_TOKEN_BYTES)?;
+    let user_code = text(&start, "user_code", 64)?;
+    let page = text(&start, "verification_uri_complete", 2048)?;
+    let expires = start["expires_in"]
+        .as_u64()
+        .unwrap_or(600)
+        .min(MAX_LOGIN_WAIT_SECS);
+    w.proc.stderr_line(&format!(
+        "vibecheck: open this page and sign in with GitHub:\n  {page}\nIt must show the code {user_code}. Waiting up to {} minutes.",
+        expires.div_ceil(60)
+    ));
+    let mut request = Map::new();
+    request.insert("device_code".into(), json!(code));
+    request.insert("wait_secs".into(), json!(LOGIN_POLL_SECS));
+    if let Some(t) = team {
+        request.insert("team".into(), json!(t));
+        request.insert("create_team".into(), json!(create_team));
+    }
+    let request = Value::Object(request);
+    let deadline = w.clock.monotonic_ms() + expires * 1000;
+    let polls = MAX_LOGIN_WAIT_SECS / LOGIN_POLL_SECS + 2;
+    for i in 0..polls {
+        if w.proc.interrupted() {
+            return Err(Stop::Interrupted);
+        }
+        let target = format!("{url}/v1/login/device/token");
+        // Each poll gets its own files: a request's log must not exist yet.
+        let name = format!("poll-{i}");
+        let (status, body) = call(w, s, &name, "POST", &target, Some(&request))?;
+        match status {
+            200 | 201 => return Ok(Ok((parse_token_info(&json_of(&body)?, true)?, None))),
+            202 if w.clock.monotonic_ms() < deadline => continue,
+            202 => break,
+            _ => return Ok(Err(refused("the login", status, &body))),
+        }
+    }
+    Ok(Err(fail(format!(
+        "REFUSED: nobody signed in at {page} in time; run vibecheck login again\n"
+    ))))
+}
+
+fn github_actions(
+    w: &World,
+    s: &Work,
+    url: &str,
+    team: &str,
+    session_public: &str,
+) -> Result<Got, Stop> {
+    let (Some(ask), Some(ask_token)) = (
+        w.proc.env_var(ACTIONS_URL_VAR).filter(|v| !v.is_empty()),
+        w.proc.env_var(ACTIONS_TOKEN_VAR).filter(|v| !v.is_empty()),
+    ) else {
+        return Err(Stop::Usage(format!(
+            "--github-actions needs {ACTIONS_URL_VAR} and {ACTIONS_TOKEN_VAR}: run it in a \
+             GitHub Actions job with `permissions: id-token: write`"
+        )));
+    };
+    let ask_token =
+        check_token(&ask_token).map_err(|e| Stop::Usage(format!("{ACTIONS_TOKEN_VAR}: {e}")))?;
+    let (status, body) = call(w, s, "methods", "GET", &format!("{url}/v1/login"), None)?;
+    if status != 200 {
+        return Ok(Err(refused("to list its logins", status, &body)));
+    }
+    let audience = json_of(&body)?["github_actions_audience"]
+        .as_str()
+        .filter(|a| {
+            !a.is_empty()
+                && a.len() <= 256
+                && a.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"-._:/".contains(&b))
+        })
+        .map(str::to_string);
+    let Some(audience) = audience else {
+        return Ok(Err(fail(format!(
+            "REFUSED: GitHub Actions sign-in is off on {url}: it has no Actions audience yet, which is set when it is deployed; use --github-token instead\n"
+        ))));
+    };
+    let sep = if ask.contains('?') { '&' } else { '?' };
+    let ask = format!("{ask}{sep}audience={audience}");
+    if !safe_url(&ask) {
+        return Err(Stop::Usage(format!(
+            "{ACTIONS_URL_VAR} is not an http(s) URL"
+        )));
+    }
+    let header = s.dir.join("actions.header");
+    w.fs.write_atomic(
+        &header,
+        format!("Authorization: bearer {ask_token}\n").as_bytes(),
+        true,
+    )
+    .map_err(internal)?;
+    let (status, body) = http::request(
+        w,
+        &http::Request {
+            work: &s.dir,
+            name: "oidc",
+            method: "GET",
+            url: &ask,
+            header: Some(&header),
+            body: None,
+            max_secs: LEDGER_TIMEOUT_SECS,
+            max_response: MAX_LOGIN_RESPONSE_BYTES,
+        },
+    )?;
+    if status != 200 {
+        return Ok(Err(fail(format!(
+            "REFUSED: GitHub Actions did not give an ID token (HTTP {status}): {}\n",
+            reason(&body)
+        ))));
+    }
+    let id_token = text(&json_of(&body)?, "value", MAX_ID_TOKEN_BYTES)?;
+    let request = json!({"id_token": id_token, "team": team, "session_public_key": session_public});
+    let target = format!("{url}/v1/login/github-actions");
+    exchange(w, s, &target, &request)
+}
+
+fn github_token(
+    w: &World,
+    s: &Work,
+    url: &str,
+    team: &str,
+    session_public: &str,
+) -> Result<Got, Stop> {
+    let found = GITHUB_TOKEN_VARS
+        .iter()
+        .find_map(|v| w.proc.env_var(v).filter(|t| !t.trim().is_empty()));
+    let gh = match found {
+        Some(t) => t.trim().to_string(),
+        None => gh_auth_token(w, s)?,
+    };
+    let gh = check_token(&gh).map_err(|e| Stop::Usage(format!("the GitHub token: {e}")))?;
+    let request = json!({"github_token": gh, "team": team, "session_public_key": session_public});
+    exchange(w, s, &format!("{url}/v1/login/github"), &request)
+}
+
+/// Asks `gh` for its token, into a private file rather than a log.
+fn gh_auth_token(w: &World, s: &Work) -> Result<String, Stop> {
+    let file = s.dir.join("gh-token");
+    let outcome = w
+        .proc
+        .run(&RunRequest {
+            command: format!("umask 077; gh auth token > {}", http::quote(&file)),
+            cwd: s.dir.clone(),
+            env: Vec::new(),
+            inherit_env: true,
+            log_path: s.dir.join("gh.log"),
+            timeout_ms: LEDGER_TIMEOUT_SECS * 1000,
+            log_limit_bytes: 64 * 1024,
+        })
+        .map_err(internal)?;
+    let token = if outcome.exit_code == Some(0) && w.fs.exists(&file).map_err(internal)? {
+        let bytes =
+            w.fs.read(&file, MAX_TOKEN_BYTES as u64 + 2)
+                .map_err(internal)?;
+        String::from_utf8_lossy(&bytes).trim().to_string()
+    } else {
+        String::new()
+    };
+    if token.is_empty() {
+        return Err(Stop::Usage(
+            "--github-token needs a GitHub sign-in: set GH_TOKEN or GITHUB_TOKEN, or run `gh auth login`"
+                .into(),
+        ));
+    }
+    Ok(token)
+}
+
+fn exchange(w: &World, s: &Work, target: &str, request: &Value) -> Result<Got, Stop> {
+    let (status, body) = call(w, s, "exchange", "POST", target, Some(request))?;
+    if status != 200 && status != 201 {
+        return Ok(Err(refused("the login", status, &body)));
+    }
+    let v = json_of(&body)?;
+    let statement = v.get("session").filter(|s| !s.is_null()).cloned();
+    Ok(Ok((parse_token_info(&v, true)?, statement)))
+}
+
+// ---- sessions ------------------------------------------------------------------
+
+/// The agent's session key (mode 0600) and the ledger's statement for it.
+/// Verify and records sign with them; nothing else reads them, and a check
+/// that prints the key gets no committed proof (`leaked_variables`).
+pub const SESSION_KEY_FILE: &str = "session_key";
+pub const SESSION_FILE: &str = "session.json";
+
+fn fresh_key(w: &World) -> Result<SigningKey, Stop> {
+    let bytes =
+        w.fs.read_exact(Path::new("/dev/urandom"), 32)
+            .map_err(internal)?;
+    let seed: [u8; 32] = bytes
+        .try_into()
+        .map_err(|_| Stop::Internal("short read from /dev/urandom".into()))?;
+    Ok(signing_key_from_seed(seed))
+}
+
+/// Saves the session when the server's statement checks out for this key,
+/// team and an agent token; otherwise removes any older session, so nothing
+/// is signed with a session the ledger did not vouch for. Returns what to say.
+fn keep_session(
+    w: &World,
+    key: &SigningKey,
+    statement: Option<&Value>,
+    saved: &Saved,
+) -> Result<String, Stop> {
+    let dir = config_dir(w)?;
+    let (key_file, file) = (dir.join(SESSION_KEY_FILE), dir.join(SESSION_FILE));
+    let checked = statement
+        .map(|v| check_statement(v, key, saved))
+        .transpose();
+    let st = match checked {
+        Ok(Some(st)) => st,
+        Ok(None) | Err(_) => {
+            for f in [&file, &key_file] {
+                if w.fs.exists(f).map_err(internal)? {
+                    w.fs.remove_file(f).map_err(internal)?;
+                }
+            }
+            let why = checked
+                .err()
+                .unwrap_or_else(|| "the server sent none".into());
+            return Ok(format!(
+                "note: no session proof was saved ({why}); records made now cannot show which session made them\n"
+            ));
+        }
+    };
+    w.fs.write_atomic(&key_file, encode_signing_key(key).as_bytes(), true)
+        .map_err(internal)?;
+    let mut bytes =
+        canonical_bytes(&serde_json::to_value(&st).map_err(|e| internal(e.to_string()))?)
+            .map_err(Stop::Internal)?;
+    bytes.push(b'\n');
+    w.fs.write_atomic(&file, &bytes, true).map_err(internal)?;
+    Ok(format!(
+        "ok: session {} until {}; records made now carry it\n",
+        st.session_id, st.expires_at
+    ))
+}
+
+fn check_statement(v: &Value, key: &SigningKey, saved: &Saved) -> Result<Statement, String> {
+    let st: Statement = serde_json::from_value(v.clone())
+        .map_err(|e| format!("its statement is malformed: {e}"))?;
+    // Signs a throwaway document, which runs every check a reader runs.
+    let probe = serde_json::json!({"schema": "probe", "signature": {}});
+    let block = session::sign_block(&probe, &st, key)?;
+    let mut doc = probe;
+    doc["session"] = serde_json::to_value(block).map_err(|e| e.to_string())?;
+    session::check_block(&doc, "")?;
+    if st.team != saved.team || st.kind != "agent" {
+        return Err("its statement is not for this team's agent token".into());
+    }
+    Ok(st)
+}
+
+/// The saved session, when there is one and the local clock says it has
+/// not expired. Read only by verify and records, to sign what they make.
+pub fn current_session(w: &World, now: &str) -> Result<Option<(Statement, SigningKey)>, Stop> {
+    let dir = config_dir(w)?;
+    let (key_file, file) = (dir.join(SESSION_KEY_FILE), dir.join(SESSION_FILE));
+    if !w.fs.exists(&file).map_err(internal)? || !w.fs.exists(&key_file).map_err(internal)? {
+        return Ok(None);
+    }
+    let key = decode_signing_key(&read_text(w, &key_file, MAX_CREDENTIALS_BYTES)?)
+        .map_err(|e| Stop::Usage(format!("{}: {e}", key_file.display())))?;
+    let st: Statement = serde_json::from_str(&read_text(w, &file, MAX_CREDENTIALS_BYTES)?)
+        .map_err(|e| Stop::Usage(format!("{}: {e}", file.display())))?;
+    Ok((now < st.expires_at.as_str()).then_some((st, key)))
+}
+
+/// The session key's text, for the leak scan. Never printed.
+pub fn session_key_text(w: &World) -> Result<Option<String>, Stop> {
+    let file = config_dir(w)?.join(SESSION_KEY_FILE);
+    if !w.fs.exists(&file).map_err(internal)? {
+        return Ok(None);
+    }
+    Ok(Some(
+        read_text(w, &file, MAX_CREDENTIALS_BYTES)?
+            .trim()
+            .to_string(),
+    ))
+}
+
+// ---- requests ----------------------------------------------------------------
+
+/// A private scratch directory for one command's requests; `header` holds the
+/// bearer token, if any.
+struct Work {
+    dir: PathBuf,
+    header: Option<PathBuf>,
+}
+
+fn with_work<T>(
+    w: &World,
+    token: Option<&str>,
+    f: impl FnOnce(&Work) -> Result<T, Stop>,
+) -> Result<T, Stop> {
+    let dir = cache_dir(w)?.join(format!("login-{}", random_suffix(w)?));
+    w.fs.create_dir_all(&dir).map_err(internal)?;
+    let header = token.map(|_| dir.join("header"));
+    let result = match (&header, token) {
+        (Some(h), Some(t)) => {
+            w.fs.write_atomic(h, format!("Authorization: Bearer {t}\n").as_bytes(), true)
+                .map_err(internal)
+        }
+        _ => Ok(()),
+    }
+    .and_then(|()| {
+        f(&Work {
+            dir: dir.clone(),
+            header,
+        })
+    });
+    if let Err(e) = w.fs.remove_dir_all(&dir) {
+        w.proc.stderr_line(&format!(
+            "vibecheck: warning: cannot remove {}: {e}",
+            dir.display()
+        ));
+    }
+    result
+}
+
+fn call(
+    w: &World,
+    s: &Work,
+    name: &str,
+    method: &str,
+    url: &str,
+    body: Option<&Value>,
+) -> Result<(u16, Vec<u8>), Stop> {
+    let file = s.dir.join(format!("{name}.json"));
+    if let Some(v) = body {
+        let bytes = serde_json::to_vec(v).map_err(|e| internal(e.to_string()))?;
+        w.fs.write_atomic(&file, &bytes, true).map_err(internal)?;
+    }
+    let max_secs = if name.starts_with("poll") {
+        LOGIN_POLL_SECS + LEDGER_TIMEOUT_SECS
+    } else {
+        LEDGER_TIMEOUT_SECS
+    };
+    http::request(
+        w,
+        &http::Request {
+            work: &s.dir,
+            name,
+            method,
+            url,
+            header: s.header.as_deref(),
+            body: body.map(|_| (file.as_path(), "application/json")),
+            max_secs,
+            max_response: MAX_LOGIN_RESPONSE_BYTES,
+        },
+    )
+}
+
+// ---- credentials.json -----------------------------------------------------------
+
+fn credentials_file(w: &World) -> Result<PathBuf, Stop> {
+    Ok(config_dir(w)?.join(CREDENTIALS_FILE))
+}
+
+/// Every saved login, by server URL. No file means none.
+pub fn load(w: &World) -> Result<BTreeMap<String, Saved>, Stop> {
+    let file = credentials_file(w)?;
+    if !w.fs.exists(&file).map_err(internal)? {
+        return Ok(BTreeMap::new());
+    }
+    let text = read_text(w, &file, MAX_CREDENTIALS_BYTES)?;
+    parse_credentials(&text).map_err(|e| Stop::Usage(format!("{}: {e}", file.display())))
+}
+
+pub fn parse_credentials(text: &str) -> Result<BTreeMap<String, Saved>, String> {
+    let v: Value = serde_json::from_str(text).map_err(|e| format!("not JSON: {e}"))?;
+    if v["schema"] != CREDENTIALS_SCHEMA {
+        return Err(format!("schema is not {CREDENTIALS_SCHEMA}"));
+    }
+    let servers = v["servers"].as_object().ok_or("servers is not an object")?;
+    if servers.len() > MAX_SAVED_LOGINS {
+        return Err(format!("more than {MAX_SAVED_LOGINS} saved logins"));
+    }
+    let mut out = BTreeMap::new();
+    for (url, entry) in servers {
+        if !safe_url(url) {
+            return Err(format!("{url:?} is not an http(s) URL"));
+        }
+        let saved = parse_token_info(entry, true).map_err(|e| format!("{url}: {}", e.message()))?;
+        out.insert(url.clone(), saved);
+    }
+    Ok(out)
+}
+
+fn save(w: &World, all: &BTreeMap<String, Saved>) -> Result<PathBuf, Stop> {
+    let servers: Map<String, Value> = all
+        .iter()
+        .map(|(url, s)| {
+            (
+                url.clone(),
+                json!({
+                    "expires_at": s.expires_at,
+                    "kind": s.kind,
+                    "member": s.member,
+                    "scopes": s.scopes,
+                    "team": s.team,
+                    "token": s.token,
+                    "token_id": s.token_id,
+                }),
+            )
+        })
+        .collect();
+    let doc = json!({"schema": CREDENTIALS_SCHEMA, "servers": servers});
+    let mut bytes = canonical_bytes(&doc).map_err(Stop::Internal)?;
+    bytes.push(b'\n');
+    let dir = config_dir(w)?;
+    w.fs.create_dir_all(&dir).map_err(internal)?;
+    let file = dir.join(CREDENTIALS_FILE);
+    w.fs.write_atomic(&file, &bytes, true).map_err(internal)?;
+    Ok(file)
+}
+
+fn pick_server(all: &BTreeMap<String, Saved>, given: Option<&str>) -> Result<String, Stop> {
+    if let Some(g) = given {
+        return base_url(g, "--server");
+    }
+    let mut urls = all.keys();
+    match (urls.next(), urls.next()) {
+        (Some(only), None) => Ok(only.clone()),
+        (None, _) => Err(Stop::Usage(
+            "not signed in anywhere: run vibecheck login --server <url>".into(),
+        )),
+        _ => Err(Stop::Usage(format!(
+            "signed in to several servers; say which with --server ({})",
+            all.keys().cloned().collect::<Vec<_>>().join(", ")
+        ))),
+    }
+}
+
+// ---- parsing ---------------------------------------------------------------------
+
+/// A token's description, from the server or `credentials.json`. `with_token`
+/// requires the token itself, which `/v1/me` does not repeat.
+fn parse_token_info(v: &Value, with_token: bool) -> Result<Saved, Stop> {
+    let token = if with_token {
+        check_token(&text(v, "token", MAX_TOKEN_BYTES)?)
+            .map_err(|e| Stop::Internal(format!("token: {e}")))?
+    } else {
+        String::new()
+    };
+    let scopes = v["scopes"]
+        .as_array()
+        .ok_or_else(|| Stop::Internal("scopes is not a list".into()))?
+        .iter()
+        .map(|s| {
+            s.as_str()
+                .filter(|s| matches!(*s, "read" | "submit" | "owner"))
+                .map(str::to_string)
+                .ok_or_else(|| Stop::Internal(format!("unknown scope {s}")))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let optional = |name: &str| -> Result<Option<String>, Stop> {
+        match &v[name] {
+            Value::Null => Ok(None),
+            _ => text(v, name, 256).map(Some),
+        }
+    };
+    Ok(Saved {
+        token,
+        token_id: text(v, "token_id", 128)?,
+        kind: text(v, "kind", 32)?,
+        team: check_team(&text(v, "team", MAX_TEAM_BYTES)?)?.to_string(),
+        member: optional("member")?,
+        scopes,
+        expires_at: optional("expires_at")?,
+    })
+}
+
+fn text(v: &Value, name: &str, max: usize) -> Result<String, Stop> {
+    v[name]
+        .as_str()
+        .filter(|s| !s.is_empty() && s.len() <= max)
+        .map(str::to_string)
+        .ok_or_else(|| Stop::Internal(format!("the server's answer has no valid {name}")))
+}
+
+fn json_of(body: &[u8]) -> Result<Value, Stop> {
+    serde_json::from_slice(body)
+        .map_err(|e| Stop::Internal(format!("the server's answer is not JSON: {e}")))
+}
+
+fn check_token(t: &str) -> Result<String, String> {
+    if t.is_empty() || t.len() > MAX_TOKEN_BYTES || !t.bytes().all(|b| b.is_ascii_graphic()) {
+        return Err(format!(
+            "a token is 1 to {MAX_TOKEN_BYTES} printable ASCII characters"
+        ));
+    }
+    Ok(t.to_string())
+}
+
+/// Team names as the ledger allows them: `[a-z0-9][a-z0-9_-]{0,63}`.
+fn check_team(t: &str) -> Result<&str, Stop> {
+    let ok = t.len() <= MAX_TEAM_BYTES
+        && t.bytes()
+            .next()
+            .is_some_and(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+        && t.bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-');
+    if ok {
+        Ok(t)
+    } else {
+        Err(Stop::Usage(format!(
+            "{t:?} is not a team name (lowercase letters, digits, - and _, at most 64)"
+        )))
+    }
+}
+
+fn check_label(l: &str) -> Result<&str, Stop> {
+    if l.is_empty()
+        || l.len() > MAX_LABEL_BYTES
+        || !l
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+    {
+        return Err(Stop::Usage(format!(
+            "{l:?} is not a token label (letters, digits, - _ ., at most {MAX_LABEL_BYTES})"
+        )));
+    }
+    Ok(l)
+}
+
+fn has(s: &Saved, scope: &str) -> bool {
+    s.scopes.iter().any(|x| x == scope)
+}
+
+fn describe(s: &Saved) -> String {
+    let who = s
+        .member
+        .as_deref()
+        .map(|m| format!("@{m}"))
+        .unwrap_or_else(|| "a team token".into());
+    let until = s
+        .expires_at
+        .as_deref()
+        .map(|e| format!(", expires {e}"))
+        .unwrap_or_default();
+    format!(
+        "{who} on team {} ({} token {}, can {}{until})",
+        s.team,
+        s.kind,
+        s.token_id,
+        s.scopes.join(", ")
+    )
+}
+
+fn reason(body: &[u8]) -> String {
+    serde_json::from_slice::<Value>(body)
+        .ok()
+        .and_then(|v| v["error"].as_str().map(str::to_string))
+        .unwrap_or_else(|| String::from_utf8_lossy(body).chars().take(500).collect())
+}
+
+fn refused(what: &str, status: u16, body: &[u8]) -> Exit {
+    fail(format!(
+        "REFUSED: the server refused {what} (HTTP {status}): {}\n",
+        reason(body)
+    ))
+}
+
+fn pass(stdout: String) -> Exit {
+    Exit {
+        code: EXIT_PASS,
+        stdout,
+    }
+}
+
+fn fail(stdout: String) -> Exit {
+    Exit {
+        code: EXIT_FAIL,
+        stdout,
+    }
+}

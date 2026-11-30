@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/validate.rs
++++ b/crates/vibecheck-core/src/validate.rs
+@@ -134 +134 @@
+-            return Err(format!("claim {}: bad fails_with", k.id));
++            return Err(format!("", k.id));

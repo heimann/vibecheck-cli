@@ -1,0 +1,48 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-088af8d13479-44be3ca5356b345c-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running tests/claim_origin_shown.rs (target/debug/build/vibecheck/96ac7e6ec330ae7f/out/claim_origin_shown-96ac7e6ec330ae7f)
+
+running 2 tests
+test a_test_only_change_that_strengthens_a_test_shows_it_on_the_original_code ... FAILED
+test an_edited_test_that_passes_on_the_original_code_shows_nothing ... ok
+
+failures:
+
+---- a_test_only_change_that_strengthens_a_test_shows_it_on_the_original_code stdout ----
+
+thread 'a_test_only_change_that_strengthens_a_test_shows_it_on_the_original_code' (3615719) panicked at crates/vibecheck/tests/claim_origin_shown.rs:48:5:
+CLAIM-FAILED: a stronger test that fails on the code before the link was not shown: 1
+vibecheck: FAIL
+  head 76d3e3969487e97f302dc775510b4257bf35192a (tree 62eabdc5bec513bd4ac6a5e1b66468217c826d9c)
+  base a00e9ef4fe8db97869e9a4d2afb0623afd11f1e9
+  change: 1 files, +1 -1
+  ok           ok                0.0s  required  logs/ok.log
+  [+] HOLDS  CHECKED / SELF-SIGNED claim names-link: Each collection name links to its collection.
+  no new claim and no reason: add a claim, or pass --nothing-to-show "<why>"
+  [!] FLAG: claim names-link: its test file was edited: tests/link.sh; a person should look at this
+not proven:
+  - that the checks are meaningful (a test that asserts nothing still passes)
+  - that the bundle was not forged by something with access to the signing key
+  - that the environment was hermetic (global toolchain, network, and shared caches can differ from CI)
+  - the repo URL and the agent session id, which are self-reported
+  - that each claim's test checks what its sentence says (the same agent wrote both)
+  - that the change does what it was meant to do
+bundle: /tmp/vibecheck-claim-origin-shown-3615718/repo/.vibecheck/out/76d3e3969487e97f302dc775510b4257bf35192a/attestation.json
+
+--- stderr ---
+vibecheck: checking 76d3e3969487e97f302dc775510b4257bf35192a in /tmp/vibecheck-claim-origin-shown-3615718/home/.cache/vibecheck/worktrees/vibecheck-76d3e3969487-b06f3f13fd3d1854
+vibecheck: running ok: echo ok
+vibecheck: running names-link: sh tests/link.sh
+vibecheck: claim names-link's test was edited; running its old test on the new code too
+vibecheck: running names-link: sh tests/link.sh
+vibecheck: proof committed as 63c599780485
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_test_only_change_that_strengthens_a_test_shows_it_on_the_original_code
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_origin_shown`

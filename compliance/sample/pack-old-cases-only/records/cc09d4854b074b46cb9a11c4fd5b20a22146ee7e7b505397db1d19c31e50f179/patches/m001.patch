@@ -1,0 +1,5 @@
+--- a/dose.py
++++ b/dose.py
+@@ -7 +7 @@
+-    return round(weight_kg * mg_per_kg * 2) / 2
++    return None

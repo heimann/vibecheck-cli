@@ -1,0 +1,21 @@
+{
+  "name": "vibecheck-ui-app",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@94271bb",
+    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@94271bb",
+    "effect": "^4.1.7"
+  },
+  "devDependencies": {
+    "@effect/vitest": "^4.1.7",
+    "smol-toml": "^1.9.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p ."
+  }
+}

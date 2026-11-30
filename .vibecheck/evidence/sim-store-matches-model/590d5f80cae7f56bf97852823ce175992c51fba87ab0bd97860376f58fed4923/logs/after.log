@@ -1,0 +1,34 @@
+vibecheck-sim: base seed 707364771098905082, 2000 cases per property, 1 kept failures
+  | 
+  | running 1 test
+  | .
+  | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+  | 
+vibecheck-sim-report: {"t":"start","property":"store-matches-model","runner":"vibecheck-sim-rust","seed":"1223728104","cases":2000}
+vibecheck-sim-report: {"t":"regression","property":"store-matches-model","id":"1dbc33551f25bb9e","outcome":"pass"}
+vibecheck-sim-report: {"t":"end","property":"store-matches-model","passed":2000,"discarded":0,"failed":0,"labels":{"admit:duplicate-refused":1346,"edge:max-name":208,"edge:max-notes":224,"export:age-90-plus":1085,"export:rows":1387,"fault:oversized-name":302,"fault:oversized-notes":342,"fault:zip-over-five-digits":868,"grant:twice":902,"grant:unknown-patient":1806,"read:granted":760,"read:refused":1929,"read:refused-after-revoke":108},"digest":"b573a194a81112601d99c228136dc0f789a9eedf93e98fef5b98ea4a07c086d6","checkpoints":{"1":"0461da5d087e88ff626c651978f49f40520fd083031e7c35369ca688dfa18146","10":"92dbfd4e2bcc0b7e43e31e88a3e73122a9243ffd04bfb9343425bb7cc495fa86","100":"a1d3e4b08e85a548d7f9cd5ca171ced4650b977903a02e7786ca7186ddff2881","1000":"a9b843814fdae54aef644e49626bd0731a5b84266d0acf59e1ed1804ab7cbf39"}}
+vibecheck-sim: rerunning 100 cases with the same seed
+  | 
+  | running 1 test
+  | .
+  | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+  | 
+vibecheck-sim-rerun: {"t":"start","property":"store-matches-model","runner":"vibecheck-sim-rust","seed":"1223728104","cases":100}
+vibecheck-sim-rerun: {"t":"regression","property":"store-matches-model","id":"1dbc33551f25bb9e","outcome":"pass"}
+vibecheck-sim-rerun: {"t":"end","property":"store-matches-model","passed":100,"discarded":0,"failed":0,"labels":{"admit:duplicate-refused":70,"edge:max-name":10,"edge:max-notes":7,"export:age-90-plus":50,"export:rows":61,"fault:oversized-name":17,"fault:oversized-notes":18,"fault:zip-over-five-digits":38,"grant:twice":45,"grant:unknown-patient":94,"read:granted":39,"read:refused":96,"read:refused-after-revoke":4},"digest":"a1d3e4b08e85a548d7f9cd5ca171ced4650b977903a02e7786ca7186ddff2881","checkpoints":{"1":"0461da5d087e88ff626c651978f49f40520fd083031e7c35369ca688dfa18146","10":"92dbfd4e2bcc0b7e43e31e88a3e73122a9243ffd04bfb9343425bb7cc495fa86","100":"a1d3e4b08e85a548d7f9cd5ca171ced4650b977903a02e7786ca7186ddff2881"}}
+vibecheck-sim: store-matches-model (vibecheck-sim-rust, seed 1223728104): 2000 passed, 0 discarded
+vibecheck-sim:     admit:duplicate-refused: 1346
+vibecheck-sim:     edge:max-name: 208
+vibecheck-sim:     edge:max-notes: 224
+vibecheck-sim:     export:age-90-plus: 1085
+vibecheck-sim:     export:rows: 1387
+vibecheck-sim:     fault:oversized-name: 302
+vibecheck-sim:     fault:oversized-notes: 342
+vibecheck-sim:     fault:zip-over-five-digits: 868
+vibecheck-sim:     grant:twice: 902
+vibecheck-sim:     grant:unknown-patient: 1806
+vibecheck-sim:     read:granted: 760
+vibecheck-sim:     read:refused: 1929
+vibecheck-sim:     read:refused-after-revoke: 108
+vibecheck-sim: holds; 1 kept failures replayed
+vibecheck-inputs: 2000

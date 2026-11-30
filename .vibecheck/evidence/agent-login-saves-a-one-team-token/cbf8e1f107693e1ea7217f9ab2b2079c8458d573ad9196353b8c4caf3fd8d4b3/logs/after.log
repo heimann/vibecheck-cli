@@ -1,0 +1,10 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-4ecedbfc6c09-38e51e84aec9b87a/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.73s
+     Running tests/claim_login_agent.rs (target/debug/build/vibecheck/0e0ac6b4ee4d03a5/out/claim_login_agent-0e0ac6b4ee4d03a5)
+
+running 2 tests
+test an_agent_login_never_keeps_owner_rights ... ok
+test an_agent_signs_in_with_github_and_gets_a_saved_one_team_token ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+

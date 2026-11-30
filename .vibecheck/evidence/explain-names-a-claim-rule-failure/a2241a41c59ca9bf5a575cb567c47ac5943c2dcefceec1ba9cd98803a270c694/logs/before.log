@@ -1,0 +1,33 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-8e567f6d1652-61f06fb0760a3227-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
+     Running tests/claim_explain_claim_rule.rs (target/debug/build/vibecheck/36e5e4189791358c/out/claim_explain_claim_rule-36e5e4189791358c)
+
+running 1 test
+test explain_gives_the_claim_rule_reason_word_for_word ... FAILED
+
+failures:
+
+---- explain_gives_the_claim_rule_reason_word_for_word stdout ----
+
+thread 'explain_gives_the_claim_rule_reason_word_for_word' (2032079) panicked at crates/vibecheck/tests/claim_explain_claim_rule.rs:17:5:
+CLAIM-FAILED: explain did not give the reason the run failed (exit 1):
+82b0bba32363 "vibecheck: fail for ffc02168a5de"  by t (self-reported), 2026-11-29 22:30 UTC
+[X] FAILED: the latest run on this code failed
+Nothing failed. What is still not proven:
+  - that the checks are meaningful (a test that asserts nothing still passes)
+  - that the bundle was not forged by something with access to the signing key
+  - that the environment was hermetic (global toolchain, network, and shared caches can differ from CI)
+  - the repo URL and the agent session id, which are self-reported
+  - that the change does what it was meant to do
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    explain_gives_the_claim_rule_reason_word_for_word
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_explain_claim_rule`

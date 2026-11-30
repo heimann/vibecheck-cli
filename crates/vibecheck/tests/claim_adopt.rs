@@ -1,0 +1,1087 @@
+//! Claims `adopt-mirrors-github-actions`, `adopt-switch-off-needs-agreement`,
+//! `adopt-quiet-npm-flags-still-mirror`, `adopt-verdicts-are-coloured-by-meaning`,
+//! `adopt-reads-gitlab-and-circleci-files`, `adopt-fills-in-workflow-expressions`,
+//! `adopt-replays-what-ci-finished`, `adopt-keeps-checks-out-of-machine-setup`,
+//! `adopt-database-setup-does-not-block-comparing`, `adopt-counts-failures-in-jobs-with-services`,
+//! `adopt-setup-crashes-are-not-evidence`, `adopt-compares-gitlab-and-circleci-results`,
+//! `adopt-compares-gitlab-merge-request-pipelines`, `adopt-uses-circlecis-job-names`
+//! and `adopt-agents-run-tests-the-repos-way`
+//! (claims.toml). A scratch repo with a GitHub Actions workflow, and a fake
+//! `gh` on PATH that answers GitHub's API from files the test writes, so
+//! CI's results are whatever each test says they were.
+#![allow(clippy::unwrap_used, clippy::let_underscore_must_use)]
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+const BIN: &str = env!("CARGO_BIN_EXE_vibecheck");
+
+const WORKFLOW: &str = "name: CI\non:\n  push:\n    branches: [main]\n  pull_request:\n\
+jobs:\n  test:\n    name: Unit tests\n    runs-on: ubuntu-latest\n    steps:\n\
+\x20     - uses: actions/checkout@v4\n      - uses: actions/cache@v4\n        with:\n          path: deps\n\
+\x20     - name: Run the tests\n        run: ./check.sh\n        env:\n          MODE: strict\n\
+\x20 release:\n    runs-on: ubuntu-latest\n    environment: production\n    steps:\n      - run: ./deploy.sh\n\
+\x20 docs:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: someone/publish-docs@v2\n";
+
+/// Passes when status.txt says ok and MODE reached it.
+const CHECK: &str = "#!/bin/sh\ntest \"$MODE\" = strict && grep -qx ok status.txt\n";
+
+struct Repo {
+    root: PathBuf,
+}
+
+impl Repo {
+    fn new(name: &str) -> Repo {
+        let root = std::env::temp_dir().join(format!(
+            "vibecheck-claim-adopt-{name}-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        for d in ["home", "repo", "bin", "gh"] {
+            std::fs::create_dir_all(root.join(d)).unwrap();
+        }
+        let gh = "#!/bin/sh\n# gh api -H <accept> <path>\npath=\"$4\"\ndir=\"$(dirname \"$0\")/../gh\"\n\
+                  case \"$path\" in\n  *\"/jobs\"*) id=${path#*runs/}; id=${id%%/*}; cat \"$dir/jobs-$id.json\" ;;\n\
+                  \x20 *\"event=push\"*\"page=1\"*) cat \"$dir/runs.json\" ;;\n  *) echo '{\"workflow_runs\":[]}' ;;\nesac\n";
+        let gh_path = root.join("bin/gh");
+        std::fs::write(&gh_path, gh).unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&gh_path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let r = Repo { root };
+        r.git(&["init", "-q", "-b", "main", "."]);
+        r.git(&[
+            "remote",
+            "add",
+            "origin",
+            "https://github.com/example/app.git",
+        ]);
+        r.write(".github/workflows/ci.yml", WORKFLOW);
+        r.write("check.sh", CHECK);
+        std::fs::set_permissions(
+            r.repo().join("check.sh"),
+            std::fs::Permissions::from_mode(0o755),
+        )
+        .unwrap();
+        r.write("status.txt", "ok\n");
+        r.git(&["add", "-A"]);
+        r.git(&["commit", "-qm", "init"]);
+        r
+    }
+
+    fn repo(&self) -> PathBuf {
+        self.root.join("repo")
+    }
+
+    fn write(&self, path: &str, text: &str) {
+        let p = self.repo().join(path);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, text).unwrap();
+    }
+
+    fn command(&self, program: &str, args: &[&str]) -> Command {
+        let mut c = Command::new(program);
+        let path = format!(
+            "{}:{}",
+            self.root.join("bin").display(),
+            std::env::var("PATH").unwrap()
+        );
+        c.args(args)
+            .current_dir(self.repo())
+            .env("HOME", self.root.join("home"))
+            .env("PATH", path)
+            .env_remove("XDG_CONFIG_HOME")
+            .env_remove("XDG_CACHE_HOME")
+            .env("GIT_AUTHOR_NAME", "t")
+            .env("GIT_AUTHOR_EMAIL", "t@t")
+            .env("GIT_COMMITTER_NAME", "t")
+            .env("GIT_COMMITTER_EMAIL", "t@t");
+        c
+    }
+
+    fn git(&self, args: &[&str]) -> String {
+        let out = self.command("git", args).output().unwrap();
+        assert!(
+            out.status.success(),
+            "git {args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8(out.stdout).unwrap().trim().to_string()
+    }
+
+    fn commit(&self, status: &str) -> String {
+        self.write("status.txt", status);
+        self.git(&["commit", "-qam", status.trim()]);
+        self.git(&["rev-parse", "HEAD"])
+    }
+
+    fn vc(&self, args: &[&str]) -> (i32, String) {
+        let out = self.command(BIN, args).output().unwrap();
+        let text = format!(
+            "{}\n--- stderr ---\n{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        (out.status.code().unwrap(), text)
+    }
+
+    /// GitHub says CI ran on each commit, newest first, with this result.
+    fn ci_said(&self, runs: &[(&str, &str)]) {
+        let gh = self.root.join("gh");
+        let mut list = Vec::new();
+        for (i, (sha, said)) in runs.iter().enumerate() {
+            let id = 1000 - i;
+            // "failure/cancelled": the run failed, its job was cancelled.
+            let (conclusion, job_c) = said.split_once('/').unwrap_or((said, said));
+            list.push(format!(
+                "{{\"id\":{id},\"path\":\".github/workflows/ci.yml\",\"event\":\"push\",\"head_sha\":\"{sha}\",\
+                 \"conclusion\":\"{conclusion}\",\"run_attempt\":1,\"html_url\":\"https://github.com/example/app/actions/runs/{id}\"}}"
+            ));
+            let step = |n: u32, name: &str, c: &str| {
+                format!("{{\"number\":{n},\"name\":\"{name}\",\"conclusion\":\"{c}\"}}")
+            };
+            // As GitHub does, a job that starts services has an
+            // "Initialize containers" step 2, and its own steps follow.
+            let workflow = std::fs::read_to_string(self.repo().join(".github/workflows/ci.yml"))
+                .unwrap_or_default();
+            let mut steps = vec![step(1, "Set up job", "success")];
+            let mut n = 2;
+            if workflow.contains("    services:") {
+                steps.push(step(2, "Initialize containers", "success"));
+                n = 3;
+            }
+            for (name, c) in [
+                ("Run actions/checkout@v4", "success"),
+                ("Run actions/cache@v4", "success"),
+            ] {
+                steps.push(step(n, name, c));
+                n += 1;
+            }
+            if workflow.contains("Create and migrate database") {
+                steps.push(step(n, "Create and migrate database", "success"));
+                n += 1;
+            }
+            steps.push(step(n, "Run the tests", job_c));
+            let jobs = format!(
+                "{{\"jobs\":[{{\"name\":\"Unit tests\",\"conclusion\":\"{job_c}\",\"html_url\":\"https://github.com/example/app/actions/runs/{id}/job/1\",\
+                 \"steps\":[{}]}},{{\"name\":\"docs\",\"conclusion\":\"success\",\"html_url\":\"x\",\"steps\":[]}}]}}",
+                steps.join(",")
+            );
+            std::fs::write(gh.join(format!("jobs-{id}.json")), jobs).unwrap();
+        }
+        std::fs::write(
+            gh.join("runs.json"),
+            format!("{{\"workflow_runs\":[{}]}}", list.join(",")),
+        )
+        .unwrap();
+    }
+}
+
+impl Drop for Repo {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.root);
+    }
+}
+
+/// The report line for a job, such as `[~] NOT YET  ci.yml / Unit tests`.
+fn line_for<'a>(text: &'a str, job: &str) -> &'a str {
+    text.lines()
+        .find(|l| l.trim_start().starts_with('[') && l.ends_with(&format!("/ {job}")))
+        .unwrap_or("(no line)")
+}
+
+#[test]
+fn adopt_turns_ci_into_checks_that_run() {
+    let r = Repo::new("mirror");
+    let (code, text) = r.vc(&["adopt", "--no-github"]);
+    let config = std::fs::read_to_string(r.repo().join("vibecheck.toml")).unwrap_or_default();
+    let agents = std::fs::read_to_string(r.repo().join("AGENTS.md")).unwrap_or_default();
+    assert!(
+        code == 0
+            && config.contains("# CI: ci.yml / Unit tests / Run the tests")
+            && config.contains("run = 'export CI=true MODE=strict GIT_CONFIG_GLOBAL=")
+            && config.contains(" && ./check.sh'")
+            && agents.contains("vibecheck verify --base origin/main")
+            && agents.contains("claims.toml")
+            && Path::new(&r.repo().join("claims.toml")).exists()
+            && line_for(&text, "Unit tests").contains("[~] NOT YET")
+            && line_for(&text, "release").contains("[-] KEEP IN CI")
+            && line_for(&text, "docs").contains("[ ] NOT MIRRORED")
+            && text.contains("someone/publish-docs"),
+        "CLAIM-FAILED: vibecheck adopt did not turn the workflow into checks (exit {code}):\n{text}\n--- vibecheck.toml ---\n{config}"
+    );
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let (code, verify) = r.vc(&[
+        "verify",
+        "--base",
+        "HEAD~1",
+        "--nothing-to-show",
+        "adopting CI",
+    ]);
+    assert!(
+        code == 0 && verify.contains("test-run-the-tests"),
+        "CLAIM-FAILED: the checks adopt wrote did not run and pass (exit {code}):\n{verify}"
+    );
+    let (_, again) = r.vc(&["adopt", "--no-github"]);
+    let agents2 = std::fs::read_to_string(r.repo().join("AGENTS.md")).unwrap();
+    assert!(
+        agents2 == agents && again.contains("kept vibecheck.toml"),
+        "CLAIM-FAILED: a second adopt changed what the first wrote:\n{again}"
+    );
+}
+
+#[test]
+fn a_job_is_safe_to_switch_off_only_after_agreeing_runs_including_a_failure() {
+    let r = Repo::new("switch");
+    let (code, text) = r.vc(&["adopt", "--no-github"]);
+    assert!(
+        code == 0,
+        "CLAIM-FAILED: vibecheck adopt did not run (exit {code}):\n{text}"
+    );
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let good1 = r.git(&["rev-parse", "HEAD"]);
+    let bad = r.commit("broken\n");
+    let good2 = r.commit("ok\n");
+
+    // Passes alone are not enough, however many agree.
+    r.ci_said(&[(&good2, "success"), (&good1, "success")]);
+    let (_, only_passes) = r.vc(&["adopt", "--replay", "5", "--need", "2"]);
+    // Then CI's failure on `bad`, which vibecheck also catches.
+    r.ci_said(&[(&good2, "success"), (&bad, "failure"), (&good1, "success")]);
+    let (_, with_failure) = r.vc(&["adopt", "--replay", "5", "--need", "2"]);
+    let replays = r.git(&["ls-tree", "-r", "--name-only", "HEAD", ".vibecheck/adopt"]);
+    // A CI result vibecheck contradicts: CI passed `bad`.
+    r.ci_said(&[(&good2, "success"), (&bad, "success"), (&good1, "success")]);
+    let (_, contradicted) = r.vc(&["adopt", "--need", "2"]);
+    assert!(
+        line_for(&only_passes, "Unit tests").contains("[~] NOT YET")
+            && only_passes.contains("2 runs agree (none of them a failure both caught)")
+            && line_for(&with_failure, "Unit tests").contains("[+] SAFE TO SWITCH OFF")
+            && with_failure.contains("3 runs agree (1 of them a failure both caught)")
+            && line_for(&with_failure, "docs").contains("[ ] NOT MIRRORED")
+            && replays.lines().filter(|l| l.ends_with("attestation.json")).count() == 3
+            && line_for(&contradicted, "Unit tests").contains("[X] DISAGREES")
+            && contradicted.contains("vibecheck failed `./check.sh`; CI passed"),
+        "CLAIM-FAILED: switch-off verdicts do not follow the runs:\n--- passes only ---\n{only_passes}\n\
+         --- with a failure ---\n{with_failure}\n--- replays ---\n{replays}\n--- contradicted ---\n{contradicted}"
+    );
+}
+
+/// A hand-written vibecheck.toml whose only check runs `run`.
+fn hand_written(r: &Repo, run: &str) {
+    r.write(
+        "vibecheck.toml",
+        &format!(
+            "version = 0\n\n[[check]]\nid = \"tests\"\nkind = \"test\"\nrun = \"{run}\"\nrequired = true\n"
+        ),
+    );
+}
+
+#[test]
+fn a_step_with_only_quieter_npm_flags_still_mirrors_ci() {
+    let quiet = Repo::new("quiet");
+    hand_written(&quiet, "MODE=strict ./check.sh --no-audit --no-fund");
+    let (_, quiet_text) = quiet.vc(&["adopt", "--no-github"]);
+    // A flag that changes what runs is still a different step.
+    let other = Repo::new("other");
+    hand_written(&other, "MODE=strict ./check.sh --exclude slow");
+    let (_, other_text) = other.vc(&["adopt", "--no-github"]);
+    assert!(
+        line_for(&quiet_text, "Unit tests").contains("[~] NOT YET")
+            && line_for(&other_text, "Unit tests").contains("[ ] NOT MIRRORED"),
+        "CLAIM-FAILED: output-only npm flags decide whether a step mirrors CI:\n--- quiet ---\n{quiet_text}\n--- other ---\n{other_text}"
+    );
+}
+
+#[test]
+fn every_adopt_verdict_has_its_colour() {
+    use vibecheck_adopt::compare::Verdict;
+    use vibecheck_adopt::report::label;
+    use vibecheck_core::screen::{tone_of, Tone};
+    let cases = [
+        (Verdict::Safe, Tone::Holds),
+        (Verdict::NotYet, Tone::Weak),
+        (Verdict::Disagrees, Tone::Broken),
+        (Verdict::NotMirrored(Vec::new()), Tone::Unproven),
+        (Verdict::Keep(String::new()), Tone::Dim),
+    ];
+    let wrong: Vec<String> = cases
+        .iter()
+        .filter_map(|(v, want)| {
+            let (mark, word) = label(v);
+            let got = tone_of(&format!("  {mark} {word}  ci.yml / job"));
+            (got != *want).then(|| format!("{mark} {word}: {got:?}, want {want:?}"))
+        })
+        .collect();
+    assert!(
+        wrong.is_empty(),
+        "CLAIM-FAILED: adopt's verdicts are not coloured by what they mean: {wrong:?}"
+    );
+}
+
+/// A repo whose only CI is `file` with `text`, and whose check script is
+/// the shared `check.sh`.
+fn only_ci(name: &str, file: &str, text: &str) -> Repo {
+    let r = Repo::new(name);
+    std::fs::remove_dir_all(r.repo().join(".github")).unwrap();
+    r.write(file, text);
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "ci"]);
+    r
+}
+
+const GITLAB: &str = "include:\n  - local: ci/more.yml\nvariables:\n  MODE: strict\n.base: &base\n  image: alpine\n  before_script:\n    - test -f status.txt\n\
+.ref:\n  script:\n    - ./check.sh\ntests:\n  <<: *base\n  script:\n    - !reference [.ref, script]\n\
+release:\n  rules:\n    - if: $CI_COMMIT_TAG\n  script: ./release.sh\nmanual:\n  when: manual\n  script: ./x.sh\n\
+pipeline-id:\n  script: echo $CI_PIPELINE_ID\n";
+
+const CIRCLECI: &str = "version: 2.1\ncommands:\n  inner:\n    parameters:\n      mode:\n        type: string\n        default: strict\n\
+\x20   steps:\n      - run: MODE=<< parameters.mode >> ./check.sh\n  outer:\n    steps:\n      - inner\n\
+jobs:\n  tests:\n    docker:\n      - image: cimg/base:stable\n    steps:\n      - checkout\n      - outer\n\
+\x20 deploy:\n    docker:\n      - image: cimg/base:stable\n    steps:\n      - run: ./deploy.sh\n\
+workflows:\n  main:\n    jobs:\n      - tests\n      - deploy:\n          filters:\n            branches:\n              ignore: /.*/\n            tags:\n              only: /^v.*/\n";
+
+#[test]
+fn adopt_turns_gitlab_and_circleci_files_into_checks() {
+    let mut failures = Vec::new();
+    for (name, file, text, job, keep) in [
+        ("gitlab", ".gitlab-ci.yml", GITLAB, "tests", "release"),
+        (
+            "circleci",
+            ".circleci/config.yml",
+            CIRCLECI,
+            "tests",
+            "deploy",
+        ),
+    ] {
+        let r = only_ci(name, file, text);
+        // A job in a file the GitLab config includes.
+        r.write("ci/more.yml", "more-tests:\n  script:\n    - ./check.sh\n");
+        let (code, report) = r.vc(&["adopt", "--no-github"]);
+        r.git(&["add", "-A"]);
+        r.git(&["commit", "-qm", "adopt", "--allow-empty"]);
+        let (vcode, verify) = r.vc(&[
+            "verify",
+            "--base",
+            "HEAD~1",
+            "--nothing-to-show",
+            "adopting CI",
+        ]);
+        let ok = code == 0
+            && line_for(&report, job).contains("[~] NOT YET")
+            && line_for(&report, keep).contains("[-] KEEP IN CI")
+            && vcode == 0;
+        let ok = ok
+            && (name != "gitlab"
+                || (line_for(&report, "manual").contains("[-] KEEP IN CI")
+                    && line_for(&report, "more-tests").contains("[~] NOT YET")
+                    && line_for(&report, "pipeline-id").contains("[ ] NOT MIRRORED")
+                    && report.contains("$CI_PIPELINE_ID, which only GitLab CI provides")));
+        if !ok {
+            failures.push(format!(
+                "--- {name} (adopt {code}, verify {vcode}) ---\n{report}\n{verify}"
+            ));
+        }
+    }
+    // CI with no step vibecheck can run still gets its files, and says why.
+    let none = only_ci(
+        "untranslatable",
+        ".gitlab-ci.yml",
+        "only-ci:\n  script: echo $CI_PIPELINE_ID\n",
+    );
+    let (code, report) = none.vc(&["adopt", "--no-github"]);
+    if code != 0
+        || !report.contains("wrote no checks from CI")
+        || !none.repo().join("AGENTS.md").exists()
+    {
+        failures.push(format!(
+            "--- nothing to translate (adopt {code}) ---\n{report}"
+        ));
+    }
+    assert!(
+        failures.is_empty(),
+        "CLAIM-FAILED: vibecheck adopt did not turn GitLab CI or CircleCI into checks that run:\n{}",
+        failures.join("\n")
+    );
+}
+
+/// A fake `curl` that answers each URL from a file the test wrote with
+/// `served`, or fails as `curl -f` does.
+const CURL: &str = "#!/bin/sh\nfor a; do url=\"$a\"; done\n\
+f=\"$(dirname \"$0\")/../curl/$(echo \"$url\" | tr -c 'A-Za-z0-9' '_')\"\n\
+if [ -f \"$f\" ]; then cat \"$f\"; else case \"$url\" in *api/v4*) echo '[]' ;; *) exit 22 ;; esac; fi\n";
+
+fn served(r: &Repo, url: &str, body: &str) {
+    let name: String = format!("{url}\n")
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+        .collect();
+    let dir = r.root.join("curl");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join(name), body).unwrap();
+}
+
+fn with_curl(r: &Repo, remote: &str) {
+    let p = r.root.join("bin/curl");
+    std::fs::write(&p, CURL).unwrap();
+    std::fs::set_permissions(&p, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    r.git(&["remote", "set-url", "origin", remote]);
+}
+
+const GITLAB_RESULTS: &str = "variables:\n  MODE: strict\ntests:\n  stage: test\n  before_script:\n    - test -f status.txt\n\
+\x20 script:\n    - ./check.sh\nrelease-edge:\n  stage: release\n  script:\n    - ./publish.sh\n";
+
+const CIRCLE_RESULTS: &str = "version: 2.1\njobs:\n  tests:\n    docker:\n      - image: cimg/base:stable\n\
+\x20   steps:\n      - checkout\n      - run: MODE=strict ./check.sh\nworkflows:\n  ci:\n    jobs:\n      - tests\n";
+
+/// CI's runs, newest first: commit, passed, id.
+type Runs<'a> = [(&'a String, bool, u32); 3];
+
+const API: &str = "https://gitlab.com/api/v4/projects/example%2Fapp";
+const V1: &str = "https://circleci.com/api/v1.1/project/github/example/app";
+
+/// GitLab's API answers for `runs`: one pipeline each, with a log that
+/// stops at `./check.sh`.
+fn serve_gitlab(r: &Repo, runs: &Runs) {
+    serve_gitlab_as(r, runs, &[]);
+}
+
+/// As `serve_gitlab`, with the pipelines `mr` lists run for a merge
+/// request instead of a push.
+fn serve_gitlab_as(r: &Repo, runs: &Runs, mr: &[u32]) {
+    for (source, of_mr) in [("push", false), ("merge_request_event", true)] {
+        let list: Vec<String> = runs
+            .iter()
+            .filter(|(_, _, id)| mr.contains(id) == of_mr)
+            .map(|(sha, ok, id)| {
+                let status = if *ok { "success" } else { "failed" };
+                format!("{{\"id\":{id},\"sha\":\"{sha}\",\"status\":\"{status}\",\"source\":\"{source}\",\"web_url\":\"u\"}}")
+            })
+            .collect();
+        served(
+            r,
+            &format!("{API}/pipelines?source={source}&scope=finished&per_page=100&page=1"),
+            &format!("[{}]", list.join(",")),
+        );
+    }
+    for &(_, ok, id) in runs {
+        let (status, why) = if ok {
+            ("success", "")
+        } else {
+            ("failed", "script_failure")
+        };
+        let job = format!("https://gitlab.com/example/app/-/jobs/{id}");
+        served(
+            r,
+            &format!("{API}/pipelines/{id}/jobs?per_page=100"),
+            &format!(
+                "[{{\"name\":\"tests\",\"status\":\"{status}\",\"failure_reason\":\"{why}\",\"web_url\":\"{job}\"}},\
+                 {{\"name\":\"release-edge\",\"status\":\"success\",\"web_url\":\"x\"}}]"
+            ),
+        );
+        served(
+            r,
+            &format!("{job}/raw"),
+            "section_start:1:step_script\n$ test -f status.txt\n$ ./check.sh\n\
+             section_end:2:step_script\nERROR: Job failed: exit code 1\n",
+        );
+    }
+}
+
+/// CircleCI's API answers for `runs`: one workflow each.
+fn serve_circleci(r: &Repo, runs: &Runs) {
+    let builds: Vec<String> = runs
+        .iter()
+        .map(|(sha, ok, id)| {
+            let status = if *ok { "success" } else { "failed" };
+            format!(
+                "{{\"build_num\":{id},\"status\":\"{status}\",\"vcs_revision\":\"{sha}\",\
+                 \"workflows\":{{\"workflow_id\":\"wf{id}\",\"workflow_name\":\"ci\"}}}}"
+            )
+        })
+        .collect();
+    served(
+        r,
+        &format!("{V1}?limit=100&offset=0&shallow=true"),
+        &format!("[{}]", builds.join(",")),
+    );
+    served(
+        r,
+        &format!("{V1}?limit=100&filter=failed&shallow=true"),
+        "[]",
+    );
+    for &(_, ok, id) in runs {
+        let status = if ok { "success" } else { "failed" };
+        served(
+            r,
+            &format!("https://circleci.com/api/v2/workflow/wf{id}/job"),
+            &format!(
+                "{{\"items\":[{{\"name\":\"tests\",\"status\":\"{status}\",\"job_number\":{id},\"type\":\"build\"}}]}}"
+            ),
+        );
+        served(
+            r,
+            &format!("{V1}/{id}"),
+            &format!(
+                "{{\"steps\":[{{\"name\":\"Checkout code\",\"actions\":[{{\"status\":\"success\"}}]}},\
+                 {{\"name\":\"MODE=strict ./check.sh\",\"actions\":[{{\"status\":\"{status}\"}}]}}]}}"
+            ),
+        );
+    }
+}
+
+#[test]
+fn gitlab_and_circleci_results_are_compared_with_vibecheck() {
+    let mut failures = Vec::new();
+    for name in ["gitlab", "circleci"] {
+        let r = if name == "gitlab" {
+            let r = only_ci("gl-results", ".gitlab-ci.yml", GITLAB_RESULTS);
+            with_curl(&r, "https://gitlab.com/example/app.git");
+            r
+        } else {
+            let r = only_ci("cc-results", ".circleci/config.yml", CIRCLE_RESULTS);
+            with_curl(&r, "https://github.com/example/app.git");
+            r
+        };
+        let _ = r.vc(&["adopt", "--no-github"]);
+        r.git(&["add", "-A"]);
+        r.git(&["commit", "-qm", "adopt"]);
+        let good1 = r.git(&["rev-parse", "HEAD"]);
+        let bad = r.commit("broken\n");
+        let good2 = r.commit("ok\n");
+        let runs: Runs = [(&good2, true, 30), (&bad, false, 20), (&good1, true, 10)];
+        if name == "gitlab" {
+            serve_gitlab(&r, &runs);
+        } else {
+            serve_circleci(&r, &runs);
+        }
+        let (_, text) = r.vc(&["adopt", "--replay", "5", "--need", "2"]);
+        let ok = line_for(&text, "tests").contains("[+] SAFE TO SWITCH OFF")
+            && text.contains("3 runs agree (1 of them a failure both caught)")
+            && (name != "gitlab" || line_for(&text, "release-edge").contains("[-] KEEP IN CI"));
+        if !ok {
+            failures.push(format!("--- {name} ---\n{text}"));
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "CLAIM-FAILED: GitLab's or CircleCI's results were not compared with vibecheck's runs:\n{}",
+        failures.join("\n")
+    );
+}
+
+#[test]
+fn a_failure_caught_in_a_gitlab_merge_request_pipeline_counts() {
+    let r = only_ci("gl-mr", ".gitlab-ci.yml", GITLAB_RESULTS);
+    with_curl(&r, "https://gitlab.com/example/app.git");
+    let _ = r.vc(&["adopt", "--no-github"]);
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let good1 = r.git(&["rev-parse", "HEAD"]);
+    let bad = r.commit("broken\n");
+    let good2 = r.commit("ok\n");
+    // CI's only failure ran for a merge request, on that commit's own code.
+    let runs: Runs = [(&good2, true, 30), (&bad, false, 20), (&good1, true, 10)];
+    serve_gitlab_as(&r, &runs, &[20]);
+    let (_, text) = r.vc(&["adopt", "--replay", "5", "--need", "2"]);
+    assert!(
+        line_for(&text, "tests").contains("[+] SAFE TO SWITCH OFF")
+            && text.contains("3 runs agree (1 of them a failure both caught)"),
+        "CLAIM-FAILED: a failure GitLab caught in a merge request pipeline was not compared:\n{text}"
+    );
+}
+
+#[test]
+fn a_chosen_old_commit_is_replayed_against_ci() {
+    let r = only_ci("gl-old", ".gitlab-ci.yml", GITLAB_RESULTS);
+    with_curl(&r, "https://gitlab.com/example/app.git");
+    let _ = r.vc(&["adopt", "--no-github"]);
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let good1 = r.git(&["rev-parse", "HEAD"]);
+    let bad = r.commit("broken\n");
+    let good2 = r.commit("ok\n");
+    let runs: Runs = [(&good2, true, 30), (&bad, false, 20), (&good1, true, 10)];
+    serve_gitlab_as(&r, &runs, &[20]);
+    // The failure is older than the pipelines read: no list has it.
+    for (source, listed) in [("push", true), ("merge_request_event", false)] {
+        let list = runs
+            .iter()
+            .filter(|(_, _, id)| listed && *id != 20)
+            .map(|(sha, _, id)| {
+                format!("{{\"id\":{id},\"sha\":\"{sha}\",\"status\":\"success\",\"source\":\"{source}\",\"web_url\":\"u\"}}")
+            })
+            .collect::<Vec<_>>();
+        served(
+            &r,
+            &format!("{API}/pipelines?source={source}&scope=finished&per_page=100&page=1"),
+            &format!("[{}]", list.join(",")),
+        );
+    }
+    // Asked by commit, GitLab also lists an AI agent's pipeline on it,
+    // which passed and is not CI's verdict on the change.
+    served(
+        &r,
+        &format!("{API}/pipelines?sha={bad}&scope=finished&per_page=100"),
+        &format!(
+            "[{{\"id\":21,\"sha\":\"{bad}\",\"status\":\"success\",\"source\":\"duo_workflow\",\"web_url\":\"u\"}},\
+             {{\"id\":20,\"sha\":\"{bad}\",\"status\":\"failed\",\"source\":\"merge_request_event\",\"web_url\":\"u\"}}]"
+        ),
+    );
+    served(
+        &r,
+        &format!("{API}/pipelines/21/jobs?per_page=100"),
+        "[{\"name\":\"tests\",\"status\":\"success\",\"web_url\":\"x\"}]",
+    );
+    let (_, text) = r.vc(&[
+        "adopt",
+        "--replay",
+        "2",
+        "--replay-commit",
+        &bad,
+        "--need",
+        "2",
+    ]);
+    // A later run, not asked for that commit, still counts its replay.
+    let (_, again) = r.vc(&["adopt", "--need", "2"]);
+    assert!(
+        line_for(&text, "tests").contains("[+] SAFE TO SWITCH OFF")
+            && text.contains("3 runs agree (1 of them a failure both caught)")
+            && line_for(&again, "tests").contains("[+] SAFE TO SWITCH OFF"),
+        "CLAIM-FAILED: the failure CI caught on a chosen older commit was not replayed and compared:\n{text}\n--- later run ---\n{again}"
+    );
+}
+
+#[test]
+fn a_failure_from_a_missing_tool_is_not_one_both_caught() {
+    let r = only_ci("gl-missing", ".gitlab-ci.yml", GITLAB_RESULTS);
+    with_curl(&r, "https://gitlab.com/example/app.git");
+    // As `task` does: the tool's 127 comes back as the runner's own code.
+    r.write(
+        "check.sh",
+        "#!/bin/sh\ngrep -qx ok status.txt && exit 0\nprintf '\\033[0m\"circleci\": executable file not found in $PATH\\n'\nexit 201\n",
+    );
+    let _ = r.vc(&["adopt", "--no-github"]);
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let good1 = r.git(&["rev-parse", "HEAD"]);
+    let bad = r.commit("broken\n");
+    let good2 = r.commit("ok\n");
+    let runs: Runs = [(&good2, true, 30), (&bad, false, 20), (&good1, true, 10)];
+    serve_gitlab(&r, &runs);
+    let (_, text) = r.vc(&["adopt", "--replay", "5", "--need", "2"]);
+    assert!(
+        line_for(&text, "tests").contains("[~] NOT YET")
+            && text.contains("(none of them a failure both caught)")
+            && text.contains("(\"circleci\": executable file not found in $PATH: missing on this machine)")
+            && !text.contains('\x1b'),
+        "CLAIM-FAILED: a vibecheck failure from a missing tool counted as a failure both caught:\n{text}"
+    );
+}
+
+#[test]
+fn a_replay_failing_on_the_vibecheck_toml_it_adds_is_not_compared() {
+    let r = only_ci("gl-added", ".gitlab-ci.yml", GITLAB_RESULTS);
+    with_curl(&r, "https://gitlab.com/example/app.git");
+    // As a license-header check does: every file needs a header, and the
+    // vibecheck.toml a replay adds to CI's commit has none.
+    r.write(
+        "check.sh",
+        "#!/bin/sh\nif [ -f vibecheck.toml ]; then echo vibecheck.toml; exit 1; fi\nexit 0\n",
+    );
+    r.write("status.txt", "a\n");
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "a"]);
+    let c1 = r.git(&["rev-parse", "HEAD"]);
+    let c2 = r.commit("b\n");
+    let c3 = r.commit("c\n");
+    let _ = r.vc(&["adopt", "--no-github"]);
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let runs: Runs = [(&c3, true, 30), (&c2, true, 20), (&c1, true, 10)];
+    serve_gitlab(&r, &runs);
+    let (_, text) = r.vc(&["adopt", "--replay", "5", "--need", "2"]);
+    assert!(
+        text.contains("(3 replayed here)")
+            && !line_for(&text, "tests").contains("[X]")
+            && text.contains("vibecheck's `./check.sh` failed on vibecheck.toml, the file a replay adds to CI's commit"),
+        "CLAIM-FAILED: a replay's failure on the vibecheck.toml it added counted against CI:\n{text}"
+    );
+}
+
+const CIRCLE_STEPS: &str = "version: 2.1\ncommands:\n  wrap:\n    parameters:\n      body:\n        type: steps\n\
+\x20   steps:\n      - steps: << parameters.body >>\n\
+jobs:\n  tests:\n    docker:\n      - image: cimg/base:stable\n    parameters:\n      pre:\n        type: steps\n        default: []\n\
+\x20     main:\n        type: steps\n        default:\n          - run: ./release.sh\n\
+\x20   steps:\n      - checkout\n      - steps: << parameters.pre >>\n      - steps: << parameters.main >>\n\
+\x20 lint:\n    docker:\n      - image: cimg/base:stable\n    steps:\n      - wrap:\n          body:\n            - run: test -f status.txt\n\
+workflows:\n  ci:\n    jobs:\n      - tests:\n          main:\n            - run: MODE=strict ./check.sh\n      - lint\n";
+
+#[test]
+fn circleci_steps_parameters_run_the_steps_given() {
+    let r = only_ci("cc-steps", ".circleci/config.yml", CIRCLE_STEPS);
+    let (_, text) = r.vc(&["adopt", "--no-github"]);
+    let config = std::fs::read_to_string(r.repo().join("vibecheck.toml")).unwrap_or_default();
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt", "--allow-empty"]);
+    let (vcode, verify) = r.vc(&[
+        "verify",
+        "--base",
+        "HEAD~1",
+        "--nothing-to-show",
+        "adopting CI",
+    ]);
+    assert!(
+        line_for(&text, "tests").contains("[~] NOT YET")
+            && line_for(&text, "lint").contains("[~] NOT YET")
+            && config.contains("./check.sh")
+            && config.contains("test -f status.txt")
+            && !config.contains("release.sh")
+            && vcode == 0,
+        "CLAIM-FAILED: steps a workflow or command passes in were not run as the job's steps:\n{text}\n{config}\n{verify}"
+    );
+}
+
+const SETS_GIT_IDENTITY: &str =
+    "on: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n\
+\x20     - run: git config --global user.email ci-bot@example.com\n\
+\x20     - run: test \"$(git config --global user.email)\" = ci-bot@example.com\n\
+\x20     - run: cargo test --version >/dev/null 2>&1 || true\n";
+
+#[test]
+fn ci_scripts_set_the_git_identity_only_for_the_run() {
+    let r = only_ci("git-id", ".github/workflows/ci.yml", SETS_GIT_IDENTITY);
+    let home = r.root.join("home/.gitconfig");
+    std::fs::create_dir_all(r.root.join("home")).unwrap();
+    std::fs::write(&home, "[user]\n\temail = me@example.com\n").unwrap();
+    let (_, text) = r.vc(&["adopt", "--no-github"]);
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let (vcode, verify) = r.vc(&[
+        "verify",
+        "--base",
+        "HEAD~1",
+        "--nothing-to-show",
+        "adopting CI",
+    ]);
+    let after = std::fs::read_to_string(&home).unwrap_or_default();
+    let agents = std::fs::read_to_string(r.repo().join("AGENTS.md")).unwrap_or_default();
+    assert!(
+        vcode == 0
+            && after == "[user]\n\temail = me@example.com\n"
+            // The guidance quotes the test command as CI runs it.
+            && agents.contains("runs its tests as `export CI=true && cargo test --version")
+            && !agents.contains("GIT_CONFIG_GLOBAL"),
+        "CLAIM-FAILED: a CI script's global git identity reached this machine, or did not last the run:\n\
+         {after}\n{text}\n{verify}"
+    );
+}
+
+const OTHER_CODE: &str = "on: [pull_request]\njobs:\n  api:\n    runs-on: ubuntu-latest\n    steps:\n\
+\x20     - run: echo installing-the-diff-tool\n\
+\x20     - uses: actions/checkout@v4\n        with:\n          ref: master\n\
+\x20     - run: cp status.txt /tmp/baseline\n\
+\x20     - uses: actions/checkout@v4\n\
+\x20     - run: cmp status.txt /tmp/baseline\n\
+\x20 tests:\n    runs-on: ubuntu-latest\n    steps:\n\
+\x20     - uses: actions/checkout@v4\n        with:\n          ref: ${{ github.event.pull_request.head.sha }}\n\
+\x20     - run: MODE=strict ./check.sh\n";
+
+#[test]
+fn a_job_that_checks_out_other_code_is_not_mirrored() {
+    let r = only_ci("other-code", ".github/workflows/ci.yml", OTHER_CODE);
+    let (_, text) = r.vc(&["adopt", "--no-github"]);
+    let config = std::fs::read_to_string(r.repo().join("vibecheck.toml")).unwrap_or_default();
+    assert!(
+        line_for(&text, "api").contains("[ ] NOT MIRRORED")
+            && text.contains("checks out other code (ref: master)")
+            && !config.contains("/tmp/baseline")
+            && !config.contains("installing-the-diff-tool")
+            && line_for(&text, "tests").contains("[~] NOT YET")
+            && config.contains("./check.sh"),
+        "CLAIM-FAILED: a job comparing the change with other code it checks out was mirrored, \
+         so it would compare the change with itself:\n{text}\n{config}"
+    );
+}
+
+const CIRCLE_NAMES: &str = "version: 2.1\njobs:\n  test:\n    parameters:\n      os:\n        type: string\n\
+\x20   docker:\n      - image: cimg/base:stable\n    steps:\n      - checkout\n      - run:\n          name: Install go-task\n\
+\x20         command: |\n            sh -c \"$(curl --location https://example.invalid/install.sh)\" -- -d -b \"$HOME/.local/bin\"\n\
+\x20           echo 'export PATH=\"$HOME/.local/bin:$PATH\"' >> \"$BASH_ENV\"\n      - run: MODE=strict ./check.sh\n\
+\x20 lint:\n    docker:\n      - image: cimg/base:stable\n    steps:\n      - run: MODE=strict ./check.sh\n\
+\x20 release-pr:\n    docker:\n      - image: cimg/base:stable\n    steps:\n      - run: ./open-release-pr.sh\n\
+workflows:\n  ci:\n    jobs:\n      - test:\n          matrix:\n            parameters:\n              os: [linux, macos]\n\
+\x20     - lint:\n          name: lint-strict\n      - release-pr:\n          context: [release]\n";
+
+#[test]
+fn circleci_jobs_are_compared_under_circlecis_names() {
+    const V2: &str = "https://circleci.com/api/v2/workflow";
+    let r = only_ci("cc-names", ".circleci/config.yml", CIRCLE_NAMES);
+    with_curl(&r, "https://github.com/example/app.git");
+    let (_, first) = r.vc(&["adopt", "--no-github"]);
+    let config = std::fs::read_to_string(r.repo().join("vibecheck.toml")).unwrap_or_default();
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let good1 = r.git(&["rev-parse", "HEAD"]);
+    let bad = r.commit("broken\n");
+    let good2 = r.commit("ok\n");
+    let runs: Runs = [(&good2, true, 30), (&bad, false, 20), (&good1, true, 10)];
+    let builds: Vec<String> = runs
+        .iter()
+        .map(|(sha, ok, id)| {
+            let status = if *ok { "success" } else { "failed" };
+            format!(
+                "{{\"build_num\":{id},\"status\":\"{status}\",\"vcs_revision\":\"{sha}\",\
+                 \"workflows\":{{\"workflow_id\":\"wf{id}\",\"workflow_name\":\"ci\"}}}}"
+            )
+        })
+        .collect();
+    served(
+        &r,
+        &format!("{V1}?limit=100&offset=0&shallow=true"),
+        &format!("[{}]", builds.join(",")),
+    );
+    served(
+        &r,
+        &format!("{V1}?limit=100&filter=failed&shallow=true"),
+        "[]",
+    );
+    for &(_, ok, id) in &runs {
+        let status = if ok { "success" } else { "failed" };
+        let job = |name: &str, n: u32| {
+            format!("{{\"name\":\"{name}\",\"status\":\"{status}\",\"job_number\":{n},\"type\":\"build\"}}")
+        };
+        served(
+            &r,
+            &format!("{V2}/wf{id}/job"),
+            &format!(
+                "{{\"items\":[{},{},{}]}}",
+                job("test-linux", id * 10 + 1),
+                job("test-macos", id * 10 + 2),
+                job("lint-strict", id * 10 + 3)
+            ),
+        );
+        for n in 1..=3 {
+            served(
+                &r,
+                &format!("{V1}/{}", id * 10 + n),
+                &format!(
+                    "{{\"steps\":[{{\"name\":\"MODE=strict ./check.sh\",\"actions\":[{{\"status\":\"{status}\"}}]}}]}}"
+                ),
+            );
+        }
+    }
+    let (_, text) = r.vc(&["adopt", "--replay", "5", "--need", "2"]);
+    assert!(
+        !config.contains("install.sh")
+            && !config.contains("open-release-pr.sh")
+            && line_for(&first, "release-pr").contains("[-] KEEP IN CI")
+            && first.contains("installs a tool on CI's machine and puts it on PATH")
+            && line_for(&text, "test-linux").contains("[+] SAFE TO SWITCH OFF")
+            && line_for(&text, "lint-strict").contains("[+] SAFE TO SWITCH OFF")
+            && line_for(&text, "test-macos") == "(no line)",
+        "CLAIM-FAILED: CircleCI's jobs were not compared under the names CircleCI gives them:\n\
+         {first}\n{config}\n--- replayed ---\n{text}"
+    );
+}
+
+const MATRIX: &str = "on: [push]\njobs:\n  test:\n    name: ${{ matrix.name || matrix.python }}\n    runs-on: ubuntu-latest\n\
+\x20   strategy:\n      matrix:\n        include:\n          - {python: '3.15'}\n          - {name: PyPy, python: 'pypy-3.11', tox: pypy3.11}\n\
+\x20   steps:\n      - run: ./check.sh\n        env:\n          MODE: strict\n          TOX_ENV: ${{ matrix.tox || format('py{0}', matrix.python) }}\n";
+
+#[test]
+fn adopt_fills_in_or_and_format_expressions() {
+    let r = only_ci("expr", ".github/workflows/ci.yml", MATRIX);
+    let (_, first) = r.vc(&["adopt", "--no-github"]);
+    let first_cfg = std::fs::read_to_string(r.repo().join("vibecheck.toml")).unwrap_or_default();
+    // The old code may not have written it; the check below then fails.
+    let _ = std::fs::remove_file(r.repo().join("vibecheck.toml"));
+    let (_, pypy) = r.vc(&["adopt", "--no-github", "--matrix", "python=pypy-3.11"]);
+    let pypy_cfg = std::fs::read_to_string(r.repo().join("vibecheck.toml")).unwrap_or_default();
+    assert!(
+        first_cfg.contains("TOX_ENV=py3.15")
+            && line_for(&first, "3.15").contains("[~] NOT YET")
+            && pypy_cfg.contains("TOX_ENV=pypy3.11")
+            && line_for(&pypy, "PyPy").contains("[~] NOT YET"),
+        "CLAIM-FAILED: `||` and format() in a workflow were not filled in:\n{first}\n{first_cfg}\n{pypy}\n{pypy_cfg}"
+    );
+}
+
+#[test]
+fn replays_pick_finished_failures_and_skipped_runs_are_named() {
+    let r = Repo::new("fair");
+    let (code, text) = r.vc(&["adopt", "--no-github"]);
+    assert!(code == 0, "adopt did not run:\n{text}");
+    // Only vibecheck.toml is committed: adopt writes AGENTS.md and
+    // claims.toml again, and that must not stop the replay.
+    r.git(&["add", "vibecheck.toml", ".gitignore"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    std::fs::remove_file(r.repo().join("AGENTS.md")).unwrap();
+    std::fs::remove_file(r.repo().join("claims.toml")).unwrap();
+    let good1 = r.git(&["rev-parse", "HEAD"]);
+    let bad = r.commit("broken\n");
+    let cancelled = r.commit("nope\n");
+    let good2 = r.commit("ok\n");
+    r.ci_said(&[
+        (&good2, "success"),
+        (&cancelled, "failure/cancelled"),
+        (&bad, "failure"),
+        (&good1, "cancelled"),
+    ]);
+    let (_, replayed) = r.vc(&["adopt", "--replay", "5", "--need", "1"]);
+    let replays = r.git(&["ls-tree", "-r", "--name-only", "HEAD", ".vibecheck/adopt"]);
+    let has = |sha: &str| replays.contains(&format!(".vibecheck/adopt/{sha}/"));
+    // Now CI's good2 job reads as cancelled: that run is not compared, and
+    // the report says so even though another run agrees.
+    r.ci_said(&[(&good2, "failure/cancelled"), (&bad, "failure")]);
+    let (_, later) = r.vc(&["adopt", "--need", "1"]);
+    assert!(
+        has(&bad)
+            && has(&good2)
+            && !has(&cancelled)
+            && !has(&good1)
+            && replayed.contains("2 runs agree (1 of them a failure both caught)")
+            && later.contains("1 run not compared: CI's job cancelled"),
+        "CLAIM-FAILED: replays did not pick CI's finished runs, or a run left out was not named:\n\
+         --- replay ---\n{replayed}\n--- replays ---\n{replays}\n--- later ---\n{later}"
+    );
+}
+
+const INSTALLS: &str = "on: [push]\njobs:\n  test:\n    name: Unit tests\n    runs-on: ubuntu-latest\n    steps:\n\
+\x20     - run: mix local.hex --force\n      - run: ./check.sh\n        env:\n          MODE: strict\n\
+\x20 mixed:\n    runs-on: ubuntu-latest\n    steps:\n      - run: sudo true && ./check.sh\n";
+
+#[test]
+fn tool_installs_come_from_this_machine_and_mixed_lines_are_not_dropped() {
+    let r = only_ci("installs", ".github/workflows/ci.yml", INSTALLS);
+    let (_, text) = r.vc(&["adopt", "--no-github"]);
+    let config = std::fs::read_to_string(r.repo().join("vibecheck.toml")).unwrap_or_default();
+    assert!(
+        !config.contains("mix local.hex")
+            && text.contains("changes CI's machine (`mix local.hex --force`)")
+            && line_for(&text, "Unit tests").contains("[~] NOT YET")
+            && line_for(&text, "mixed").contains("[ ] NOT MIRRORED")
+            && text.contains("it mixes machine changes such as sudo with other commands"),
+        "CLAIM-FAILED: a tool install ran as a check, or a line that also runs a check was dropped as machine setup:\n{text}\n{config}"
+    );
+}
+
+#[test]
+fn a_database_step_ci_runs_on_its_own_does_not_stop_comparing() {
+    let r = Repo::new("db");
+    let workflow = WORKFLOW.replace(
+        "      - name: Run the tests\n",
+        "      - name: Create and migrate database\n        run: |\n          mix ecto.create\n          mix ecto.migrate\n\
+         \x20     - name: Run the tests\n",
+    );
+    r.write(".github/workflows/ci.yml", &workflow);
+    // Like links: the repo's own check prepares its database itself.
+    hand_written(&r, "MODE=strict ./check.sh");
+    let _ = r.vc(&["adopt", "--no-github"]);
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "own checks"]);
+    let good1 = r.git(&["rev-parse", "HEAD"]);
+    r.write("notes.txt", "more\n");
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "more"]);
+    let good2 = r.git(&["rev-parse", "HEAD"]);
+    r.ci_said(&[(&good2, "success"), (&good1, "success")]);
+    let (_, text) = r.vc(&["adopt", "--replay", "5", "--need", "1"]);
+    assert!(
+        line_for(&text, "Unit tests").contains("[~] NOT YET")
+            && text.contains("2 runs agree (none of them a failure both caught)"),
+        "CLAIM-FAILED: CI's own database step kept its runs from being compared:\n{text}"
+    );
+}
+
+#[test]
+fn a_failure_both_caught_counts_in_a_job_that_starts_services() {
+    let r = Repo::new("services");
+    let workflow = WORKFLOW.replace(
+        "    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n",
+        "    runs-on: ubuntu-latest\n    services:\n      postgres:\n        image: postgres\n\
+         \x20   steps:\n      - uses: actions/checkout@v4\n",
+    );
+    assert!(workflow.contains("services:"));
+    r.write(".github/workflows/ci.yml", &workflow);
+    let _ = r.vc(&["adopt", "--no-github"]);
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let good = r.git(&["rev-parse", "HEAD"]);
+    let bad = r.commit("broken\n");
+    r.ci_said(&[(&bad, "failure"), (&good, "success")]);
+    let (_, text) = r.vc(&["adopt", "--replay", "5", "--need", "2"]);
+    assert!(
+        line_for(&text, "Unit tests").contains("[+] SAFE TO SWITCH OFF")
+            && text.contains("2 runs agree (1 of them a failure both caught)"),
+        "CLAIM-FAILED: a failure CI and vibecheck both caught, in a job with services, was not counted:\n{text}"
+    );
+}
+
+/// Like links: CI failed at the test step on an old commit and passed on
+/// another, and both are replayed with today's vibecheck.toml, whose setup
+/// (or check) needs a tool those old commits don't have.
+fn replays_with_a_missing_tool(name: &str, setup: &str, check: &str) -> String {
+    let r = Repo::new(name);
+    let good = r.git(&["rev-parse", "HEAD"]);
+    let bad = r.commit("broken\n");
+    r.commit("ok\n");
+    r.write("pin.sh", "#!/bin/sh\nexit 0\n");
+    std::fs::set_permissions(
+        r.repo().join("pin.sh"),
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .unwrap();
+    r.write(
+        "vibecheck.toml",
+        &format!(
+            "version = 0\n{setup}\n[[check]]\nid = \"tests\"\nkind = \"test\"\nrun = \"{check}\"\nrequired = true\n"
+        ),
+    );
+    let _ = r.vc(&["adopt", "--no-github"]);
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "pin the toolchain"]);
+    r.ci_said(&[(&bad, "failure"), (&good, "success")]);
+    let (_, text) = r.vc(&["adopt", "--replay", "5", "--need", "2"]);
+    let replays = r.git(&["ls-tree", "-r", "--name-only", "HEAD", ".vibecheck/adopt"]);
+    format!("{text}\n--- replays ---\n{replays}")
+}
+
+#[test]
+fn a_replay_that_could_not_set_up_is_not_compared() {
+    let crashed = replays_with_a_missing_tool(
+        "setupcrash",
+        "\n[[setup]]\nrun = \"./pin.sh\"\n",
+        "MODE=strict ./check.sh",
+    );
+    let missing = replays_with_a_missing_tool("notool", "", "./pin.sh && MODE=strict ./check.sh");
+    let replayed = |t: &str| t.matches("attestation.json").count() == 2;
+    assert!(
+        replayed(&crashed)
+            && line_for(&crashed, "Unit tests").contains("[~] NOT YET")
+            && crashed.contains("not compared: vibecheck's setup failed there (`./pin.sh`)")
+            && crashed.contains("0 runs agree")
+            && replayed(&missing)
+            && line_for(&missing, "Unit tests").contains("[~] NOT YET")
+            && missing.contains("not compared: vibecheck's `./pin.sh && MODE=strict ./check.sh` could not start a command there (exit 127")
+            && missing.contains("0 runs agree"),
+        "CLAIM-FAILED: a replay whose setup crashed or whose tool was missing counted as evidence:\n\
+         --- setup crashed ---\n{crashed}\n--- tool missing ---\n{missing}"
+    );
+}
+
+#[test]
+fn agents_learn_how_this_repo_runs_its_tests() {
+    let r = only_ci(
+        "agents",
+        ".github/workflows/ci.yml",
+        "on: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: mix test --cover\n",
+    );
+    hand_written(&r, "MIX_ENV=test mise exec -- mix test --cover");
+    let (_, text) = r.vc(&["adopt", "--no-github"]);
+    let agents = std::fs::read_to_string(r.repo().join("AGENTS.md")).unwrap_or_default();
+    assert!(
+        agents.contains("runs its tests as `MIX_ENV=test mise exec -- mix test --cover`"),
+        "CLAIM-FAILED: AGENTS.md does not tell agents how this repo runs its tests:\n{agents}\n{text}"
+    );
+}

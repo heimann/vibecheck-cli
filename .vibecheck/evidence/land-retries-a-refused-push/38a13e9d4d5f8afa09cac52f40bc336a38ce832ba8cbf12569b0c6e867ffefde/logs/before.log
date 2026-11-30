@@ -1,0 +1,6 @@
+CLAIM-FAILED: land.sh exited 4 after the remote refused its push once; it should push again and exit 0
+land: lock taken
+vibecheck: PASS
+To /tmp/tmp.Vrj9mANNBw/remote.git
+ ! [remote rejected] HEAD -> main (pre-receive hook declined)
+error: failed to push some refs to '/tmp/tmp.Vrj9mANNBw/remote.git'

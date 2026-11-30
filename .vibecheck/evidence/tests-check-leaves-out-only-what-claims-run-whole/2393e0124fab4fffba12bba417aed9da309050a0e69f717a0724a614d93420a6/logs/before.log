@@ -1,0 +1,1 @@
+CLAIM-FAILED: there is no scripts/workspace-tests.sh, so the tests check runs every claim's test file twice

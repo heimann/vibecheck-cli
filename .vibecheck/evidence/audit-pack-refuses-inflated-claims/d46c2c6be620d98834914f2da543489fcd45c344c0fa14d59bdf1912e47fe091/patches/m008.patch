@@ -1,0 +1,5 @@
+--- a/compliance/src/pack.rs
++++ b/compliance/src/pack.rs
+@@ -95 +95 @@
+-        && c.records.iter().all(|r| r.valid().is_some())
++        || c.records.iter().all(|r| r.valid().is_some())

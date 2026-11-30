@@ -1,0 +1,74 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-088af8d13479-44be3ca5356b345c-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-088af8d13479-44be3ca5356b345c-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-088af8d13479-44be3ca5356b345c-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-088af8d13479-44be3ca5356b345c-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-088af8d13479-44be3ca5356b345c-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-088af8d13479-44be3ca5356b345c-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-088af8d13479-44be3ca5356b345c-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-088af8d13479-44be3ca5356b345c-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-088af8d13479-44be3ca5356b345c-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.33s
+     Running tests/claim_when_changed.rs (target/debug/build/vibecheck/227a99d259884f54/out/claim_when_changed-227a99d259884f54)
+
+running 3 tests
+test a_change_to_their_files_runs_them_and_the_limit_counts_them ... FAILED
+test a_change_to_vibecheck_toml_runs_every_check ... FAILED
+test checks_whose_files_did_not_change_are_skipped_and_named ... FAILED
+
+failures:
+
+---- a_change_to_their_files_runs_them_and_the_limit_counts_them stdout ----
+
+thread 'a_change_to_their_files_runs_them_and_the_limit_counts_them' (3615134) panicked at crates/vibecheck/tests/claim_when_changed.rs:40:5:
+CLAIM-FAILED: a change in ui/ did not count both ui checks against the run limit: 2
+
+--- stderr ---
+vibecheck: checking 7501fc78a86e9efc5aeea4946c68390f3db414f8 in /tmp/vibecheck-claim-when-run-3615133/home/.cache/vibecheck/worktrees/vibecheck-7501fc78a86e-6c301ac565748b67
+vibecheck: vibecheck.toml: TOML parse error at line 15, column 1
+   |
+15 | when_changed = ["ui/**"]
+   | ^^^^^^^^^^^^
+unknown field `when_changed`, expected one of `id`, `kind`, `run`, `required`, `timeout_secs`, `locks`
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_change_to_vibecheck_toml_runs_every_check stdout ----
+
+thread 'a_change_to_vibecheck_toml_runs_every_check' (3615135) panicked at crates/vibecheck/tests/claim_when_changed.rs:52:5:
+CLAIM-FAILED: a change to vibecheck.toml skipped checks: 2
+
+--- stderr ---
+vibecheck: checking 3a8c1959bba2478ed8ee42be4c07fa7eb1d1e084 in /tmp/vibecheck-claim-when-config-3615133/home/.cache/vibecheck/worktrees/vibecheck-3a8c1959bba2-8cc56e61809e3411
+vibecheck: vibecheck.toml: TOML parse error at line 15, column 1
+   |
+15 | when_changed = ["ui/**"]
+   | ^^^^^^^^^^^^
+unknown field `when_changed`, expected one of `id`, `kind`, `run`, `required`, `timeout_secs`, `locks`
+
+
+
+---- checks_whose_files_did_not_change_are_skipped_and_named stdout ----
+
+thread 'checks_whose_files_did_not_change_are_skipped_and_named' (3615206) panicked at crates/vibecheck/tests/claim_when_changed.rs:24:5:
+CLAIM-FAILED: a change outside ui/ did not pass with both ui checks skipped and named: 2
+
+--- stderr ---
+vibecheck: checking 8b13ec4f78d6d5c56551de268d8d1ec93be950c4 in /tmp/vibecheck-claim-when-skip-3615133/home/.cache/vibecheck/worktrees/vibecheck-8b13ec4f78d6-6db69e4e131405b3
+vibecheck: vibecheck.toml: TOML parse error at line 15, column 1
+   |
+15 | when_changed = ["ui/**"]
+   | ^^^^^^^^^^^^
+unknown field `when_changed`, expected one of `id`, `kind`, `run`, `required`, `timeout_secs`, `locks`
+
+
+
+
+failures:
+    a_change_to_their_files_runs_them_and_the_limit_counts_them
+    a_change_to_vibecheck_toml_runs_every_check
+    checks_whose_files_did_not_change_are_skipped_and_named
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_when_changed`

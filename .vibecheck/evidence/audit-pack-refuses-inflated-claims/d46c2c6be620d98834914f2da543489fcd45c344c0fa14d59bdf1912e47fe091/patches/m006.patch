@@ -1,0 +1,5 @@
+--- a/compliance/src/controls.rs
++++ b/compliance/src/controls.rs
+@@ -106 +106 @@
+-                "every passing run shows its change (a new claim's test failed on the old code and passes on the new), no claim's evidence says it is broken, and no kept claim holds for its old cases only unless other evidence such as a review clears it"
++                ""

@@ -1,0 +1,26 @@
+warning: unused variable: `k`
+   --> crates/vibecheck-core/src/flow/show.rs:152:9
+    |
+152 |     for k in &c.kept {
+    |         ^ help: if this is intentional, prefix it with an underscore: `_k`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `kept_text` is never used
+   --> crates/vibecheck-core/src/flow/show.rs:173:4
+    |
+173 | fn kept_text(c: &ClaimsRecord, k: &KeptRecord) -> String {
+    |    ^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `vibecheck-core` (lib) generated 2 warnings (run `cargo fix --lib -p vibecheck-core` to apply 1 suggestion)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.13s
+     Running tests/claim_gate.rs (target/debug/build/vibecheck/ce2299a675a2829d/out/claim_gate-ce2299a675a2829d)
+
+running 1 test
+test gate_is_ready_only_when_every_claim_holds_for_this_change ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+

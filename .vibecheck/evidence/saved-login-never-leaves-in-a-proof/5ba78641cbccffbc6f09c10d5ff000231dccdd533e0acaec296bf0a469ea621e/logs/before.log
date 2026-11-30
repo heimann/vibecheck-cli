@@ -1,0 +1,46 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-aa4611f788da-8672d372a4a223f9-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.15s
+     Running tests/claim_login_secret.rs (target/debug/build/vibecheck/287ba813adba62e6/out/claim_login_secret-287ba813adba62e6)
+
+running 1 test
+test a_check_that_prints_the_saved_login_gets_no_committed_proof ... FAILED
+
+failures:
+
+---- a_check_that_prints_the_saved_login_gets_no_committed_proof stdout ----
+
+thread 'a_check_that_prints_the_saved_login_gets_no_committed_proof' (1884276) panicked at crates/vibecheck/tests/claim_login_secret.rs:43:5:
+CLAIM-FAILED: the saved login's token went into a committed proof (verify exit 0):
+vibecheck: pass for d9da220bf666
+
+vibecheck: PASS: nothing else broke; no claims.toml, so the change is not shown
+  head d9da220bf66681c780db7c467ffde0824d282e35 (tree 710f7e7faa04a22ff91a8d9bf54bbf4f357f211f)
+  base 9786b0a27ddaaeccd1266f8f884a0bafa2d1bb2b
+  change: 1 files, +1 -1; vibecheck.toml CHANGED, review it
+  ok           ok                0.0s  required  logs/ok.log
+  claims: no claims.toml, so nothing about the change itself is shown
+  no new claim; reason given (self-reported): config only
+not proven:
+  - that the checks are meaningful (a test that asserts nothing still passes)
+  - that the bundle was not forged by something with access to the signing key
+  - that the environment was hermetic (global toolchain, network, and shared caches can differ from CI)
+  - the repo URL and the agent session id, which are self-reported
+  - that the change to vibecheck.toml did not weaken the checks
+  - that the change really has nothing to show (the reason is self-reported)
+  - that the change does what it was meant to do
+bundle: /tmp/vibecheck-claim-login-secret-1884275/repo/.vibecheck/out/d9da220bf66681c780db7c467ffde0824d282e35/attestation.json
+
+--- stderr ---
+vibecheck: checking d9da220bf66681c780db7c467ffde0824d282e35 in /tmp/vibecheck-claim-login-secret-1884275/home/.cache/vibecheck/worktrees/vibecheck-d9da220bf666-e69d52ab2a549f6f
+vibecheck: running ok: cat '/tmp/vibecheck-claim-login-secret-1884275/home/.config/vibecheck/credentials.json'
+vibecheck: proof committed as f5de79ab4dd4
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_check_that_prints_the_saved_login_gets_no_committed_proof
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_login_secret`

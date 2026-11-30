@@ -1,0 +1,10 @@
+test_caps_at_maximum (test_cap.CapTest.test_caps_at_maximum) ... ok
+test_rejects_zero_weight (test_dose.DoseTest.test_rejects_zero_weight) ... ok
+test_scales_with_weight (test_dose.DoseTest.test_scales_with_weight) ... ok
+test_keeps_half_milligrams (test_dose.RoundingTest.test_keeps_half_milligrams) ... ok
+test_rounds_to_half (test_round.HalfTest.test_rounds_to_half) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK

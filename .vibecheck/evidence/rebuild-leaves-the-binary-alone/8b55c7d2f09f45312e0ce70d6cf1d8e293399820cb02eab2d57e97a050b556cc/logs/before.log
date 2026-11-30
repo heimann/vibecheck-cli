@@ -1,0 +1,2 @@
+CLAIM-FAILED: a build with nothing changed relinked the binary:    Compiling stamp v0.0.0 (/tmp/tmp.HJSWjsvWzo/wt)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s

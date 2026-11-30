@@ -1,0 +1,15 @@
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-6cf0b5aed64d-7ec2467d82a3f65b/reviewer)
+error: argument never used
+   --> reviewer/src/review.rs:181:13
+    |
+180 |             "",
+    |             -- formatting specifier missing
+181 |             plan.touched(claim).join(", ")
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ argument never used
+    |
+help: format specifiers use curly braces, consider adding a format specifier
+    |
+180 |             "{}",
+    |              ++
+
+error: could not compile `vibecheck-reviewer` (lib) due to 1 previous error

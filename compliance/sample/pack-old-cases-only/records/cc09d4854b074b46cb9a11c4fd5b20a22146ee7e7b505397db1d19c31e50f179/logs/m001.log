@@ -1,0 +1,17 @@
+test_caps_at_maximum (test_cap.CapTest.test_caps_at_maximum) ... ERROR
+
+======================================================================
+ERROR: test_caps_at_maximum (test_cap.CapTest.test_caps_at_maximum)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp.vC7vKfPP6j/home/.cache/vibecheck/worktrees/vibecheck-review-4f853e05ceed-bc2906d052264c54/test_cap.py", line 7, in test_caps_at_maximum
+    self.assertEqual(capped_dose_mg(100, 5, 300), 300)
+                     ~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/tmp/tmp.vC7vKfPP6j/home/.cache/vibecheck/worktrees/vibecheck-review-4f853e05ceed-bc2906d052264c54/dose.py", line 11, in capped_dose_mg
+    return min(dose_mg(weight_kg, mg_per_kg), max_mg)
+TypeError: '<' not supported between instances of 'int' and 'NoneType'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.005s
+
+FAILED (errors=1)

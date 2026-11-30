@@ -1,0 +1,10 @@
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-03d7a33d0922-b31940a781a2b18e/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.07s
+     Running tests/review_kept_claims.rs (target/debug/build/vibecheck/ecf5262827960394/out/review_kept_claims-ecf5262827960394)
+
+running 1 test
+test a_kept_claim_is_attacked_in_the_code_the_change_touched ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.61s
+

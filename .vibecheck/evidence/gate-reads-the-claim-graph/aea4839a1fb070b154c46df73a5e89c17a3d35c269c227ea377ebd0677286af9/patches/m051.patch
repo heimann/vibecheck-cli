@@ -1,0 +1,5 @@
+--- a/gate/core/src/testkit.rs
++++ b/gate/core/src/testkit.rs
+@@ -418 +418 @@
+-                "claim_sha256": "a".repeat(64),
++                "": "a".repeat(64),

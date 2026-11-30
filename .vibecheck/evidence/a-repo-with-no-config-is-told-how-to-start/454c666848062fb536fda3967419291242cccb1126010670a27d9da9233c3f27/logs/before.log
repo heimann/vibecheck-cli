@@ -1,0 +1,26 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-8e567f6d1652-61f06fb0760a3227-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+     Running tests/claim_first_run_not_set_up.rs (target/debug/build/vibecheck/e05a806a3a036aaf/out/claim_first_run_not_set_up-e05a806a3a036aaf)
+
+running 1 test
+test plain_vibecheck_and_verify_in_a_repo_with_no_config_say_to_run_adopt ... FAILED
+
+failures:
+
+---- plain_vibecheck_and_verify_in_a_repo_with_no_config_say_to_run_adopt stdout ----
+
+thread 'plain_vibecheck_and_verify_in_a_repo_with_no_config_say_to_run_adopt' (2033008) panicked at crates/vibecheck/tests/claim_first_run_not_set_up.rs:43:9:
+CLAIM-FAILED: vibecheck [] in a repo with no vibecheck.toml did not say how to start (exit 2):
+vibecheck: created signing key /tmp/vibecheck-claim-fresh-2033007/home/.config/vibecheck/signing_key (key id d7a537fec6b1caee9b283264aabcbed8877279c71e9956eddb445b5bcf6782b6); bundles carry its public key, so other machines need no setup
+vibecheck: checking 2a5ce8362e2793101450c4f190ac0fb68f49b617 in /tmp/vibecheck-claim-fresh-2033007/home/.cache/vibecheck/worktrees/vibecheck-2a5ce8362e27-b9714e2bc5f0a26e
+vibecheck: cannot read vibecheck.toml at 2a5ce8362e2793101450c4f190ac0fb68f49b617: cannot open /tmp/vibecheck-claim-fresh-2033007/home/.cache/vibecheck/worktrees/vibecheck-2a5ce8362e27-b9714e2bc5f0a26e/vibecheck.toml: No such file or directory (os error 2)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    plain_vibecheck_and_verify_in_a_repo_with_no_config_say_to_run_adopt
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_first_run_not_set_up`

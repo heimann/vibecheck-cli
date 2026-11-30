@@ -1,0 +1,29 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-03626355b8a1-a39d68359a6f6696-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-03626355b8a1-a39d68359a6f6696-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-03626355b8a1-a39d68359a6f6696-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-03626355b8a1-a39d68359a6f6696-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-03626355b8a1-a39d68359a6f6696-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-03626355b8a1-a39d68359a6f6696-base/gate/cli)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-03626355b8a1-a39d68359a6f6696-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-03626355b8a1-a39d68359a6f6696-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.04s
+     Running tests/review_kept_claims.rs (target/debug/build/vibecheck/12851e1c7cec18ce/out/review_kept_claims-12851e1c7cec18ce)
+
+running 1 test
+test a_kept_claim_is_attacked_in_the_code_the_change_touched ... FAILED
+
+failures:
+
+---- a_kept_claim_is_attacked_in_the_code_the_change_touched stdout ----
+
+thread 'a_kept_claim_is_attacked_in_the_code_the_change_touched' (1419955) panicked at crates/vibecheck/tests/review_kept_claims.rs:61:9:
+CLAIM-FAILED: a kept claim whose code changed got no review record
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_kept_claim_is_attacked_in_the_code_the_change_touched
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+error: test failed, to rerun pass `-p vibecheck --test review_kept_claims`

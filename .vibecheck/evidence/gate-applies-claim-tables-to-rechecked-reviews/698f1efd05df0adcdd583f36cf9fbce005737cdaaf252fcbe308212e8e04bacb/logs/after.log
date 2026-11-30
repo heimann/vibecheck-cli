@@ -1,0 +1,12 @@
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-06700bfe8b65-200534774e6e1cde/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-06700bfe8b65-200534774e6e1cde/gate/cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.02s
+     Running tests/claim_tables_rechecked.rs (target/debug/build/vibecheck-gate/3ce94d496c520466/out/claim_tables_rechecked-3ce94d496c520466)
+
+running 3 tests
+test only_differences_the_claim_declares_are_allowed ... ok
+test review_holds_only_when_rechecked_and_inside_mutate ... ok
+test runtime_holds_only_as_the_claim_asks ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

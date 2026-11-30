@@ -1,0 +1,26 @@
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c43ff44d432e-cee20934875e0486-base/gate/cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.48s
+     Running tests/claim_tables_sessions.rs (target/debug/build/vibecheck-gate/1a9048845d7de80e/out/claim_tables_sessions-1a9048845d7de80e)
+
+running 3 tests
+test review_holds_only_from_verified_sessions_when_rechecked_and_inside_mutate ... FAILED
+test only_differences_the_claim_declares_are_allowed ... ok
+test runtime_holds_only_as_the_claim_asks ... ok
+
+failures:
+
+---- review_holds_only_from_verified_sessions_when_rechecked_and_inside_mutate stdout ----
+
+thread 'review_holds_only_from_verified_sessions_when_rechecked_and_inside_mutate' (3592870) panicked at gate/cli/tests/claim_tables_sessions.rs:190:5:
+assertion `left != right` failed: CLAIM-FAILED: a review with self-named sessions held
+  left: "holds"
+ right: "holds"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    review_holds_only_from_verified_sessions_when_rechecked_and_inside_mutate
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p vibecheck-gate --test claim_tables_sessions`

@@ -1,0 +1,82 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-8c58ed83e90f-2c2ae595d9a1bb63-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-8c58ed83e90f-2c2ae595d9a1bb63-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-8c58ed83e90f-2c2ae595d9a1bb63-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-8c58ed83e90f-2c2ae595d9a1bb63-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-8c58ed83e90f-2c2ae595d9a1bb63-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-8c58ed83e90f-2c2ae595d9a1bb63-base/gate/cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.40s
+     Running tests/fresh_evidence.rs (target/debug/build/vibecheck-gate/efb4f5c77599be08/out/fresh_evidence-efb4f5c77599be08)
+
+running 1 test
+test fresh_evidence_about_the_change_clears_old_cases_only ... FAILED
+
+failures:
+
+---- fresh_evidence_about_the_change_clears_old_cases_only stdout ----
+
+thread 'fresh_evidence_about_the_change_clears_old_cases_only' (3875738) panicked at gate/cli/tests/fresh_evidence.rs:208:5:
+CLAIM-FAILED: a new test shown against the change's base did not clear it:
+{
+  "commit": "784434d6248c170893b9db4e35833897d862c2b8",
+  "tree": "eef39e7e2f27377abb3fe783991850d1ab9f51ce",
+  "live": null,
+  "may_ship": false,
+  "policy_serial": 1,
+  "problems": [],
+  "touched": [
+    "greets"
+  ],
+  "claims": [
+    {
+      "id": "greets",
+      "says": "The greeting names the user.",
+      "state": "old_cases_only",
+      "claim_sha256": "52cbfc462ec5bd95c97ee8fb4b04acc66874438a501204d9fc23052772414a53",
+      "deps_sha256": "6f21b9a6703a2f631f0087269983ac916dbc348606fcbff0268cca147f929e3d",
+      "required": [
+        "checked"
+      ],
+      "trust_needed": "self-signed",
+      "needs": [],
+      "counted": [
+        {
+          "record": "49e6e5ddf737f758dec2c207086d713162137b4d069a48aa96bf13d6f768cefd",
+          "kind": "test",
+          "outcome": "holds",
+          "strength": "shown",
+          "trust": "self-signed",
+          "origin": ".vibecheck/evidence/greets/49e6e5ddf737f758dec2c207086d713162137b4d069a48aa96bf13d6f768cefd/record.json"
+        },
+        {
+          "record": "73a7688ce72903918657dc5f9d622d49421786c281300bceeba9c40bbb2f8cf1",
+          "kind": "test",
+          "outcome": "holds",
+          "strength": "checked",
+          "trust": "self-signed",
+          "origin": ".vibecheck/evidence/greets/73a7688ce72903918657dc5f9d622d49421786c281300bceeba9c40bbb2f8cf1/record.json"
+        }
+      ],
+      "missing": [
+        "evidence about this change: it touched code this claim depends on and only the claim's existing test cases ran, which says nothing about the new code (old_cases_only); add a test case that covers the change, or other evidence at this code",
+        "evidence that a test passes on this code (checked), at least self-signed"
+      ],
+      "not_proven": [
+        "that the sentence and the evidence mean the same thing",
+        "that the record was not forged by something holding the producer's key",
+        "that the environment was hermetic",
+        "that depends_on lists everything it depends on"
+      ]
+    }
+  ],
+  "retired": [],
+  "cant_tell": []
+}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    fresh_evidence_about_the_change_clears_old_cases_only
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+error: test failed, to rerun pass `-p vibecheck-gate --test fresh_evidence`

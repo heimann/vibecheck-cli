@@ -1,0 +1,28 @@
+{
+ "attempt": 3,
+ "claims": {
+  "v1": {
+   "balances-reconcile": "passes",
+   "random-traffic-matches-model": "passes",
+   "refund-list-is-complete": "passes",
+   "refunds-never-exceed-charge": "passes"
+  },
+  "v2": {
+   "balances-reconcile": "passes",
+   "random-traffic-matches-model": "passes",
+   "refund-errors-in-order": "passes",
+   "refund-list-is-complete": "passes",
+   "refund-reads-only-its-amount": "passes",
+   "refunds-never-exceed-charge": "passes"
+  }
+ },
+ "compare": {
+  "categories": {},
+  "inputs": 2000,
+  "reference": "subjects/refunds/reference.ex"
+ },
+ "condition": "full",
+ "copied_line_share": 0.6,
+ "round": "v1",
+ "subject": "refunds"
+}

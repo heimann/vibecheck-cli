@@ -1,0 +1,33 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e8b70b1f115c-297e110c3b8aaaec-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e8b70b1f115c-297e110c3b8aaaec-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e8b70b1f115c-297e110c3b8aaaec-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e8b70b1f115c-297e110c3b8aaaec-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e8b70b1f115c-297e110c3b8aaaec-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e8b70b1f115c-297e110c3b8aaaec-base/gate/cli)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e8b70b1f115c-297e110c3b8aaaec-base/reviewer)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e8b70b1f115c-297e110c3b8aaaec-base/adopt)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e8b70b1f115c-297e110c3b8aaaec-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.66s
+     Running tests/review_session.rs (target/debug/build/vibecheck/268ac9dc85af82aa/out/review_session-268ac9dc85af82aa)
+
+running 2 tests
+test a_review_without_a_session_is_unchanged ... ok
+test a_signed_in_review_signs_with_its_session_and_names_it ... FAILED
+
+failures:
+
+---- a_signed_in_review_signs_with_its_session_and_names_it stdout ----
+
+thread 'a_signed_in_review_signs_with_its_session_and_names_it' (1199190) panicked at crates/vibecheck/tests/review_session.rs:179:5:
+assertion `left == right` failed: CLAIM-FAILED: the signed-in review's record carries no session block its session signed
+  left: None
+ right: Some("s_0123")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_signed_in_review_signs_with_its_session_and_names_it
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+
+error: test failed, to rerun pass `-p vibecheck --test review_session`

@@ -1,0 +1,33 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b5cb3434d903-5cd00cc31263e886-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b5cb3434d903-5cd00cc31263e886-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b5cb3434d903-5cd00cc31263e886-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b5cb3434d903-5cd00cc31263e886-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b5cb3434d903-5cd00cc31263e886-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b5cb3434d903-5cd00cc31263e886-base/gate/cli)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b5cb3434d903-5cd00cc31263e886-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b5cb3434d903-5cd00cc31263e886-base/crates/vibecheck)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.20s
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b5cb3434d903-5cd00cc31263e886-base/crates/vibecheck-result)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b5cb3434d903-5cd00cc31263e886-base/crates/vibecheck-core)
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b5cb3434d903-5cd00cc31263e886-base/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.67s
+     Running tests/claim_records.rs (target/debug/build/vibecheck-audit/f62c05849c5bf02b/out/claim_records-f62c05849c5bf02b)
+
+running 1 test
+test review_records_are_read_and_counted ... FAILED
+
+failures:
+
+---- review_records_are_read_and_counted stdout ----
+
+thread 'review_records_are_read_and_counted' (2035919) panicked at compliance/tests/claim_records.rs:29:48:
+CLAIM-FAILED: /tmp/vibecheck-records-test-2035918/pack-first-change/claims.json: No such file or directory (os error 2)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    review_records_are_read_and_counted
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.37s
+
+error: test failed, to rerun pass `-p vibecheck-audit --test claim_records`

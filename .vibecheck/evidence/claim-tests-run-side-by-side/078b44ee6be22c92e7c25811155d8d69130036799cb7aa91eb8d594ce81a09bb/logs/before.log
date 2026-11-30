@@ -1,0 +1,40 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ff4303636f39-1c277872dd35b2ec-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ff4303636f39-1c277872dd35b2ec-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ff4303636f39-1c277872dd35b2ec-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ff4303636f39-1c277872dd35b2ec-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ff4303636f39-1c277872dd35b2ec-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ff4303636f39-1c277872dd35b2ec-base/gate/cli)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ff4303636f39-1c277872dd35b2ec-base/reviewer)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ff4303636f39-1c277872dd35b2ec-base/adopt)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ff4303636f39-1c277872dd35b2ec-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 59.86s
+     Running tests/claim_parallel.rs (target/debug/build/vibecheck/265f3bf9fc5a7c1e/out/claim_parallel-265f3bf9fc5a7c1e)
+
+running 1 test
+test claim_tests_run_together_but_never_two_sharing_a_lock ... FAILED
+
+failures:
+
+---- claim_tests_run_together_but_never_two_sharing_a_lock stdout ----
+
+thread 'claim_tests_run_together_but_never_two_sharing_a_lock' (1861190) panicked at crates/vibecheck/tests/claim_parallel.rs:54:5:
+CLAIM-FAILED: claim tests did not run side by side, or two sharing a lock overlapped (exit 2):
+
+--- stderr ---
+vibecheck: checking fdec0a9f09832ff801d89e5791f2703bf294b4ac in /tmp/vibecheck-claim-parallel-claims-1861188/home/.cache/vibecheck/worktrees/vibecheck-fdec0a9f0983-8d71a417fa7d23bb
+vibecheck: vibecheck.toml: TOML parse error at line 9, column 2
+  |
+9 | [claims]
+  |  ^^^^^^
+unknown field `claims`, expected one of `version`, `parallel`, `env`, `setup`, `check`, `runs`
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    claim_tests_run_together_but_never_two_sharing_a_lock
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_parallel`

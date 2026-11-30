@@ -1,0 +1,95 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/c27130b770bbfc2c/out/claim_adopt-c27130b770bbfc2c)
+
+running 1 test
+test circleci_steps_parameters_run_the_steps_given ... FAILED
+
+failures:
+
+---- circleci_steps_parameters_run_the_steps_given stdout ----
+
+thread 'circleci_steps_parameters_run_the_steps_given' (3915351) panicked at crates/vibecheck/tests/claim_adopt.rs:704:5:
+CLAIM-FAILED: steps a workflow or command passes in were not run as the job's steps:
+vibecheck adopt: 2 CI jobs that check merges; 0 mirrored by vibecheck, 0 safe to switch off
+read: .circleci/config.yml
+
+CI jobs
+  [ ] NOT MIRRORED        config.yml / tests
+      - step "steps": it runs steps a workflow passes in (a steps parameter), which vibecheck adopt doesn't expand
+      - step "steps": it runs steps a workflow passes in (a steps parameter), which vibecheck adopt doesn't expand
+      note: CI runs it inside the container cimg/base:stable; vibecheck runs it on this machine
+  [ ] NOT MIRRORED        config.yml / lint
+      - step "steps": it runs steps a workflow passes in (a steps parameter), which vibecheck adopt doesn't expand
+      note: CI runs it inside the container cimg/base:stable; vibecheck runs it on this machine
+
+Taken from this machine (CI sets these up itself)
+  - config.yml / tests: CI runs it inside the container cimg/base:stable; vibecheck runs it on this machine
+  - config.yml / lint: CI runs it inside the container cimg/base:stable; vibecheck runs it on this machine
+Left out, since they decide nothing: 1 checkout step
+
+Side by side
+  CI results not read (--no-github)
+
+Files
+  wrote no checks from CI: none of its merge checks' steps translate (each job below says why); vibecheck init's placeholder check fails until you replace it
+  added .vibecheck/ to .gitignore (commit it)
+  runs here are signed with key e0ce400b22e2f413
+  wrote claims.toml: no claims yet, and one example
+  wrote AGENTS.md: how agents check changes and write claims
+
+Next
+  1. Review and commit what vibecheck adopt wrote (git add vibecheck.toml claims.toml AGENTS.md .gitignore), then run it again.
+  2. For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.
+  3. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+
+version = 0
+
+[env]
+pass = ["PATH", "HOME"]  # everything else is scrubbed
+cache_dirs = []
+
+[[check]]
+id = "tests"
+kind = "test"
+run = "echo 'vibecheck: replace this check in vibecheck.toml with your test command' >&2; exit 1"
+required = true
+timeout_secs = 900
+
+vibecheck: FAIL
+  head a1f1fde3c5488e8a0af3e63277641ec0896532fb (tree 36e38914f83b919f2559ea83c10e488eb0b2ac62)
+  base 1ab032b7f07f5a58160a56af225a68d708a4073d
+  change: 4 files, +85 -0; vibecheck.toml CHANGED, review it
+  tests        exit 1            0.0s  required  logs/tests.log
+  no new claim; reason given (self-reported): adopting CI
+not proven:
+  - that the checks are meaningful (a test that asserts nothing still passes)
+  - that the bundle was not forged by something with access to the signing key
+  - that the environment was hermetic (global toolchain, network, and shared caches can differ from CI)
+  - the repo URL and the agent session id, which are self-reported
+  - that the change to vibecheck.toml did not weaken the checks
+  - that the change really has nothing to show (the reason is self-reported)
+  - that the change does what it was meant to do
+bundle: /tmp/vibecheck-claim-adopt-cc-steps-3915350/repo/.vibecheck/out/a1f1fde3c5488e8a0af3e63277641ec0896532fb/attestation.json
+
+--- stderr ---
+vibecheck: checking a1f1fde3c5488e8a0af3e63277641ec0896532fb in /tmp/vibecheck-claim-adopt-cc-steps-3915350/home/.cache/vibecheck/worktrees/vibecheck-a1f1fde3c548-a08a96618c9055ab
+vibecheck: running tests: echo 'vibecheck: replace this check in vibecheck.toml with your test command' >&2; exit 1
+vibecheck: proof committed as 94940939b536
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    circleci_steps_parameters_run_the_steps_given
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.14s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

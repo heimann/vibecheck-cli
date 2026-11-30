@@ -1,0 +1,10 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ed8c96e1aa55-2642840f62cc0d0d/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.91s
+     Running tests/claim_already_true_shown.rs (target/debug/build/vibecheck/5ca60f056a45ec88/out/claim_already_true_shown-5ca60f056a45ec88)
+
+running 2 tests
+test an_already_true_claims_edited_test_that_passes_on_the_old_code_shows_nothing ... ok
+test an_already_true_claims_edited_test_that_fails_on_the_old_code_shows_it ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.85s
+

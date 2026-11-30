@@ -1,0 +1,105 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/c27130b770bbfc2c/out/claim_adopt-c27130b770bbfc2c)
+
+running 1 test
+test agents_learn_how_this_repo_runs_its_tests ... FAILED
+
+failures:
+
+---- agents_learn_how_this_repo_runs_its_tests stdout ----
+
+thread 'agents_learn_how_this_repo_runs_its_tests' (1955370) panicked at crates/vibecheck/tests/claim_adopt.rs:474:5:
+CLAIM-FAILED: AGENTS.md does not tell agents how this repo runs its tests:
+# Agent instructions
+
+<!-- vibecheck adopt: start. `vibecheck adopt` rewrites this section; edit outside it. -->
+## Checking changes with vibecheck
+
+This repo's checks run with [vibecheck](https://github.com/heimann/vibecheck-cli).
+`vibecheck.toml` lists them; they mirror the jobs in `.github/workflows/`.
+vibecheck runs them in a clean copy of the commit and commits a signed record
+of what ran beside the code, so anyone can check it later. A false pass is the
+worst outcome: never make a check pass by editing it.
+
+Before you push:
+
+1. Commit your change. vibecheck checks commits, not files on disk.
+2. If the change makes the code do something new or different, add a claim to
+`claims.toml`: one plain sentence, and a test in its own file that fails on
+the old code and passes on the new (example below). If there is truly nothing
+to show, such as a pure refactor, say why instead:
+`vibecheck verify --base origin/main --nothing-to-show "<why>"`.
+3. Run `vibecheck verify --base origin/main`. It runs every check, your new claim's
+test on the old code and the new, and every earlier claim again. It commits
+its record as a `vibecheck: pass for ...` commit; push that too.
+4. If it fails, `vibecheck explain HEAD` gives one reason per line, and
+`vibecheck logs HEAD <check>` prints a check's log. Fix the code, commit, run again.
+
+Never:
+
+- edit `vibecheck.toml` to make a check pass (say so to a person instead);
+- delete or weaken a claim, or its test, to get a pass;
+- write or edit anything under `.vibecheck/` by hand.
+
+A claim, in Elixir:
+
+```toml
+[[claim]]
+id = "archive-keeps-collections"
+says = "Archiving an entry removes it from the inbox but not from its collections."
+depends_on = ["<the files the behavior lives in>"]   # optional: the default is the whole repo
+required_strength = "shown"
+
+[claim.test]
+run = "mix test test/my_app/archive_test.exs"
+files = ["test/my_app/archive_test.exs"]
+fails_with = "Assertion with"
+```
+
+Good claims say what a user or caller can observe ("archiving keeps
+collections"), not how the code does it. The test must check the sentence: a
+test that fails on the old code only because it imports something new shows
+nothing, and vibecheck prints how the old code failed so a reader can tell.
+
+`vibecheck adopt` shows, job by job, where CI and vibecheck agree on the same
+code, and when a CI job is safe to switch off.
+<!-- vibecheck adopt: end -->
+
+vibecheck adopt: 1 CI job that checks merges; 1 mirrored by vibecheck, 0 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [~] NOT YET             ci.yml / test
+      0 runs agree (none of them a failure both caught); 5 needed
+
+Side by side
+  CI results not read (--no-github)
+
+Files
+  kept vibecheck.toml (already there; vibecheck adopt never rewrites it)
+  added .vibecheck/ to .gitignore (commit it)
+  runs here are signed with key dfa70ada4450ca89
+  wrote claims.toml: no claims yet, and one example
+  wrote AGENTS.md: how agents check changes and write claims
+
+Next
+  1. Review and commit what vibecheck adopt wrote (git add vibecheck.toml claims.toml AGENTS.md .gitignore), then run it again.
+  2. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    agents_learn_how_this_repo_runs_its_tests
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

@@ -1,0 +1,39 @@
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/gate/cli)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/crates/vibecheck)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.08s
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/gate/core)
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.94s
+     Running tests/export.rs (target/debug/build/vibecheck-audit/7953289c69b5fb37/out/export-7953289c69b5fb37)
+
+running 1 test
+test sample_pack_checks_out_and_inflated_claims_do_not ... FAILED
+
+failures:
+
+---- sample_pack_checks_out_and_inflated_claims_do_not stdout ----
+
+thread 'sample_pack_checks_out_and_inflated_claims_do_not' (90650) panicked at compliance/tests/export.rs:97:5:
+vibecheck: checking 72bbf59dccef213867c72cdaab688cd16fbeb98e in /tmp/vibecheck-audit-test-90250/tmp.T8ygz6jWVL/home/.cache/vibecheck/worktrees/vibecheck-72bbf59dccef-5e8bf1818058f7c1
+vibecheck: running tests: python3 -m unittest -v
+vibecheck: running compile: python3 -m py_compile dose.py
+vibecheck: running dose-is-capped: python3 -m unittest -v test_cap
+
+thread 'main' (93674) panicked at crates/vibecheck-core/src/flow/verify.rs:1025:5:
+assertion failed: base.befores.len() == on_base || on_base == 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+vibecheck verify exited 101
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    sample_pack_checks_out_and_inflated_claims_do_not
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.82s
+
+error: test failed, to rerun pass `-p vibecheck-audit --test export`

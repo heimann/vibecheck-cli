@@ -1,0 +1,194 @@
+# The vibecheck CLI
+
+Every command, the config, and exit codes. New here? Start with
+[getting started](getting-started.md).
+
+## Build
+
+    cargo build --release --locked -p vibecheck
+
+Needs Rust 1.100.0 (see `rust-toolchain.toml`) and git.
+
+## Usage
+
+    vibecheck [--rerun] [--json] [verify flags]
+    vibecheck <commit | jj change | branch> [--base ref] [--json] [--offline]
+    vibecheck explain <commit | jj change | branch> [--claim id] [--json]
+    vibecheck logs <commit | jj change | branch> <check> [--tail n]
+    vibecheck history [branch] [--since YYYY-MM-DD] [--limit n] [--json]
+    vibecheck covers <path>... [--at commit] [--json]
+    vibecheck init
+    vibecheck --version
+    vibecheck adopt [--replay n] [--gate] [--json]   from your CI to vibecheck
+    vibecheck verify [--base ref] [--head ref] [--out dir] [--session id]
+                     [--keep-worktree] [--allow-dirty]
+    vibecheck show bundle [--markdown]
+    vibecheck validate bundle [--commit ref] [--trusted-key file]...
+    vibecheck submit bundle --ledger url [--ledger-key file]...
+
+Plain `vibecheck` checks what you're on. If this exact code already has
+a passing run that re-checks here, it says so and doesn't run again
+(`--rerun` forces a run). Otherwise it runs `verify`, comparing against the
+first of `main`, `origin/main`, `origin/HEAD`, `master` and `origin/master`
+that is not the change itself, and says which. When there is none, it stops
+and asks for `--base`; it never compares a change with itself.
+
+`vibecheck <name>` says what is known about a commit, jj change or branch.
+It finds every run of that exact tree: on disk, in committed proofs, and
+in the results refs (fetched when `[runs] full_results` is set, unless
+`--offline`). It re-checks each run the way `validate` does, and prints
+one state:
+
+    PROVEN HERE            the latest run passed, and its evidence re-checked here   exit 0
+    FAILED                 the latest run on this code failed                         exit 1
+    NOT RUN                no run on this exact code                                  exit 5
+    RECORDED, NOT CHECKED  only a short run record; nothing behind it was checked     exit 6
+    CAN'T TELL             evidence for this code fails its own checks                exit 7
+
+Only PROVEN HERE exits 0, so `vibecheck <commit> && merge` is safe. One
+bad copy of the evidence makes it CAN'T TELL, even when another copy
+checks out. When runs on the same code disagree, the output says so. A
+branch reports its tip. That the base moved since the run is a heads-up,
+not a failure. Every view ends with what is not proven.
+
+`explain` gives one reason per line, with the tail of each failing log.
+`--claim` digs into one claim's old-code and new-code runs. `logs` prints
+one check's log, from a run that re-checked. `history` lists every change
+that landed, and marks the ones with no evidence. `covers` lists the
+claims whose `depends_on` or test files include each path.
+
+In a jj repo (colocated with git), jj change ids, bookmarks and `@` work
+wherever commits and branches do. Plain `vibecheck` first has jj record
+the files on disk, then checks the working-copy commit, or its parent if
+it is empty. It refuses when jj leaves a file out, and when jj holds the
+commit with unresolved conflicts. The proof then stays in `.vibecheck/out/`
+and isn't committed on jj's detached HEAD.
+
+`agent/` has an MCP server and an agent skill built on these commands.
+
+`init` writes a starter `vibecheck.toml` and a signing key in
+`~/.config/vibecheck/`.
+
+`adopt` moves a repo from its CI to vibecheck. It reads
+`.github/workflows/` (and `.gitlab-ci.yml` or `.circleci/config.yml`,
+whose results it cannot compare yet), writes a `vibecheck.toml` that runs the same steps,
+a starter `claims.toml`, and a section of `AGENTS.md` that tells the
+repo's agents how to check a change and write a claim. It then compares
+CI's results with vibecheck's on the same commits (`--replay n` runs
+vibecheck on CI's recent commits, failures first) and says, job by job,
+whether it is mirrored and whether it is safe to switch off: only after
+enough runs agree, including a failure both caught, and none disagree.
+`--gate` writes a workflow that gates merges, and merge queues, on
+vibecheck's evidence instead of running the checks. See `adopt/README.md`.
+
+`verify` checks out `--head` (default `HEAD`) into a fresh worktree, runs
+the setup steps and checks from `vibecheck.toml` with a scrubbed
+environment, and writes `attestation.json` and `logs/` to
+`.vibecheck/out/<head>/`. The bundle and logs are then committed on the
+current branch. `.vibecheck/` is left out of the attested tree, so that
+commit does not change it. Logs holding the value of a variable the checks
+were not given are not committed.
+
+`show` prints a bundle; `--markdown` prints a block for a PR description.
+
+`validate` checks a bundle's signature, its log hashes, and that it attests
+the tree of `--commit` (default `HEAD`). It runs on any machine with the
+repo. With `--trusted-key` or a `~/.config/vibecheck/trusted_keys` file,
+only those keys and this machine's own are accepted.
+
+`submit` sends a bundle and its logs to a ledger (a separate, hosted service), checks the
+countersigned receipt it returns, and saves it as `receipt.json` beside the
+bundle. The write token comes from `$VIBECHECK_LEDGER_TOKEN`. The receipt
+counts only if its key is pinned with `--ledger-key` or a
+`~/.config/vibecheck/ledger_keys` file; otherwise `submit` warns. It exits
+0 for a checked receipt, 1 if the ledger refused the bundle or the receipt
+does not check out. Then it sends each evidence record the run committed for
+that exact commit and tree, with its logs, checks each receipt the same way,
+saves it as `receipt.json` beside the record and commits the receipts, so
+`claims` and `gate` count those records as countersigned. A record the ledger
+refuses stays self-signed and is reported; it does not change the exit code.
+
+## Claims
+
+    [[claim]]
+    id = "archive-keeps-collections"
+    says = "Archiving an entry removes it from the inbox but not from its collections."
+    required_strength = "shown"
+
+    [claim.test]
+    run = "npx vitest run test/archive-keeps-collections.test.ts"
+    files = ["test/archive-keeps-collections.test.ts"]
+    fails_with = "AssertionError"
+
+vibecheck copies the test file onto the old code and runs it there. It must
+fail with the `fails_with` text, not crash. Then it runs on the new code and
+must pass. From then on it runs on every change.
+
+## Exit status
+
+    0    every required check passed
+    1    a required check failed or timed out; bundle still written
+    2    config or usage error
+    3    uncommitted changes and no --allow-dirty
+    4    internal error
+    130  interrupted
+
+`validate` exits 0 if it accepts the bundle, 1 if it does not.
+
+## Config
+
+    version = 0
+    parallel = 2            # checks at once, 1 to 16; default 1
+
+    [env]
+    pass = ["PATH", "HOME"] # everything else is scrubbed
+    cache_dirs = ["target"] # kept between runs, never shared with the checkout
+
+    [[setup]]
+    run = "cargo fetch --locked"
+
+    [[check]]
+    id = "tests"
+    kind = "test"
+    run = "cargo test --locked"
+    required = true
+    timeout_secs = 900
+    locks = ["db"]          # never runs beside another check with this lock
+
+    [claims]
+    parallel = 3            # claim tests at once on the new code, 1 to 16; default 1
+    locks = [               # a claim test with a test file matching files holds lock
+      { lock = "web", files = ["web/**"] },
+    ]
+
+A check's timeout counts from its start, including any time it spends waiting
+on a tool's own lock (such as cargo's on `target/`), so give checks that share
+one a lock. Old tests of edited claims, and claims on the old code, still run
+one at a time.
+
+Unknown keys are errors.
+
+## Limits
+
+The signing key lives on the machine that runs the checks. A bundle shows
+what ran, not that it was not forged, that the tests mean anything, or that
+the environment matched CI. A ledger receipt adds that an independent
+server saw exactly that bundle at that time and checked what it lists; it
+still does not show the run was not forged.
+
+## Layout
+
+    crates/vibecheck-result  pass/fail decision, proved with Verus
+    crates/vibecheck-core    pure core; all effects through src/traits.rs
+    crates/vibecheck         CLI and the real implementations
+    simulation               vibecheck-sim: evidence from many generated inputs
+    runtime                  evidence from the running app (see runtime/README.md)
+    behavior                 old versus new on the same inputs; undeclared differences are findings (see behavior/README.md)
+    compliance               audit packs for auditors and insurers (see compliance/README.md)
+    proofs                   vibecheck-proof: Verus runs as signed evidence
+    examples/health          sample health service with a proved core
+    agent/                   MCP server and agent skill
+    adopt/                   `vibecheck adopt`: from GitHub Actions, GitLab CI or CircleCI to vibecheck (see adopt/README.md)
+    gate/                    ships a change only if its claims hold (see gate/README.md)
+    docs/spec.md             v0 spec
+    docs/proofs.md           what proofs buy and cost, with worked changes

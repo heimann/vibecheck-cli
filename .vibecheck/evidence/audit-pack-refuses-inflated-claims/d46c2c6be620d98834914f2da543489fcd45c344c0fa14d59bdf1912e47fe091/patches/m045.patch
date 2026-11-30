@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/flow/submit.rs
++++ b/crates/vibecheck-core/src/flow/submit.rs
+@@ -298 +298 @@
+-            body: body_file.map(|f| (f, "application/octet-stream")),
++            body: body_file.map(|f| (f, "")),

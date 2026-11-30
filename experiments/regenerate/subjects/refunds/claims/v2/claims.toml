@@ -1,0 +1,77 @@
+# Round 2: round 1, plus a claim for each way round 1's sentences-only
+# regenerations differed from the original: a currency field in the request
+# refused the refund, and that check came before the others.
+version = 0
+
+[[claim]]
+id = "refunds-never-exceed-charge"
+says = "The refunds of a charge never add up to more than the charge, in its own currency, even when several arrive at once."
+depends_on = ["lib/payments/refunds.ex", "lib/payments/money.ex", "lib/payments/schemas.ex", "priv/repo/migrations/*"]
+required_strength = "shown"
+
+[claim.test]
+run = "mix test test/claims/refund_limit_test.exs"
+files = ["test/claims/refund_limit_test.exs", "test/support/fixtures.ex", "lib/payments/audit.ex"]
+fails_with = "claim violated"
+timeout_secs = 300
+
+[[claim]]
+id = "balances-reconcile"
+says = "The ledger sums to zero in every currency, every balance equals its ledger entries, and a merchant's balance is its charges minus its refunds."
+depends_on = ["lib/payments/ledger.ex", "lib/payments/charges.ex", "lib/payments/refunds.ex", "lib/payments/money.ex", "lib/payments/schemas.ex", "priv/repo/migrations/*"]
+required_strength = "shown"
+
+[claim.test]
+run = "mix test test/claims/reconcile_test.exs"
+files = ["test/claims/reconcile_test.exs", "test/support/fixtures.ex", "lib/payments/audit.ex"]
+fails_with = "claim violated"
+timeout_secs = 300
+
+[[claim]]
+id = "random-traffic-matches-model"
+says = "Under random sequences of charges, retries, conflicting retries and partial refunds in USD, JPY and KWD, every result matches a simple model and the books reconcile after each sequence."
+needs = ["balances-reconcile"]
+required_strength = "shown_broadly"
+
+[claim.test]
+run = "sh scripts/simulate.sh"
+files = ["scripts/simulate.sh", "test/claims/ledger_simulation_test.exs", "test/support/fixtures.ex", "lib/payments/audit.ex"]
+fails_with = "claim violated"
+timeout_secs = 600
+kind = "simulation"
+
+[[claim]]
+id = "refund-list-is-complete"
+says = "Listing a charge's refunds returns every refund of that charge and only those, oldest first, with amounts in the charge's currency."
+depends_on = ["lib/payments/refunds.ex", "lib/payments/money.ex", "lib/payments_web/controllers/payments_controller.ex", "lib/payments_web/router.ex"]
+required_strength = "shown"
+
+[claim.test]
+run = "mix test test/claims/refund_list_test.exs"
+files = ["test/claims/refund_list_test.exs", "test/support/fixtures.ex", "lib/payments/audit.ex"]
+fails_with = "claim violated"
+timeout_secs = 300
+
+[[claim]]
+id = "refund-reads-only-its-amount"
+says = "A refund is read only from its amount, always in the charge's currency. Anything else in the request, such as a currency or a charge id, is ignored and never refuses the refund."
+depends_on = ["lib/payments/refunds.ex", "lib/payments/money.ex"]
+required_strength = "shown"
+
+[claim.test]
+run = "mix test test/claims/refund_fields_test.exs"
+files = ["test/claims/refund_fields_test.exs", "test/support/fixtures.ex", "lib/payments/audit.ex"]
+fails_with = "claim violated"
+timeout_secs = 300
+
+[[claim]]
+id = "refund-errors-in-order"
+says = "A refused refund writes nothing and gives one reason, checked in this order: charge_not_found for an unknown charge; then the reason Money.parse gives for an amount it refuses in the charge's currency (invalid_amount, too_many_decimals, amount_too_large); then exceeds_charge when it would take the refunds past the charge."
+depends_on = ["lib/payments/refunds.ex", "lib/payments/money.ex"]
+required_strength = "shown"
+
+[claim.test]
+run = "mix test test/claims/refund_errors_test.exs"
+files = ["test/claims/refund_errors_test.exs", "test/support/fixtures.ex", "lib/payments/audit.ex"]
+fails_with = "claim violated"
+timeout_secs = 300

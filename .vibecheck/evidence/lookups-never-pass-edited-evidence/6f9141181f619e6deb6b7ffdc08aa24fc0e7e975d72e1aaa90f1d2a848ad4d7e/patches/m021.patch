@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/validate.rs
++++ b/crates/vibecheck-core/src/validate.rs
+@@ -133 +133 @@
+-        if r.fails_with.is_empty() || r.fails_with.len() > MAX_FAILS_WITH_BYTES {
++        if false {

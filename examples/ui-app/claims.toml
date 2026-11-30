@@ -1,0 +1,60 @@
+# What Shelf promises its users, in the shape of the vibecheck claims
+# contract (contract 1). Paths are relative to the repo root.
+#
+# This file sits next to the app, not at the repo root, until vibecheck
+# reads claims files per directory. Until then
+# `node examples/ui-app/scripts/claims.mjs --base <ref>` runs each claim's
+# test on the old code and the new, the way `vibecheck verify` will.
+version = 0
+
+[[claim]]
+id = "collection-opens"
+says = "Clicking a collection's name shows that collection's items, and only those."
+depends_on = ["examples/ui-app/src/**", "examples/ui-app/package.json", "examples/ui-app/pnpm-lock.yaml"]
+required_strength = "shown"
+
+[claim.test]
+run = "cd examples/ui-app && pnpm exec vitest run test/collections.play.test.ts"
+files = ["examples/ui-app/test/collections.play.test.ts", "examples/ui-app/test/fixtures.ts"]
+fails_with = "HtmlPlay.expect("
+timeout_secs = 120
+kind = "test"
+
+[[claim]]
+id = "offline-edit-kept"
+says = "An item added while offline stays on screen, marked as not synced, until the server has it; no order of network changes, account switches or sync results loses it."
+depends_on = ["examples/ui-app/src/**", "examples/ui-app/package.json", "examples/ui-app/pnpm-lock.yaml"]
+required_strength = "shown_broadly"
+
+[claim.test]
+run = "cd examples/ui-app && pnpm exec vitest run test/offline.play.test.ts test/offline.explore.test.ts"
+files = ["examples/ui-app/test/offline.play.test.ts", "examples/ui-app/test/offline.explore.test.ts", "examples/ui-app/test/fixtures.ts"]
+fails_with = "AssertionError"
+timeout_secs = 300
+kind = "simulation"
+
+[[claim]]
+id = "own-items-only"
+says = "Whoever is signed in sees only their own items and collections, even right after switching accounts on a shared device."
+depends_on = ["examples/ui-app/src/**", "examples/ui-app/package.json", "examples/ui-app/pnpm-lock.yaml"]
+required_strength = "shown_broadly"
+
+[claim.test]
+run = "cd examples/ui-app && pnpm exec vitest run test/own-items.check.test.ts"
+files = ["examples/ui-app/test/own-items.check.test.ts", "examples/ui-app/test/fixtures.ts"]
+fails_with = "can see"
+timeout_secs = 300
+kind = "simulation"
+
+[[claim]]
+id = "real-click-opens-collection"
+says = "In a real browser, at desktop and phone widths, a click on a collection's name lands on it and opens it."
+depends_on = ["examples/ui-app/src/**", "examples/ui-app/index.html", "examples/ui-app/package.json", "examples/ui-app/pnpm-lock.yaml"]
+required_strength = "checked"
+
+[claim.test]
+run = "node examples/ui-app/test/browser/real-click.mjs"
+files = ["examples/ui-app/test/browser/real-click.mjs"]
+already_true = true
+timeout_secs = 120
+kind = "test"

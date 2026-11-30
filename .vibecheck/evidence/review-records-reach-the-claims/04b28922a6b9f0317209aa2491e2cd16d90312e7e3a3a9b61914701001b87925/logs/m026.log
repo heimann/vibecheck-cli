@@ -1,0 +1,22 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-6cf0b5aed64d-7ec2467d82a3f65b/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+     Running tests/review_evidence_add.rs (target/debug/build/vibecheck/18139171e9939c55/out/review_evidence_add-18139171e9939c55)
+
+running 1 test
+test a_review_that_finds_a_weak_test_makes_the_claim_broken ... FAILED
+
+failures:
+
+---- a_review_that_finds_a_weak_test_makes_the_claim_broken stdout ----
+
+thread 'a_review_that_finds_a_weak_test_makes_the_claim_broken' (3423902) panicked at crates/vibecheck/tests/review_evidence_add.rs:277:5:
+CLAIM-FAILED: the stored records misstate what they leave unproven: ["discount: Some([\"breaks only in lines this change added, never in code it left alone\", \"that depends_on lists everything it depends on\"])"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_review_that_finds_a_weak_test_makes_the_claim_broken
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.41s
+
+error: test failed, to rerun pass `-p vibecheck --test review_evidence_add`

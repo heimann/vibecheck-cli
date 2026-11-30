@@ -1,0 +1,34 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0a2139fc3fd2-535ed6d94cb40ab9-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0a2139fc3fd2-535ed6d94cb40ab9-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0a2139fc3fd2-535ed6d94cb40ab9-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0a2139fc3fd2-535ed6d94cb40ab9-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0a2139fc3fd2-535ed6d94cb40ab9-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0a2139fc3fd2-535ed6d94cb40ab9-base/gate/cli)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0a2139fc3fd2-535ed6d94cb40ab9-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0a2139fc3fd2-535ed6d94cb40ab9-base/crates/vibecheck)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 20.10s
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0a2139fc3fd2-535ed6d94cb40ab9-base/simulation)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0a2139fc3fd2-535ed6d94cb40ab9-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0a2139fc3fd2-535ed6d94cb40ab9-base/gate/core)
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0a2139fc3fd2-535ed6d94cb40ab9-base/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.09s
+     Running tests/simulation_records.rs (target/debug/build/vibecheck-audit/c2144f45fb5b474d/out/simulation_records-c2144f45fb5b474d)
+
+running 1 test
+test simulation_records_are_rechecked_offline ... FAILED
+
+failures:
+
+---- simulation_records_are_rechecked_offline stdout ----
+
+thread 'simulation_records_are_rechecked_offline' (2731380) panicked at compliance/tests/simulation_records.rs:23:5:
+CLAIM-FAILED: 
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    simulation_records_are_rechecked_offline
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.43s
+
+error: test failed, to rerun pass `-p vibecheck-audit --test simulation_records`

@@ -1,0 +1,11 @@
+kind = "mix"
+app = "examples/payments"
+module = "lib/payments/refunds.ex"
+source = "examples/payments/lib/payments/refunds.ex"
+source_commit = "06ddd0b4615af220027fdfbe1d69b8bd2e8d497f"
+called = ["Payments.Refunds.create/2", "Payments.Refunds.list/1"]
+# Files the regenerating agent does not get: documentation and experiment
+# notes that describe the code, and tests that are not tests of a claim.
+withhold = ["README.md", "experiment", "test/payments_web", "test/claims", "claims.toml", "vibecheck.toml"]
+# Each sequence is a few database calls; 2,000 take about 30 s per side.
+inputs = 2000

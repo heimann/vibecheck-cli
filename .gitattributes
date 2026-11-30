@@ -1,0 +1,3 @@
+# Merged claim by claim by scripts/claims-merge.py where a merge driver named
+# "claims" is configured (scripts/land.sh does this); elsewhere git merges it as text.
+claims.toml merge=claims

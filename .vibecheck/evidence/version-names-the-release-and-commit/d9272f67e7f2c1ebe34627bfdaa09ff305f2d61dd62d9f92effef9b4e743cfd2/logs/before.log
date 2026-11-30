@@ -1,0 +1,22 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-8e567f6d1652-61f06fb0760a3227-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.49s
+     Running tests/claim_version.rs (target/debug/build/vibecheck/f23c22155de28759/out/claim_version-f23c22155de28759)
+
+running 1 test
+test version_prints_the_version_and_the_commit_it_was_built_from ... FAILED
+
+failures:
+
+---- version_prints_the_version_and_the_commit_it_was_built_from stdout ----
+
+thread 'version_prints_the_version_and_the_commit_it_was_built_from' (2032750) panicked at crates/vibecheck/tests/claim_version.rs:19:5:
+CLAIM-FAILED: --version printed "" (exit Some(2)), wanted "vibecheck 0.1.0" built from Some("18f1a9c35860")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_prints_the_version_and_the_commit_it_was_built_from
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_version`

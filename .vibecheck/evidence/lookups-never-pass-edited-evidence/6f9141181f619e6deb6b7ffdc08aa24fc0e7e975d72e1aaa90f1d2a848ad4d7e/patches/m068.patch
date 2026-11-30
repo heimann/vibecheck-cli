@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/flow/login.rs
++++ b/crates/vibecheck-core/src/flow/login.rs
+@@ -36 +36 @@
+-const ACTIONS_URL_VAR: &str = "ACTIONS_ID_TOKEN_REQUEST_URL";
++const ACTIONS_URL_VAR: &str = "";

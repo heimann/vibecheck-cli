@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/flow/login.rs
++++ b/crates/vibecheck-core/src/flow/login.rs
+@@ -33 +33 @@
+-pub const CREDENTIALS_FILE: &str = "credentials.json";
++pub const CREDENTIALS_FILE: &str = "";

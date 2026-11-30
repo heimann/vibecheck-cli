@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c41c90bca2d8-a4f3b717b8463dbd/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
+     Running tests/claim_login_secret.rs (target/debug/build/vibecheck/039702de0195f231/out/claim_login_secret-039702de0195f231)
+
+running 1 test
+test a_check_that_prints_the_saved_login_gets_no_committed_proof ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+

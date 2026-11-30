@@ -1,0 +1,81 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0adc0ac0ff2a-8d209706076628cb-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0adc0ac0ff2a-8d209706076628cb-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0adc0ac0ff2a-8d209706076628cb-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0adc0ac0ff2a-8d209706076628cb-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0adc0ac0ff2a-8d209706076628cb-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0adc0ac0ff2a-8d209706076628cb-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0adc0ac0ff2a-8d209706076628cb-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0adc0ac0ff2a-8d209706076628cb-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0adc0ac0ff2a-8d209706076628cb-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 31.54s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/c27130b770bbfc2c/out/claim_adopt-c27130b770bbfc2c)
+
+running 1 test
+test a_replay_failing_on_the_vibecheck_toml_it_adds_is_not_compared ... FAILED
+
+failures:
+
+---- a_replay_failing_on_the_vibecheck_toml_it_adds_is_not_compared stdout ----
+
+thread 'a_replay_failing_on_the_vibecheck_toml_it_adds_is_not_compared' (2205447) panicked at crates/vibecheck/tests/claim_adopt.rs:704:5:
+CLAIM-FAILED: a replay's failure on the vibecheck.toml it added counted against CI:
+vibecheck adopt: 1 CI job that checks merges; 1 mirrored by vibecheck, 0 safe to switch off
+read: .gitlab-ci.yml
+
+CI jobs
+  [X] DISAGREES           .gitlab-ci.yml / tests
+      at 0092f5e: vibecheck failed `./check.sh`; CI passed
+        CI: https://gitlab.com/example/app/-/jobs/30
+        vibecheck: .vibecheck/adopt/0092f5e13e43
+      at a58b045: vibecheck failed `./check.sh`; CI passed
+        CI: https://gitlab.com/example/app/-/jobs/20
+        vibecheck: .vibecheck/adopt/a58b045830bc
+      at ac3dc6c: vibecheck failed `./check.sh`; CI passed
+        CI: https://gitlab.com/example/app/-/jobs/10
+        vibecheck: .vibecheck/adopt/ac3dc6cff0eb
+      0 runs agree (none of them a failure both caught); 2 needed
+  [-] KEEP IN CI          .gitlab-ci.yml / release-edge
+      a release or deploy: it runs in the release stage
+
+Side by side
+  3 finished CI runs read from gitlab.com/example/app; 3 on code vibecheck also ran (3 replayed here)
+
+Files
+  kept vibecheck.toml (already there; vibecheck adopt never rewrites it)
+  runs here are signed with key b73b9d6191b4668c
+  kept claims.toml (already there)
+  kept AGENTS.md (its vibecheck section is current)
+
+Next
+  1. Read each DISAGREES line: a job stays in CI until vibecheck and CI agree on every run compared.
+  2. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+vibecheck adopt: replaying CI's commit 0092f5e13e43 with this vibecheck.toml
+vibecheck: checking c7b5f4e132009ac39d4fde3ac8fe62764dc3938b in /tmp/vibecheck-claim-adopt-gl-added-2205446/home/.cache/vibecheck/worktrees/vibecheck-c7b5f4e13200-db0b25e09e150047
+vibecheck: running tests-before-script: export CI=true MODE=strict GIT_CONFIG_GLOBAL="$(git rev-parse --absolute-git-dir 2>/dev/null || mktemp -d)/vibecheck-ci-gitconfig" && { [ -f "$GIT_CONFIG_GLOBAL" ] || cat "$HOME/.gitconfig" > "$GIT_CONFIG_GLOBAL" 2>/dev/null || true; } && test -f status.txt
+vibecheck: running tests-script: export CI=true MODE=strict GIT_CONFIG_GLOBAL="$(git rev-parse --absolute-git-dir 2>/dev/null || mktemp -d)/vibecheck-ci-gitconfig" && { [ -f "$GIT_CONFIG_GLOBAL" ] || cat "$HOME/.gitconfig" > "$GIT_CONFIG_GLOBAL" 2>/dev/null || true; } && ./check.sh
+vibecheck adopt: replaying CI's commit a58b045830bc with this vibecheck.toml
+vibecheck: checking 26040f39dbd80ac490490e0843e0245c0dbe6d92 in /tmp/vibecheck-claim-adopt-gl-added-2205446/home/.cache/vibecheck/worktrees/vibecheck-26040f39dbd8-111f365940213cd2
+vibecheck: running tests-before-script: export CI=true MODE=strict GIT_CONFIG_GLOBAL="$(git rev-parse --absolute-git-dir 2>/dev/null || mktemp -d)/vibecheck-ci-gitconfig" && { [ -f "$GIT_CONFIG_GLOBAL" ] || cat "$HOME/.gitconfig" > "$GIT_CONFIG_GLOBAL" 2>/dev/null || true; } && test -f status.txt
+vibecheck: running tests-script: export CI=true MODE=strict GIT_CONFIG_GLOBAL="$(git rev-parse --absolute-git-dir 2>/dev/null || mktemp -d)/vibecheck-ci-gitconfig" && { [ -f "$GIT_CONFIG_GLOBAL" ] || cat "$HOME/.gitconfig" > "$GIT_CONFIG_GLOBAL" 2>/dev/null || true; } && ./check.sh
+vibecheck adopt: replaying CI's commit ac3dc6cff0eb with this vibecheck.toml
+vibecheck: checking 29b6e23116a1b25a5e03ba5f6aeff1cb63141021 in /tmp/vibecheck-claim-adopt-gl-added-2205446/home/.cache/vibecheck/worktrees/vibecheck-29b6e23116a1-01d3f20915037db4
+vibecheck: running tests-before-script: export CI=true MODE=strict GIT_CONFIG_GLOBAL="$(git rev-parse --absolute-git-dir 2>/dev/null || mktemp -d)/vibecheck-ci-gitconfig" && { [ -f "$GIT_CONFIG_GLOBAL" ] || cat "$HOME/.gitconfig" > "$GIT_CONFIG_GLOBAL" 2>/dev/null || true; } && test -f status.txt
+vibecheck: running tests-script: export CI=true MODE=strict GIT_CONFIG_GLOBAL="$(git rev-parse --absolute-git-dir 2>/dev/null || mktemp -d)/vibecheck-ci-gitconfig" && { [ -f "$GIT_CONFIG_GLOBAL" ] || cat "$HOME/.gitconfig" > "$GIT_CONFIG_GLOBAL" 2>/dev/null || true; } && ./check.sh
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_replay_failing_on_the_vibecheck_toml_it_adds_is_not_compared
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 1.92s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

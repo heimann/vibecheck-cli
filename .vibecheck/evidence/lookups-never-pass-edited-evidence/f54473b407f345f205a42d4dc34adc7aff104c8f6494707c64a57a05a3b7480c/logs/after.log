@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f19bc41f2db6-d92d7b07154d0af7/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.00s
+     Running tests/lookup_claim.rs (target/debug/build/vibecheck/21240d0a4448748b/out/lookup_claim-21240d0a4448748b)
+
+running 1 test
+test a_lookup_says_cant_tell_when_any_log_of_the_run_was_edited ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.65s
+

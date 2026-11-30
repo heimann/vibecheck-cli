@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/bundle.rs
++++ b/crates/vibecheck-core/src/bundle.rs
+@@ -293 +293 @@
+-            .filter(|k| k.old_cases_only(self))
++            

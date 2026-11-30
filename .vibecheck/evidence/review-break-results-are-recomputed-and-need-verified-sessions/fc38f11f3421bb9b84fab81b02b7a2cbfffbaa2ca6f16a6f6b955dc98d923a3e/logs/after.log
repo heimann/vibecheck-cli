@@ -1,0 +1,9 @@
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-cf594d732e96-af39d582eeb3565c/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.57s
+     Running tests/recomputed_breaks_sessions.rs (target/debug/build/vibecheck-reviewer/e9296d498e278d54/out/recomputed_breaks_sessions-e9296d498e278d54)
+
+running 1 test
+test each_break_is_recomputed_and_self_named_sessions_never_hold ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

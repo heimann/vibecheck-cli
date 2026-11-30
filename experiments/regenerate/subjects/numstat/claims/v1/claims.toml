@@ -1,0 +1,54 @@
+# Round 1: the claims this module has in vibecheck today, taken from its doc
+# comments, its one unit test, and the repo rule that every input is bounded
+# (crates/vibecheck-core/src/change.rs at c18f970).
+version = 0
+
+[[claim]]
+id = "sums-text-and-binary"
+says = "Insertions and deletions are the sums over all records; a binary file reports '-' for both counts and adds 0."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- sums_text_and_binary --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "paths-in-order"
+says = "paths lists every changed path in the order git printed them, and files_changed is how many there are."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- paths_in_order --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "root-config-only"
+says = "config_changed is true only when the root vibecheck.toml changed, not a vibecheck.toml in a subdirectory."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- root_config_only --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "empty-output"
+says = "Empty git output is a change with no files."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- empty_output --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "bounded"
+says = "More than MAX_CHANGED_PATHS paths, or a path that is empty or longer than MAX_PATH_BYTES bytes, is an error, never a silent truncation."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- bounded --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"

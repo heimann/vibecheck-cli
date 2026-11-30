@@ -1,0 +1,30 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-cd67c178c7fd-ad1e40027ce43ded-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-cd67c178c7fd-ad1e40027ce43ded-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-cd67c178c7fd-ad1e40027ce43ded-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-cd67c178c7fd-ad1e40027ce43ded-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-cd67c178c7fd-ad1e40027ce43ded-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-cd67c178c7fd-ad1e40027ce43ded-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-cd67c178c7fd-ad1e40027ce43ded-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-cd67c178c7fd-ad1e40027ce43ded-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-cd67c178c7fd-ad1e40027ce43ded-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.72s
+     Running tests/review_author_bundle.rs (target/debug/build/vibecheck/a4d4389d3275506e/out/review_author_bundle-a4d4389d3275506e)
+
+running 1 test
+test the_review_attaches_the_author_bundle_only_when_it_matches ... FAILED
+
+failures:
+
+---- the_review_attaches_the_author_bundle_only_when_it_matches stdout ----
+
+thread 'the_review_attaches_the_author_bundle_only_when_it_matches' (360002) panicked at crates/vibecheck/tests/review_author_bundle.rs:155:5:
+CLAIM-FAILED: the record does not carry the author's bundle: {"body":{"author_session":null,"clean":{"exit_code":0,"log_path":"logs/clean.log","log_sha256":"445221b98f22d14309aaea4fee1a9f41c9659ced4c922d71fbc0dcbbde571045","timed_out":false},"mutants":[{"description":"line 2 of price.py: took `if total >= 100:` and changed it to `if False:` (drop-branch)","ended":{"changed_tracked":false,"exit_code":1,"timed_out":false},"killed_by":"python3 -m unittest -q test_big","log_path":"logs/m001.log","log_sha256":"a0d7e09c81c1067131549dd076104642377c237bda1850adba3204faebb7525e","patch_sha256":"3eec1e7b42a4ce0acf41d119538c86c5bf9f1ca867d3fc67027401b66b4f2ab0","path":"price.py","result":"killed"}],"reviewer_notes":[],"reviewer_session":"r","same_session":true},"claim":{"claim_sha256":"02dbf83cffcbfb2df7acefa1355e199330dd006597fdaeb255f47a23f5884cd5","id":"big","says":"Orders of 100 or more get 10 off."},"kind":"review","logs":[{"path":"logs/clean.log","sha256":"445221b98f22d14309aaea4fee1a9f41c9659ced4c922d71fbc0dcbbde571045"},{"path":"logs/m001.log","sha256":"a0d7e09c81c1067131549dd076104642377c237bda1850adba3204faebb7525e"},{"path":"patches/m001.patch","sha256":"3eec1e7b42a4ce0acf41d119538c86c5bf9f1ca867d3fc67027401b66b4f2ab0"}],"not_proven":["that the sentence and the evidence mean the same thing","that the record was not forged by something holding the producer's key","that the mutants tried are the ones that matter","that the reviewer is not the author: the sessions are the same, or one was not given","breaks only in lines this change added, never in code it left alone","that depends_on lists everything it depends on"],"outcome":"inconclusive","produced_at":"2026-11-29T17:09:49.618Z","produced_by":{"role":"reviewer","session":"r","tool":"vibecheck-reviewer 0.1.0"},"schema":"vibecheck/evidence/v1","signature":{"alg":"ed25519","key_id":"74374b3af54b6d49847b93cb0acd1982b817f0deebcf938f0eb8f19c3f894d74","public_key":"3lJ/GfNJxIaBUxUc17+9GrPhEoog/QbjMDhlHBsA7KE=","sig":"4G+8D0JCpDvecpDbhckf1hnKvR52dHMg3bvlQDjDQhNgXxmEJ9uyz47Y2jXAh3FIMUeGvvWGzrbTHaiZkjlgAQ=="},"strength":null,"subject":{"base_commit":"2851c8c96ee6a4e7c1e1b345bc5ac1a8caaa2dc2","commit":"26907583b629ed19cb51769875be910959582951","deps_sha256":"55555c518126feea641a3447b7e9652d8830a5443864b4053489dcca50e3f234","repo":"","tree_hash":"faf9ede56592c28c7d0b510ffabd302be1f880d5"}}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_review_attaches_the_author_bundle_only_when_it_matches
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.38s
+
+error: test failed, to rerun pass `-p vibecheck --test review_author_bundle`

@@ -1,0 +1,14 @@
+CLAIM-FAILED: the landing behind a blocked one waited for the front to land before verifying
+--- /tmp/tmp.nplnmZh6y6/out-c1
+land: verifying on origin/main ddbf478f3c1a
+vibecheck: PASS
+land: pushed b4cb788 to origin/main with 1 landing(s)
+--- /tmp/tmp.nplnmZh6y6/out-c2
+land: 0dd8030e9e68 does not apply on top of the landing ahead; waiting for it to land
+land: waiting in line: 1 landing(s) ahead
+land: 0dd8030e9e6830c1ee53872bee23e51ef940fdb0 does not apply on origin/main; rebase it yourself
+--- /tmp/tmp.nplnmZh6y6/out-c3
+land: waiting in line: 2 landing(s) ahead
+land: verifying on origin/main b4cb7889be47
+vibecheck: PASS
+land: pushed 1206bca to origin/main with 1 landing(s)

@@ -1,0 +1,8 @@
+   Compiling health-core v0.1.0 (/tmp/vibecheck-proof-3161920-1795979662792311535/tree/examples/health/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.17s
+     Running tests/audit-every-read.rs (/home/user/workspace/repo/target/vibecheck-proof-tests/debug/build/health-core/5f4011db4ae2f457/out/audit_every_read-5f4011db4ae2f457)
+
+running 1 test
+test everything_handed_out_is_audited_and_the_log_only_grows ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s

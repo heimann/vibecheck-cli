@@ -1,0 +1,5 @@
+--- a/reviewer/src/plan.rs
++++ b/reviewer/src/plan.rs
+@@ -113 +113 @@
+-                    Some(b) if b.sha256().ok() != c.sha256().ok() => true,
++                    Some(b) if b.sha256().ok() == c.sha256().ok() => true,

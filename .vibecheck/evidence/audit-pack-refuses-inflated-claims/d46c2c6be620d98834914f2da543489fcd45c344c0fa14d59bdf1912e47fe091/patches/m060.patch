@@ -1,0 +1,5 @@
+--- a/compliance/src/collect.rs
++++ b/compliance/src/collect.rs
+@@ -163 +163 @@
+-        if counted && bundle.claims.is_some() {
++        if true {

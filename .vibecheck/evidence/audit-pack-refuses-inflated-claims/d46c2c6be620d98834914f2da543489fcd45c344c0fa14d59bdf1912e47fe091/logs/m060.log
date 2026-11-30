@@ -1,0 +1,19 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.11s
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/compliance)
+warning: unused variable: `counted`
+   --> compliance/src/collect.rs:162:13
+    |
+162 |         let counted = commits.iter().any(|c| c.accepted.contains(&e.sha256));
+    |             ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_counted`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `vibecheck-audit` (bin "vibecheck-audit") generated 1 warning (run `cargo fix --bin "vibecheck-audit" -p vibecheck-audit` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.24s
+     Running tests/export.rs (target/debug/build/vibecheck-audit/7953289c69b5fb37/out/export-7953289c69b5fb37)
+
+running 1 test
+test sample_pack_checks_out_and_inflated_claims_do_not ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.33s
+

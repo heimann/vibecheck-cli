@@ -1,0 +1,5 @@
+--- a/compliance/src/records.rs
++++ b/compliance/src/records.rs
+@@ -57 +57 @@
+-        let rest = &path[prefix.len().min(path.len())..];
++        let rest = &path[prefix.len().max(path.len())..];

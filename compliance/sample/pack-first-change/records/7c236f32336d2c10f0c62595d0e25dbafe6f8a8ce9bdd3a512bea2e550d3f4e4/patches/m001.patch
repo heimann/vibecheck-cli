@@ -1,0 +1,5 @@
+--- a/dose.py
++++ b/dose.py
+@@ -11 +11 @@
+-    return min(dose_mg(weight_kg, mg_per_kg), max_mg)
++    return None

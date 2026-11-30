@@ -1,0 +1,8 @@
+   Compiling health-core v0.1.0 (/tmp/vibecheck-proof-3161920-1795979662792311535/tree/examples/health/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.52s
+     Running tests/read-needs-consent.rs (/home/user/workspace/repo/target/vibecheck-proof-tests/debug/build/health-core/59d57b9136e1f72f/out/read_needs_consent-59d57b9136e1f72f)
+
+running 1 test
+test a_record_goes_out_only_while_that_consent_is_on_file ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s

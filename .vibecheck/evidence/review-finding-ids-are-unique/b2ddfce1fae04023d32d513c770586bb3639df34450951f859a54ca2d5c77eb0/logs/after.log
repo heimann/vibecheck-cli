@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b981c749aff9-eb1e9a7906077ccb/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+     Running tests/review_unique_ids.rs (target/debug/build/vibecheck/d9aa76adf7d128cd/out/review_unique_ids-d9aa76adf7d128cd)
+
+running 1 test
+test the_same_break_on_two_lines_gets_two_ids ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.98s
+

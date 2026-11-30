@@ -1,0 +1,92 @@
+{
+ "attempt": 2,
+ "claims": {
+  "v1": {
+   "cache-dirs-stay-inside": "passes",
+   "check-ids-unique-and-safe": "passes",
+   "locks-valid": "passes",
+   "needs-a-required-check": "passes",
+   "parallel-bounded": "passes",
+   "parses-spec-example": "passes",
+   "timeouts-bounded": "passes",
+   "unknown-keys-rejected": "passes",
+   "version-zero": "passes"
+  },
+  "v2": {
+   "cache-dirs-not-nested": "fails",
+   "cache-dirs-shape": "fails",
+   "cache-dirs-stay-inside": "passes",
+   "check-fields-required": "passes",
+   "check-id-alphabet": "fails",
+   "check-ids-unique-and-safe": "passes",
+   "counts-bounded": "passes",
+   "env-pass-names": "passes",
+   "file-is-bounded-utf8": "passes",
+   "kinds-and-commands": "passes",
+   "locks-valid": "passes",
+   "needs-a-required-check": "passes",
+   "parallel-bounded": "passes",
+   "parses-spec-example": "passes",
+   "runs-full-results-is-a-choice": "fails",
+   "runs-names-are-plain": "fails",
+   "setup-steps-are-plain": "passes",
+   "timeout-at-least-one": "passes",
+   "timeouts-bounded": "passes",
+   "types-are-exact": "passes",
+   "unknown-keys-rejected": "passes",
+   "version-zero": "passes"
+  }
+ },
+ "compare": {
+  "categories": {
+   "accepts_rejected": {
+    "count": 377,
+    "examples": [
+     {
+      "candidate": "value ok",
+      "input": "check_id(\"setup-1\")",
+      "reference": "error invalid check id \"setup-1\": use lowercase letters, digits, '-' and '_', at most 64 bytes, not starting with \"setup-\""
+     },
+     {
+      "candidate": "value ok",
+      "input": "check_id(\"setup-1\")",
+      "reference": "error invalid check id \"setup-1\": use lowercase letters, digits, '-' and '_', at most 64 bytes, not starting with \"setup-\""
+     },
+     {
+      "candidate": "value ok",
+      "input": "check_id(\"Tests\")",
+      "reference": "error invalid check id \"Tests\": use lowercase letters, digits, '-' and '_', at most 64 bytes, not starting with \"setup-\""
+     }
+    ],
+    "first_index": 137
+   },
+   "error_text": {
+    "count": 7329,
+    "examples": [
+     {
+      "candidate": "error a_b-1: run is longer than 4096 bytes",
+      "input": "version = 0\n\n[env]\npass = []\ncache_dirs = [\"a/b/c\", \"a\", \"a-b.c_d\"]\n\n[[setup]]\nrun = \"./run.sh --all\"\ntimeout_secs = 1\n\n[[setup]]\nrun = \"make\"\n\n[[check]]\nid = \"a_b-1\"\nkind = \"proof\"\nrun = \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx... (4327 chars)",
+      "reference": "error env.cache_dirs: a and a/b/c are nested"
+     },
+     {
+      "candidate": "error no check is required, so nothing could pass",
+      "input": "version = 0\nparallel = 4\n\n[[setup]]\nrun = \"cargo test\"\n\n[[setup]]\nrun = \"cargo test\"\ntimeout_secs = 1\n\n[[check]]\nid = \"fmt\"\nkind = \"proof\"\nrun = \"./run.sh --all\"\nrequired = false\n",
+      "reference": "error vibecheck.toml has no required check, so nothing could pass"
+     },
+     {
+      "candidate": "error check id \"fmt\" is used more than once",
+      "input": "version = 0\n\n[env]\npass = [\"_X\"]\n\n[[check]]\nid = \"fmt\"\nkind = \"test\"\nrun = \"cargo test\"\nrequired = false\n\n[[check]]\nid = \"lint\"\nkind = \"proof\"\nrun = \"cargo test\"\nrequired = true\n\n[[check]]\nid = \"a_b-1\"\nkind = \"static-analysis\"\nrun = \"./run.sh --all\"\nrequired = true\n\n[[check]]\nid = \"fmt\"\nkind = \"test\"\nrun = \"cargo test\"\nrequired = true\n",
+      "reference": "error check id \"fmt\" is used twice"
+     }
+    ],
+    "first_index": 1
+   }
+  },
+  "inputs": 20000,
+  "reference": "subjects/config/reference.rs"
+ },
+ "condition": "full",
+ "copied_line_share": 0.184,
+ "round": "v1",
+ "subject": "config"
+}

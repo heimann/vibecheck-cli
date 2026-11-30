@@ -1,0 +1,15 @@
+[package]
+name = "health-sim"
+description = "Model-based simulation of the sample health service's records store, for vibecheck-sim evidence."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+health-core = { path = "../core" }
+
+[dev-dependencies]
+vibecheck-sim = { path = "../../../simulation" }
+
+[lints]
+workspace = true

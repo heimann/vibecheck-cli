@@ -1,0 +1,57 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ed234012b23a-3f3315d5db44f77f-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ed234012b23a-3f3315d5db44f77f-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ed234012b23a-3f3315d5db44f77f-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ed234012b23a-3f3315d5db44f77f-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ed234012b23a-3f3315d5db44f77f-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ed234012b23a-3f3315d5db44f77f-base/gate/cli)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ed234012b23a-3f3315d5db44f77f-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ed234012b23a-3f3315d5db44f77f-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 17.31s
+     Running tests/claim_kept_shown.rs (target/debug/build/vibecheck/7367d95b3343ebac/out/claim_kept_shown-7367d95b3343ebac)
+
+running 1 test
+test an_edited_test_that_fails_on_the_old_code_shows_a_kept_claim_again ... FAILED
+
+failures:
+
+---- an_edited_test_that_fails_on_the_old_code_shows_a_kept_claim_again stdout ----
+
+thread 'an_edited_test_that_fails_on_the_old_code_shows_a_kept_claim_again' (309172) panicked at crates/vibecheck/tests/claim_kept_shown.rs:52:5:
+CLAIM-FAILED: an extended test that fails on the old code did not show the change: 1
+vibecheck: FAIL
+  head 013776bc3d30908152b9a359c6b8ae0413bf6d86 (tree f615b9a24a22f9694ed12fb3d06263eb42346772)
+  base c2414bbedd06148731d0f6ce2547ad718cb83e3c
+  change: 2 files, +2 -1
+  ok           ok                0.0s  required  logs/ok.log
+  [!] HOLDS FOR OLD CASES ONLY  CHECKED / SELF-SIGNED claim names-link: Each collection name links to its collection.
+      this change touched code it depends on: row.html; its test passing shows only the cases it already had, not that new code there keeps it
+  no new claim and no reason: add a claim, or pass --nothing-to-show "<why>"
+  [!] FLAG: claim names-link: its test file was edited: tests/link.sh; a person should look at this
+not proven:
+  - that the checks are meaningful (a test that asserts nothing still passes)
+  - that the bundle was not forged by something with access to the signing key
+  - that the environment was hermetic (global toolchain, network, and shared caches can differ from CI)
+  - the repo URL and the agent session id, which are self-reported
+  - that each claim's test checks what its sentence says (the same agent wrote both)
+  - that new code this change added to what a claim depends on keeps it: names-link
+  - that the change does what it was meant to do
+bundle: /tmp/vibecheck-claim-kept-shown-309141/repo/.vibecheck/out/013776bc3d30908152b9a359c6b8ae0413bf6d86/attestation.json
+
+--- stderr ---
+vibecheck: checking 013776bc3d30908152b9a359c6b8ae0413bf6d86 in /tmp/vibecheck-claim-kept-shown-309141/home/.cache/vibecheck/worktrees/vibecheck-013776bc3d30-40524fe847b6deb2
+vibecheck: warning: claim names-link lists no depends_on, so it depends on the whole repo and every change reads as touching it; list the paths it depends on
+vibecheck: running ok: echo ok
+vibecheck: running names-link: sh tests/link.sh
+vibecheck: claim names-link's test was edited; running its old test on the new code too
+vibecheck: running names-link: sh tests/link.sh
+vibecheck: proof committed as 47da78882fc7
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    an_edited_test_that_fails_on_the_old_code_shows_a_kept_claim_again
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_kept_shown`

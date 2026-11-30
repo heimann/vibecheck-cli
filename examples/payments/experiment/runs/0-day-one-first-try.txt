@@ -1,0 +1,46 @@
+vibecheck: checking e2cb3ec0b41ad3b215a96a5926b7b47e1703fdc5 in /home/user/.cache/vibecheck/worktrees/vibecheck-e2cb3ec0b41a-44585ec228463714
+vibecheck: running setup-1: mix deps.get
+vibecheck: running format: mix format --check-formatted
+vibecheck: running compile: MIX_ENV=test mix compile --warnings-as-errors --force
+vibecheck: running tests: mix test
+vibecheck: running refunds-never-exceed-charge: mix test test/claims/refund_limit_test.exs
+vibecheck: running balances-reconcile: mix test test/claims/reconcile_test.exs
+vibecheck: running retry-never-charges-twice: mix test test/claims/idempotency_test.exs
+vibecheck: running random-traffic-matches-model: ./scripts/simulate.sh
+vibecheck: checking the new claims against the base 230fcae370ac87369082973d1f3b501cc28f1cc1 in /home/user/.cache/vibecheck/worktrees/vibecheck-e2cb3ec0b41a-44585ec228463714-base
+vibecheck: running base-setup-1: mix deps.get
+vibecheck: running refunds-never-exceed-charge: mix test test/claims/refund_limit_test.exs
+vibecheck: running balances-reconcile: mix test test/claims/reconcile_test.exs
+vibecheck: running retry-never-charges-twice: mix test test/claims/idempotency_test.exs
+vibecheck: running random-traffic-matches-model: ./scripts/simulate.sh
+vibecheck: proof committed as 7e0ec19a32b1
+vibecheck: FAIL
+  head e2cb3ec0b41ad3b215a96a5926b7b47e1703fdc5 (tree 6e6f9150f3c05e8a4e98634d1b0ddd9c026fa4ed)
+  base 230fcae370ac87369082973d1f3b501cc28f1cc1
+  change: 14 files, +654 -24; vibecheck.toml CHANGED, review it
+  setup-1      ok                1.6s  required  logs/setup/1.log
+  format       ok                0.5s  required  logs/format.log
+  compile      ok               33.4s  required  logs/compile.log
+  tests        ok                5.3s  required  logs/tests.log
+  SHOWN  new claim refunds-never-exceed-charge: The refunds of a charge never add up to more than the charge, in its own currency, even when several arrive at once.
+      before (base)  failed, as it should:      claim violated: 501 JPY refunded of 500 returned {:ok, %Payments.Refund{__meta__: #Ecto.Schema.Metadata<:loaded, "refunds">, id: 1, charge_id: 1, charge: #Ecto.Association.NotLoaded<association :charge is not loaded>, amount: 501, inserted_at: ~U[2026-11-28 20:00:38.026457Z], updated_at: ~U[2026-11-28 20:00:38.026457Z]}, %Payments.Charge{__meta__: #Ecto.Schema.Metadata<:loaded, "charges">, id: 1, merchant_id: 1, merchant: #Ecto.Association.NotLoaded<association :merchant is not loaded>, amount: 500, currency: "JPY", refunded_amount: 501, idempotency_key: nil, request_hash: "0a8c3a751176e01ccd1ba5e72f799e9d8759a85b4d7ba727df31e7de1ebe0c54", refunds: #Ecto.Association.NotLoaded<association :refunds is not loaded>, inserted_at: ~U[2026-11-28 20:00:38.015602Z], updated_at: ~U[2026-11-28 20:00:38.015602Z]}}
+      after          ok
+  SHOWN  new claim balances-reconcile: The ledger sums to zero in every currency, every balance equals its ledger entries, and a merchant's balance is its charges minus its refunds.
+      before (base)  failed, as it should:      claim violated: the audit found [%{check: :balance_matches_entries, row: [9, 249, 250]}, %{check: :balance_matches_entries, row: [5, 1500, 1999]}]
+      after          ok
+  SHOWN  new claim retry-never-charges-twice: Repeating a charge request with the same idempotency key never charges twice, whether the retries come one after another or at the same time.
+      before (base)  failed, as it should:      claim violated: round 1 made charges [5, 6, 7, 8, 9, 10, 11, 12]
+      after          ok
+  NOT SHOWN new claim random-traffic-matches-model: Under random sequences of charges, retries, conflicting retries and partial refunds in USD, JPY and KWD, every result matches a simple model and the books reconcile after each sequence.
+      before (base)  exit 126 without "claim violated" in its log, so it crashed rather than failed a check
+      after          ok
+not proven:
+  - that the checks are meaningful (a test that asserts nothing still passes)
+  - that the bundle was not forged by something with access to the signing key
+  - that the environment was hermetic (global toolchain, network, and shared caches can differ from CI)
+  - that shared caches were not stale: deps, _build
+  - the repo URL and the agent session id, which are self-reported
+  - that the change to vibecheck.toml did not weaken the checks
+  - that each claim's test checks what its sentence says (the same agent wrote both)
+  - that the change does what it was meant to do
+bundle: /home/user/workspace/lab/app/.vibecheck/out/e2cb3ec0b41ad3b215a96a5926b7b47e1703fdc5/attestation.json

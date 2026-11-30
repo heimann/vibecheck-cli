@@ -1,0 +1,10 @@
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0adc0ac0ff2a-8d209706076628cb/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.88s
+     Running tests/branch_breaks.rs (target/debug/build/vibecheck-reviewer/d42969da8eaf3796/out/branch_breaks-d42969da8eaf3796)
+
+running 2 tests
+test a_python_if_is_forced_both_ways_and_its_edge_moves_by_one ... ok
+test conditions_are_forced_both_ways_and_edges_move_by_one ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

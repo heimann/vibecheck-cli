@@ -1,0 +1,29 @@
+version = 0
+
+[env]
+pass = ["PATH", "HOME"]  # Elixir finds hex and rebar under HOME; everything else is scrubbed
+cache_dirs = ["deps", "_build"]
+
+[[setup]]
+run = "mix deps.get"
+
+[[check]]
+id = "format"
+kind = "static-analysis"
+run = "mix format --check-formatted"
+required = true
+timeout_secs = 120
+
+[[check]]
+id = "compile"
+kind = "static-analysis"
+run = "MIX_ENV=test mix compile --warnings-as-errors --force"
+required = true
+timeout_secs = 300
+
+[[check]]
+id = "tests"
+kind = "test"
+run = "mix test"
+required = true
+timeout_secs = 900

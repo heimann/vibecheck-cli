@@ -1,0 +1,21 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/fair_sample.rs (target/debug/build/vibecheck-reviewer/25f4988b6a221a1e/out/fair_sample-25f4988b6a221a1e)
+
+running 1 test
+test rust_test_modules_are_test_code ... FAILED
+
+failures:
+
+---- rust_test_modules_are_test_code stdout ----
+
+thread 'rust_test_modules_are_test_code' (2595725) panicked at reviewer/tests/fair_sample.rs:33:5:
+CLAIM-FAILED: src/sim/tests.rs was treated as code to break
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    rust_test_modules_are_test_code
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p vibecheck-reviewer --test fair_sample`

@@ -1,0 +1,105 @@
+# Claims about the sample health service, checked by `vibecheck-proof`
+# (run it from the repo root with `--claims examples/health/claims.toml`).
+# Paths are relative to the repo root. The simulation harness adds its own
+# claims with ids starting `sim-`.
+version = 0
+
+[[claim]]
+id = "read-needs-consent"
+says = "A clinician gets a patient's record only while that patient's consent for that clinician is on file; revoking consent stops the very next read, and granting one consent never gives anyone else access."
+depends_on = ["examples/health/core/**", "scripts/verus-verify.sh", "Cargo.lock"]
+required_strength = "proved"
+[claim.test]
+run = "./scripts/verus-verify.sh examples/health/core"
+already_true = true
+timeout_secs = 900
+kind = "proof"
+[claim.proof]
+crate = "examples/health/core"
+# A person read `vibecheck-proof statement read-needs-consent` and agreed it means `says`.
+statement_sha256 = "68b73fe8a5c509c1c9178891310638244196003e04a30f389afa53c41253ae11"
+functions = ["health_core::Store::read_record", "health_core::Store::revoke_consent", "health_core::Store::grant_consent"]
+assumes = [
+  "that the clinician and patient ids passed in belong to whoever is really asking: the web layer takes them from request headers and nothing proves who the caller is",
+  "that no public function of health_core other than read_record hands out a whole patient record (true by reading the crate today; not proved)",
+]
+
+[[claim]]
+id = "export-deidentified"
+says = "The research export contains only patients who agreed to research, and each row carries only an age band (whole decades, 90 and over grouped), the first three ZIP digits and the diagnosis code: never a name, record number, notes, exact birth year or full ZIP code."
+depends_on = ["examples/health/core/**", "scripts/verus-verify.sh", "Cargo.lock"]
+required_strength = "proved"
+[claim.test]
+run = "./scripts/verus-verify.sh examples/health/core"
+already_true = true
+timeout_secs = 900
+kind = "proof"
+[claim.proof]
+crate = "examples/health/core"
+# A person read `vibecheck-proof statement export-deidentified` and agreed it means `says`.
+statement_sha256 = "50188d94ab5892b4747bd039c8c1b0e4c56281ed417afa9324534c03bca85cdb"
+functions = ["health_core::Store::export_research"]
+assumes = [
+  "that an age band, three ZIP digits and a diagnosis code together do not identify anyone: that is a de-identification judgement, not something a proof can settle, and rare diagnoses in small areas can still point to one person",
+]
+
+[[claim]]
+id = "audit-every-read"
+says = "Every record or export handed out has an audit entry written before it is returned, and nothing ever edits or shortens the audit log."
+depends_on = ["examples/health/core/**", "scripts/verus-verify.sh", "Cargo.lock"]
+required_strength = "proved"
+[claim.test]
+run = "./scripts/verus-verify.sh examples/health/core"
+already_true = true
+timeout_secs = 900
+kind = "proof"
+[claim.proof]
+crate = "examples/health/core"
+# A person read `vibecheck-proof statement audit-every-read` and agreed it means `says`.
+statement_sha256 = "fd2e17544f5910e3e2b7bd17dc568724556acbc36e3846c10bc87ac52037739b"
+functions = [
+  "health_core::Store::read_record",
+  "health_core::Store::export_research",
+  "health_core::Store::admit_patient",
+  "health_core::Store::grant_consent",
+  "health_core::Store::revoke_consent",
+]
+assumes = [
+  "that the audit log in memory is the audit trail: it is lost when the service stops, and saving it to disk is neither built nor proved",
+  "that refused reads are logged: the code logs them, but the proof also allows a refused read to leave the log unchanged, so only data actually handed out is guaranteed an entry",
+]
+
+[[claim]]
+id = "logs-no-patient-data"
+says = "The service's request log never contains a patient's name, record number, birth year, ZIP code, notes, or the patient id from the URL."
+depends_on = ["examples/health/service/**", "examples/health/core/**"]
+required_strength = "checked"
+[claim.test]
+# A name filter that matches nothing still exits 0, so insist one test ran.
+run = 'out=$(cargo test --locked -p health-service --test http -- --exact logs_carry_no_patient_data 2>&1); s=$?; echo "$out"; [ $s -eq 0 ] && echo "$out" | grep -q "test result: ok. 1 passed"'
+already_true = true
+timeout_secs = 900
+kind = "test"
+
+[[claim]]
+id = "refused-looks-missing"
+says = "A clinician without consent gets exactly the same answer as for a patient who does not exist, so they cannot learn who is a patient here."
+depends_on = ["examples/health/service/**", "examples/health/core/**"]
+required_strength = "checked"
+[claim.test]
+# A name filter that matches nothing still exits 0, so insist one test ran.
+run = 'out=$(cargo test --locked -p health-service --test http -- --exact refused_read_looks_like_missing_patient 2>&1); s=$?; echo "$out"; [ $s -eq 0 ] && echo "$out" | grep -q "test result: ok. 1 passed"'
+already_true = true
+timeout_secs = 900
+kind = "test"
+
+[[claim]]
+id = "sim-store-matches-model"
+says = "Under random sequences of admissions, consent grants and revokes, reads and exports, the store answers as a plain model of the claims above predicts: reads return a record only while consent is on file, exports hold only research patients as age band, ZIP3 and diagnosis, every read, export and consent change adds exactly one audit entry, and earlier entries never change."
+depends_on = ["examples/health/core/**", "examples/health/sim/**", "simulation/src/**", "Cargo.lock"]
+required_strength = "shown_broadly"
+[claim.test]
+run = "./examples/health/sim/run.sh"
+already_true = true
+timeout_secs = 900
+kind = "simulation"

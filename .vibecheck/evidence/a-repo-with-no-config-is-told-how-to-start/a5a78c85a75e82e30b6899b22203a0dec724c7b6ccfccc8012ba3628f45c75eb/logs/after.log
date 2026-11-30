@@ -1,0 +1,10 @@
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-42ff5b1e3eff-65120eb816969dff/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.00s
+     Running tests/claim_first_run_not_set_up.rs (target/debug/build/vibecheck/46b36a7773306f12/out/claim_first_run_not_set_up-46b36a7773306f12)
+
+running 1 test
+test plain_vibecheck_and_verify_in_a_repo_with_no_config_say_to_run_adopt ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+

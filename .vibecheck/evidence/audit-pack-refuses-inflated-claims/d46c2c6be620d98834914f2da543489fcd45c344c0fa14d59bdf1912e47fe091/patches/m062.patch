@@ -1,0 +1,5 @@
+--- a/compliance/src/pack.rs
++++ b/compliance/src/pack.rs
+@@ -104 +104 @@
+-                    && c.runs.get(*sha).is_some_and(|r| {
++                    || c.runs.get(*sha).is_some_and(|r| {

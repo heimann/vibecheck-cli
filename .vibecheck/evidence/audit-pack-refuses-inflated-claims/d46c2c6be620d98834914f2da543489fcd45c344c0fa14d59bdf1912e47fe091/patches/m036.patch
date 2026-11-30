@@ -1,0 +1,5 @@
+--- a/compliance/src/records.rs
++++ b/compliance/src/records.rs
+@@ -53 +53 @@
+-    let prefix = format!("{EVIDENCE_DIR}/");
++    let prefix = format!("");

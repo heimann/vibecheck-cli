@@ -1,0 +1,20 @@
+   Compiling vibecheck-behavior v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-ef227e73797f-0fa96ae02cb7c186-base/behavior)
+error[E0433]: cannot find module or crate `vibecheck_behavior` in this scope
+  --> behavior/tests/recompute.rs:13:5
+   |
+13 | use vibecheck_behavior::judge::recompute;
+   |     ^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `vibecheck_behavior`
+   |
+   = help: if you wanted to use a crate named `vibecheck_behavior`, use `cargo add vibecheck_behavior` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `vibecheck_behavior` in this scope
+   --> behavior/tests/recompute.rs:149:9
+    |
+149 |     r: &vibecheck_behavior::judge::Recomputed,
+    |         ^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `vibecheck_behavior`
+    |
+    = help: if you wanted to use a crate named `vibecheck_behavior`, use `cargo add vibecheck_behavior` to add it to your `Cargo.toml`
+
+For more information about this error, try `rustc --explain E0433`.
+error: could not compile `vibecheck-behavior` (test "recompute") due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...

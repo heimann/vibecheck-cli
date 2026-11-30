@@ -1,0 +1,25 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2a821da8f1b0-ab8fc342b7c86f64-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2a821da8f1b0-ab8fc342b7c86f64-base/crates/vibecheck-result)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2a821da8f1b0-ab8fc342b7c86f64-base/crates/vibecheck-core)
+   Compiling vibecheck-proof v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2a821da8f1b0-ab8fc342b7c86f64-base/proofs)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 36.26s
+     Running tests/stored_name_matches_core.rs (target/debug/build/vibecheck-proof/8dc95ac7146fe679/out/stored_name_matches_core-8dc95ac7146fe679)
+
+running 1 test
+test a_record_vibecheck_proof_stores_is_filed_under_the_name_core_expects ... FAILED
+
+failures:
+
+---- a_record_vibecheck_proof_stores_is_filed_under_the_name_core_expects stdout ----
+
+thread 'a_record_vibecheck_proof_stores_is_filed_under_the_name_core_expects' (697462) panicked at proofs/tests/stored_name_matches_core.rs:88:9:
+CLAIM-FAILED: vibecheck-proof filed the record under 2e1bcab810eafb85303d3b08efc016b62916dd878420ac0c2c4914224097dfb5, but the core's checker names it 5eb44b4f992937100113fae88ff5e856c011080a2d1ddbfd66ce8d9ed7c4fb30
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_record_vibecheck_proof_stores_is_filed_under_the_name_core_expects
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p vibecheck-proof --test stored_name_matches_core`

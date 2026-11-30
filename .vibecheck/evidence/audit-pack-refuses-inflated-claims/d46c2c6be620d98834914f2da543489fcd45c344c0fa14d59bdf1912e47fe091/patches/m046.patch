@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/flow/verify.rs
++++ b/crates/vibecheck-core/src/flow/verify.rs
+@@ -547 +547 @@
+-            k.old_test.is_some() && !k.touched.is_empty() && k.claim.fails_with().is_some()
++            k.old_test.is_some() || !k.touched.is_empty() && k.claim.fails_with().is_some()

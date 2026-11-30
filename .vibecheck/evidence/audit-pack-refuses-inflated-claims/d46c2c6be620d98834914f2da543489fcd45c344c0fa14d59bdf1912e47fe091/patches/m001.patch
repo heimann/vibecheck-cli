@@ -1,0 +1,5 @@
+--- a/compliance/sample/pack-first-change/verify.py
++++ b/compliance/sample/pack-first-change/verify.py
+@@ -436 +436 @@
+-SIM_REPORT, SIM_RERUN, SIM_INPUTS = "vibecheck-sim-report: ", "vibecheck-sim-rerun: ", "vibecheck-inputs: "
++SIM_REPORT, SIM_RERUN, SIM_INPUTS = "", "vibecheck-sim-rerun: ", "vibecheck-inputs: "

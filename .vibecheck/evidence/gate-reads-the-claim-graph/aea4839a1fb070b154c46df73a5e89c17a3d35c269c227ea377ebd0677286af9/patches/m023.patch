@@ -1,0 +1,5 @@
+--- a/crates/vibecheck/src/main.rs
++++ b/crates/vibecheck/src/main.rs
+@@ -158 +158 @@
+-        "login" => login_cmd::parse_login(rest).map(Command::Login),
++        "" => login_cmd::parse_login(rest).map(Command::Login),

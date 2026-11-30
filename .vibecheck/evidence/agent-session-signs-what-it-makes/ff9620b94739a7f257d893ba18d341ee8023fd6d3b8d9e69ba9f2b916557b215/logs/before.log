@@ -1,0 +1,47 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a01f9d7cf45a-5bc1597e4212ea49-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a01f9d7cf45a-5bc1597e4212ea49-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a01f9d7cf45a-5bc1597e4212ea49-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a01f9d7cf45a-5bc1597e4212ea49-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a01f9d7cf45a-5bc1597e4212ea49-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a01f9d7cf45a-5bc1597e4212ea49-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a01f9d7cf45a-5bc1597e4212ea49-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a01f9d7cf45a-5bc1597e4212ea49-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a01f9d7cf45a-5bc1597e4212ea49-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.84s
+     Running tests/claim_login_session.rs (target/debug/build/vibecheck/132f25bc8aa08247/out/claim_login_session-132f25bc8aa08247)
+
+running 2 tests
+test a_check_that_prints_the_session_key_gets_no_committed_proof ... FAILED
+test an_agent_session_signs_the_proof_verify_commits ... FAILED
+
+failures:
+
+---- a_check_that_prints_the_session_key_gets_no_committed_proof stdout ----
+
+thread 'a_check_that_prints_the_session_key_gets_no_committed_proof' (275174) panicked at crates/vibecheck/tests/claim_login_session.rs:133:5:
+CLAIM-FAILED: an agent login kept no private session key (exit 0, mode None):
+ok: signed in to http://127.0.0.1:34871: @octo on team acme (agent token t1, can read, submit, expires 2999-01-01T00:00:00.000Z)
+ok: saved to /tmp/vibecheck-claim-login-session-leak-275173/home/.config/vibecheck/credentials.json
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- an_agent_session_signs_the_proof_verify_commits stdout ----
+
+thread 'an_agent_session_signs_the_proof_verify_commits' (275175) panicked at crates/vibecheck/tests/claim_login_session.rs:133:5:
+CLAIM-FAILED: an agent login kept no private session key (exit 0, mode None):
+ok: signed in to http://127.0.0.1:36795: @octo on team acme (agent token t1, can read, submit, expires 2999-01-01T00:00:00.000Z)
+ok: saved to /tmp/vibecheck-claim-login-session-275173/home/.config/vibecheck/credentials.json
+
+--- stderr ---
+
+
+
+failures:
+    a_check_that_prints_the_session_key_gets_no_committed_proof
+    an_agent_session_signs_the_proof_verify_commits
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_login_session`

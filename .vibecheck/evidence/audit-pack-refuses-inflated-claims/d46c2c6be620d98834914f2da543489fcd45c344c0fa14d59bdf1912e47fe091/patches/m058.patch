@@ -1,0 +1,5 @@
+--- a/compliance/sample/pack-simulation/verify.py
++++ b/compliance/sample/pack-simulation/verify.py
+@@ -9 +9 @@
+-if the pack claims more than it can confirm. Exit 0 means every check held.
++if the pack claims more than it can confirm. Exit 1 means every check held.

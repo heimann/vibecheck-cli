@@ -1,0 +1,35 @@
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/gate/cli)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/crates/vibecheck)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.08s
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.64s
+     Running tests/export.rs (target/debug/build/vibecheck-audit/7953289c69b5fb37/out/export-7953289c69b5fb37)
+
+running 1 test
+test sample_pack_checks_out_and_inflated_claims_do_not ... FAILED
+
+failures:
+
+---- sample_pack_checks_out_and_inflated_claims_do_not stdout ----
+
+thread 'sample_pack_checks_out_and_inflated_claims_do_not' (3178918) panicked at compliance/tests/export.rs:97:5:
+vibecheck: checking 5cb8cf38a38ec32d33a4442d6177b3363f7705ac in /tmp/vibecheck-audit-test-3178917/tmp.Qvmrd4W8kc/home/.cache/vibecheck/worktrees/vibecheck-5cb8cf38a38e-79f54752f7337900
+vibecheck: running tests: python3 -m unittest -v
+vibecheck: running compile: python3 -m py_compile dose.py
+vibecheck: running dose-is-capped: python3 -m unittest -v test_cap
+vibecheck: checking the new claims against the base 0adb014368e13ddf973916d878a80a04dd2ad25e in /tmp/vibecheck-audit-test-3178917/tmp.Qvmrd4W8kc/home/.cache/vibecheck/worktrees/vibecheck-5cb8cf38a38e-79f54752f7337900-base
+vibecheck: running dose-is-capped: python3 -m unittest -v test_cap
+vibecheck: warning: proof not committed; it is only in /tmp/vibecheck-audit-test-3178917/tmp.Qvmrd4W8kc/app/.vibecheck/out/5cb8cf38a38ec32d33a4442d6177b3363f7705ac: cannot scan the logs: /tmp/vibecheck-audit-test-3178917/tmp.Qvmrd4W8kc/home/.config/vibecheck/: cannot read /tmp/vibecheck-audit-test-3178917/tmp.Qvmrd4W8kc/home/.config/vibecheck/: Is a directory (os error 21)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    sample_pack_checks_out_and_inflated_claims_do_not
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+error: test failed, to rerun pass `-p vibecheck-audit --test export`

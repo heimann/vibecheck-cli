@@ -1,0 +1,31 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/c27130b770bbfc2c/out/claim_adopt-c27130b770bbfc2c)
+
+running 1 test
+test adopt_fills_in_or_and_format_expressions ... FAILED
+
+failures:
+
+---- adopt_fills_in_or_and_format_expressions stdout ----
+
+thread 'adopt_fills_in_or_and_format_expressions' (1954913) panicked at crates/vibecheck/tests/claim_adopt.rs:396:5:
+CLAIM-FAILED: `||` and format() in a workflow were not filled in:
+
+--- stderr ---
+vibecheck: the vibecheck.toml written from CI does not parse: vibecheck.toml must list 1 to 64 [[check]] entries
+
+
+
+--- stderr ---
+vibecheck: the vibecheck.toml written from CI does not parse: vibecheck.toml must list 1 to 64 [[check]] entries
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    adopt_fills_in_or_and_format_expressions
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

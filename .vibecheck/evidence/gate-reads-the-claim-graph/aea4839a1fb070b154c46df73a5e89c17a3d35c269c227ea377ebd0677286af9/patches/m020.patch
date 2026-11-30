@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/limits.rs
++++ b/crates/vibecheck-core/src/limits.rs
+@@ -69 +69 @@
+-pub const MAX_CREDENTIALS_BYTES: u64 = 64 * 1024;
++pub const MAX_CREDENTIALS_BYTES: u64 = 64 / 1024;

@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/bundle.rs
++++ b/crates/vibecheck-core/src/bundle.rs
+@@ -282 +282 @@
+-            && self.rerun.as_ref().is_some_and(|r| {
++            || self.rerun.as_ref().is_some_and(|r| {

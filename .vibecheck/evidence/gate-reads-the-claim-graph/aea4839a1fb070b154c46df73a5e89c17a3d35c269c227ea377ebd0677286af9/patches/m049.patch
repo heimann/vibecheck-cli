@@ -1,0 +1,5 @@
+--- a/crates/vibecheck/src/login_cmd.rs
++++ b/crates/vibecheck/src/login_cmd.rs
+@@ -8 +8 @@
+-        .ok_or_else(|| format!("{flag} needs a value"))
++        

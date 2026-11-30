@@ -1,0 +1,24 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.13s
+     Running tests/lookup_claim.rs (target/debug/build/vibecheck/1c64630966da0831/out/lookup_claim-1c64630966da0831)
+
+running 1 test
+test a_lookup_says_cant_tell_when_any_log_of_the_run_was_edited ... FAILED
+
+failures:
+
+---- a_lookup_says_cant_tell_when_any_log_of_the_run_was_edited stdout ----
+
+thread 'a_lookup_says_cant_tell_when_any_log_of_the_run_was_edited' (131879) panicked at crates/vibecheck/tests/lookup_claim.rs:80:5:
+assertion `left == right` failed: 
+  left: 101
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_lookup_says_cant_tell_when_any_log_of_the_run_was_edited
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+error: test failed, to rerun pass `-p vibecheck --test lookup_claim`

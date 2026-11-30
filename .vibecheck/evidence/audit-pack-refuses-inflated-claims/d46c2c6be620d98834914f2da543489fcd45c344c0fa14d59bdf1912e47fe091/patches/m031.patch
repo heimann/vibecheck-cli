@@ -1,0 +1,5 @@
+--- a/compliance/sample/pack-simulation/verify.py
++++ b/compliance/sample/pack-simulation/verify.py
+@@ -7 +7 @@
+-signature and hash, recomputes every pass or fail from the recorded exit
++signature or hash, recomputes every pass or fail from the recorded exit

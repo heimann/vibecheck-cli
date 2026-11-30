@@ -1,0 +1,65 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/c27130b770bbfc2c/out/claim_adopt-c27130b770bbfc2c)
+
+running 1 test
+test a_failure_from_a_missing_tool_is_not_one_both_caught ... FAILED
+
+failures:
+
+---- a_failure_from_a_missing_tool_is_not_one_both_caught stdout ----
+
+thread 'a_failure_from_a_missing_tool_is_not_one_both_caught' (3915042) panicked at crates/vibecheck/tests/claim_adopt.rs:673:5:
+CLAIM-FAILED: a vibecheck failure from a missing tool counted as a failure both caught:
+vibecheck adopt: 1 CI job that checks merges; 1 mirrored by vibecheck, 1 safe to switch off
+read: .gitlab-ci.yml
+
+CI jobs
+  [+] SAFE TO SWITCH OFF  .gitlab-ci.yml / tests
+      3 runs agree (1 of them a failure both caught); 2 needed
+      latest at 50d9cd7: both passed; CI https://gitlab.com/example/app/-/jobs/30, vibecheck .vibecheck/adopt/50d9cd72ce7a
+  [-] KEEP IN CI          .gitlab-ci.yml / release-edge
+      a release or deploy: it runs in the release stage
+
+Side by side
+  3 finished CI runs read from gitlab.com/example/app; 3 on code vibecheck also ran (3 replayed here)
+
+Files
+  kept vibecheck.toml (already there; vibecheck adopt never rewrites it)
+  runs here are signed with key b95ccd4455ebae44
+  kept claims.toml (already there)
+  kept AGENTS.md (its vibecheck section is current)
+
+Next
+  1. Switch off "tests": delete it from its CI file and from the checks merges require (GitHub's branch protection or ruleset, or GitLab's "pipelines must succeed"), and require the "vibecheck" check instead (`vibecheck adopt --gate` writes that workflow).
+  2. Merge queue: require "vibecheck" for the queue too. It passes only when the queued code is code vibecheck ran on, so a pull request must already be on top of main when it enters the queue, and batches larger than one will fail.
+  3. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+vibecheck adopt: replaying CI's commit 1c9253cc8ceb with this vibecheck.toml
+vibecheck: checking fb682a0c2005296e1264d3e928c6f4437a472658 in /tmp/vibecheck-claim-adopt-gl-missing-3915041/home/.cache/vibecheck/worktrees/vibecheck-fb682a0c2005-fb8c983e70eeb6a7
+vibecheck: running tests-before-script: export CI=true MODE=strict && test -f status.txt
+vibecheck: running tests-script: export CI=true MODE=strict && ./check.sh
+vibecheck adopt: replaying CI's commit 50d9cd72ce7a with this vibecheck.toml
+vibecheck: checking bd1d1a43389d66584cc0392d2ea2378676446207 in /tmp/vibecheck-claim-adopt-gl-missing-3915041/home/.cache/vibecheck/worktrees/vibecheck-bd1d1a43389d-cd797ad2ab4614f2
+vibecheck: running tests-before-script: export CI=true MODE=strict && test -f status.txt
+vibecheck: running tests-script: export CI=true MODE=strict && ./check.sh
+vibecheck adopt: replaying CI's commit a897e0e45852 with this vibecheck.toml
+vibecheck: checking 06385c38bc5099f16566dfe19463759e51c85b48 in /tmp/vibecheck-claim-adopt-gl-missing-3915041/home/.cache/vibecheck/worktrees/vibecheck-06385c38bc50-eb3da887dbb3a132
+vibecheck: running tests-before-script: export CI=true MODE=strict && test -f status.txt
+vibecheck: running tests-script: export CI=true MODE=strict && ./check.sh
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_failure_from_a_missing_tool_is_not_one_both_caught
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.61s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

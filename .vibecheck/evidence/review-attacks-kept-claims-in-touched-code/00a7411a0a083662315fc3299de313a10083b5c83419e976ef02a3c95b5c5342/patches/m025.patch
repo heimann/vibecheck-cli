@@ -1,0 +1,5 @@
+--- a/reviewer/src/plan.rs
++++ b/reviewer/src/plan.rs
+@@ -114 +114 @@
+-                    Some(_) => !self.touched(c).is_empty(),
++                    Some(_) => self.touched(c).is_empty(),

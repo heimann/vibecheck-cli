@@ -1,0 +1,99 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-daddd55c65c8-05630a7f07b52880-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-daddd55c65c8-05630a7f07b52880-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-daddd55c65c8-05630a7f07b52880-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-daddd55c65c8-05630a7f07b52880-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-daddd55c65c8-05630a7f07b52880-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-daddd55c65c8-05630a7f07b52880-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-daddd55c65c8-05630a7f07b52880-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-daddd55c65c8-05630a7f07b52880-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-daddd55c65c8-05630a7f07b52880-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.01s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/c27130b770bbfc2c/out/claim_adopt-c27130b770bbfc2c)
+
+running 1 test
+test adopt_turns_gitlab_and_circleci_files_into_checks ... FAILED
+
+failures:
+
+---- adopt_turns_gitlab_and_circleci_files_into_checks stdout ----
+
+thread 'adopt_turns_gitlab_and_circleci_files_into_checks' (2669793) panicked at crates/vibecheck/tests/claim_adopt.rs:399:5:
+CLAIM-FAILED: vibecheck adopt did not turn GitLab CI or CircleCI into checks that run:
+--- gitlab (adopt 0, verify 0) ---
+vibecheck adopt: 3 CI jobs that check merges; 1 mirrored by vibecheck, 0 safe to switch off
+read: .gitlab-ci.yml
+
+CI jobs
+  [ ] NOT MIRRORED        .gitlab-ci.yml / included files
+      - step "the whole job": the file includes other files, which vibecheck adopt doesn't read yet; its jobs are not here
+      note: its results are in GitLab CI, which vibecheck adopt doesn't read yet, so it can't be compared or switched off
+  [~] NOT YET             .gitlab-ci.yml / tests
+      0 runs agree (none of them a failure both caught); 5 needed
+      note: its results are in GitLab CI, which vibecheck adopt doesn't read yet, so it can't be compared or switched off
+      note: CI runs it inside the container alpine; vibecheck runs it on this machine
+  [-] KEEP IN CI          .gitlab-ci.yml / release
+      not a merge check: its rules run it only on tags or schedules
+  [-] KEEP IN CI          .gitlab-ci.yml / manual
+      a manual job: someone starts it in GitLab
+  [ ] NOT MIRRORED        .gitlab-ci.yml / pipeline-id
+      - step "script": it uses $CI_PIPELINE_ID, which only GitLab CI provides
+      note: its results are in GitLab CI, which vibecheck adopt doesn't read yet, so it can't be compared or switched off
+
+Taken from this machine (CI sets these up itself)
+  - .gitlab-ci.yml / tests: CI runs it inside the container alpine; vibecheck runs it on this machine
+
+Side by side
+  CI results not read (--no-github)
+
+Files
+  wrote vibecheck.toml: 0 setup steps and 2 checks, from CI
+  added .vibecheck/ to .gitignore (commit it)
+  runs here are signed with key 4d144773e97e419a
+  wrote claims.toml: no claims yet, and one example
+  wrote AGENTS.md: how agents check changes and write claims
+
+Next
+  1. Review and commit what vibecheck adopt wrote (git add vibecheck.toml claims.toml AGENTS.md .gitignore), then run it again.
+  2. For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.
+  3. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+
+vibecheck: PASS: nothing else broke, change not shown
+  head 7097cfe9a50619033a612fbb22657c9c50a63689 (tree 22d89c9dee4f61d1951d40d3a7d84af256f1f523)
+  base 52e381c0b927bfa047a12322ec63f72e2c8ba738
+  change: 5 files, +102 -0; vibecheck.toml CHANGED, review it
+  tests-before-script ok                0.0s  required  logs/tests-before-script.log
+  tests-script ok                0.0s  required  logs/tests-script.log
+  no new claim; reason given (self-reported): adopting CI
+not proven:
+  - that the checks are meaningful (a test that asserts nothing still passes)
+  - that the bundle was not forged by something with access to the signing key
+  - that the environment was hermetic (global toolchain, network, and shared caches can differ from CI)
+  - the repo URL and the agent session id, which are self-reported
+  - that the change to vibecheck.toml did not weaken the checks
+  - that the change really has nothing to show (the reason is self-reported)
+  - that the change does what it was meant to do
+bundle: /tmp/vibecheck-claim-adopt-gitlab-2669792/repo/.vibecheck/out/7097cfe9a50619033a612fbb22657c9c50a63689/attestation.json
+
+--- stderr ---
+vibecheck: checking 7097cfe9a50619033a612fbb22657c9c50a63689 in /tmp/vibecheck-claim-adopt-gitlab-2669792/home/.cache/vibecheck/worktrees/vibecheck-7097cfe9a506-086b8f0d18d4214f
+vibecheck: running tests-before-script: export CI=true MODE=strict && test -f status.txt
+vibecheck: running tests-script: export CI=true MODE=strict && ./check.sh
+vibecheck: proof committed as 4c511d5de5c9
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    adopt_turns_gitlab_and_circleci_files_into_checks
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.37s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

@@ -1,0 +1,53 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-178fbcfb2925-dbc82f6fd5bdbf1e-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-178fbcfb2925-dbc82f6fd5bdbf1e-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-178fbcfb2925-dbc82f6fd5bdbf1e-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-178fbcfb2925-dbc82f6fd5bdbf1e-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-178fbcfb2925-dbc82f6fd5bdbf1e-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-178fbcfb2925-dbc82f6fd5bdbf1e-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-178fbcfb2925-dbc82f6fd5bdbf1e-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-178fbcfb2925-dbc82f6fd5bdbf1e-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-178fbcfb2925-dbc82f6fd5bdbf1e-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.84s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/c27130b770bbfc2c/out/claim_adopt-c27130b770bbfc2c)
+
+running 1 test
+test adopt_reads_gitlab_ci_and_circleci ... FAILED
+
+failures:
+
+---- adopt_reads_gitlab_ci_and_circleci stdout ----
+
+thread 'adopt_reads_gitlab_ci_and_circleci' (1954843) panicked at crates/vibecheck/tests/claim_adopt.rs:376:5:
+CLAIM-FAILED: vibecheck adopt did not turn GitLab CI or CircleCI into checks that run:
+--- gitlab (adopt 4, verify 2) ---
+
+--- stderr ---
+vibecheck: the vibecheck.toml written from CI does not parse: vibecheck.toml must list 1 to 64 [[check]] entries
+
+
+--- stderr ---
+vibecheck: /tmp/vibecheck-claim-adopt-gitlab-1954842/repo/.vibecheck/out/9e1002e45cdd9dc1ac8a3c075681e95a181748e8 is not gitignored; vibecheck writes the bundle and temp dirs beside --out, so ignore the directory that holds it, such as .vibecheck/ (vibecheck init does this)
+
+--- circleci (adopt 4, verify 2) ---
+
+--- stderr ---
+vibecheck: the vibecheck.toml written from CI does not parse: vibecheck.toml must list 1 to 64 [[check]] entries
+
+
+--- stderr ---
+vibecheck: /tmp/vibecheck-claim-adopt-circleci-1954842/repo/.vibecheck/out/3a1b5fbba88167eef7e36bac4a90df0781155c2e is not gitignored; vibecheck writes the bundle and temp dirs beside --out, so ignore the directory that holds it, such as .vibecheck/ (vibecheck init does this)
+
+--- nothing to translate (adopt 4) ---
+
+--- stderr ---
+vibecheck: the vibecheck.toml written from CI does not parse: vibecheck.toml must list 1 to 64 [[check]] entries
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    adopt_reads_gitlab_ci_and_circleci
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.14s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

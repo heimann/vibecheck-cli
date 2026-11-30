@@ -1,0 +1,5 @@
+--- a/compliance/src/git.rs
++++ b/compliance/src/git.rs
+@@ -133 +133 @@
+-        for entry in out.split(|b| *b == 0).filter(|e| !e.is_empty()) {
++        for entry in out.split(|b| *b != 0).filter(|e| !e.is_empty()) {

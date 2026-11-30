@@ -1,0 +1,8 @@
+test_caps_at_maximum (test_cap.CapTest.test_caps_at_maximum) ... ok
+test_rejects_zero_weight (test_dose.DoseTest.test_rejects_zero_weight) ... ok
+test_scales_with_weight (test_dose.DoseTest.test_scales_with_weight) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK

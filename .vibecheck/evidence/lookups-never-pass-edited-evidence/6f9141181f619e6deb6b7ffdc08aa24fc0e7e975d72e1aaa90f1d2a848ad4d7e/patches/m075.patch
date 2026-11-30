@@ -1,0 +1,5 @@
+--- a/crates/vibecheck/src/main.rs
++++ b/crates/vibecheck/src/main.rs
+@@ -160 +160 @@
+-        "whoami" => login_cmd::parse_server(rest, "whoami").map(Command::Whoami),
++        "" => login_cmd::parse_server(rest, "whoami").map(Command::Whoami),

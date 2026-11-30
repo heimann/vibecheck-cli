@@ -1,0 +1,70 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-64fd8a125d0e-c3f93e262ecb27e5-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-64fd8a125d0e-c3f93e262ecb27e5-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-64fd8a125d0e-c3f93e262ecb27e5-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-64fd8a125d0e-c3f93e262ecb27e5-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-64fd8a125d0e-c3f93e262ecb27e5-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-64fd8a125d0e-c3f93e262ecb27e5-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-64fd8a125d0e-c3f93e262ecb27e5-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-64fd8a125d0e-c3f93e262ecb27e5-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-64fd8a125d0e-c3f93e262ecb27e5-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.31s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/c27130b770bbfc2c/out/claim_adopt-c27130b770bbfc2c)
+
+running 1 test
+test a_database_step_ci_runs_on_its_own_does_not_stop_comparing ... FAILED
+
+failures:
+
+---- a_database_step_ci_runs_on_its_own_does_not_stop_comparing stdout ----
+
+thread 'a_database_step_ci_runs_on_its_own_does_not_stop_comparing' (3309110) panicked at crates/vibecheck/tests/claim_adopt.rs:505:5:
+CLAIM-FAILED: CI's own database step kept its runs from being compared:
+vibecheck adopt: 2 CI jobs that check merges; 0 mirrored by vibecheck, 0 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [ ] NOT MIRRORED        ci.yml / Unit tests
+      - step "Create and migrate database": vibecheck.toml has no step that runs `mix ecto.create`
+  [-] KEEP IN CI          ci.yml / release
+      deploys (environment "production")
+  [ ] NOT MIRRORED        ci.yml / docs
+      - step "Run someone/publish-docs@v2": it uses the action someone/publish-docs, which vibecheck can't run; add a [[check]] that does the same by hand
+Left out, since they decide nothing: 1 checkout step, 1 cache step
+
+Side by side
+  2 push and merge-queue runs read from github.com/example/app; 2 on code vibecheck also ran (2 replayed here)
+  pull request runs are left out: CI tests their merge with the base, not their own code
+
+Files
+  kept vibecheck.toml (already there; vibecheck adopt never rewrites it)
+  runs here are signed with key bf6e6d6f79a7e604
+  kept claims.toml (already there)
+  kept AGENTS.md (its vibecheck section is current)
+
+Next
+  1. For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.
+  2. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+vibecheck adopt: replaying CI's commit 28e0e22e3051 with this vibecheck.toml
+vibecheck: checking 70cb9ab1bc4081e73fdcf3a659eedc2ba8344780 in /tmp/vibecheck-claim-adopt-db-3309109/home/.cache/vibecheck/worktrees/vibecheck-70cb9ab1bc40-f4e4d2f5c252cc53
+vibecheck: running tests: MODE=strict ./check.sh
+vibecheck adopt: replaying CI's commit a932a2e74700 with this vibecheck.toml
+vibecheck: checking 3e4f165cf1b03c7b36201079202addf2cff081a6 in /tmp/vibecheck-claim-adopt-db-3309109/home/.cache/vibecheck/worktrees/vibecheck-3e4f165cf1b0-2856e2d16a3e6cae
+vibecheck: running tests: MODE=strict ./check.sh
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_database_step_ci_runs_on_its_own_does_not_stop_comparing
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.54s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

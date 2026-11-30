@@ -1,0 +1,9 @@
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3724a7d2bb3e-ce3a4608086fa10c/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.90s
+     Running tests/recomputed_breaks.rs (target/debug/build/vibecheck-reviewer/c2a1f686a66068e9/out/recomputed_breaks-c2a1f686a66068e9)
+
+running 1 test
+test each_break_result_is_recomputed_from_its_logs ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

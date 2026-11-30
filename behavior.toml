@@ -1,0 +1,65 @@
+# How vibecheck-behavior compares old and new vibecheck (behavior/README.md).
+# Each input runs the built `vibecheck` binary once in a throwaway repo, with
+# some arguments and some vibecheck.toml, and records what a user would see:
+# through a pipe, or on a terminal (stdout and stderr together).
+version = 0
+repeat = 2
+
+[env]
+pass = ["PATH", "CARGO_HOME", "RUSTUP_HOME"]
+set = { TZ = "UTC", LANG = "C.UTF-8" }
+cache_dirs = ["target"]
+
+[[setup]]
+run = "cargo build --release --locked -p vibecheck"
+timeout_secs = 1200
+
+[harness]
+run = "python3 -I behavior/harness/vibecheck-cli.py"
+files = ["behavior/harness/vibecheck-cli.py"]
+timeout_secs = 90
+
+[[inputs]]
+kind = "generate"
+name = "cli"
+count = 160
+seed = 20261128
+template = { args = { pick = [
+  [], ["--help"], ["help"], ["bogus"], ["init"], ["init", "extra"],
+  ["verify"], ["verify", "--allow-dirty"], ["verify", "--base", "main"],
+  ["verify", "--base", "nope"], ["verify", "--head", "HEAD", "--allow-dirty"],
+  ["verify", "--session", "s1", "--allow-dirty"], ["verify", "--out"],
+  ["show"], ["show", "nope.json"], ["show", "--markdown"],
+  ["validate"], ["validate", "nope.json"], ["validate", "--commit"],
+] }, config = { pick = ["none", "passing", "optional", "two", "unknown-key", "bad-version", "parallel-zero", "not-toml"] }, code = { pick = [0, 1, 3] }, timeout = { pick = [5, 30] }, dirty = { bool = true }, tty = { pick = [false, false, "xterm-256color", "dumb"] } }
+
+# `vibecheck init` makes a fresh random signing key every run, so its key id
+# and public key differ even between two runs of the same code.
+[[normalize]]
+path = "stdout.stdout.*"
+action = "mask"
+masks = ["hex", "base64"]
+reason = "init prints a freshly generated signing key id and public key"
+
+[[normalize]]
+path = "stdout.stderr.*"
+action = "mask"
+masks = ["hex", "base64", "timestamp"]
+reason = "key ids, commit ids of the throwaway repo, and run times"
+
+# Kinds of difference a claim's [claim.compare] declared can list.
+[[category]]
+name = "exit_code"
+paths = ["stdout.exit"]
+
+[[category]]
+name = "messages"
+paths = ["stdout.stdout.**"]
+
+[[category]]
+name = "error_text"
+paths = ["stdout.stderr.**"]
+
+[[category]]
+name = "files_written"
+paths = ["stdout.wrote.**"]

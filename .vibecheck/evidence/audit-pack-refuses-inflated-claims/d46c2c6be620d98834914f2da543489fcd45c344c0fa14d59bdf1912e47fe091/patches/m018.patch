@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/flow/submit.rs
++++ b/crates/vibecheck-core/src/flow/submit.rs
+@@ -75 +75 @@
+-    let url = base_url(&args.ledger, "--ledger")?;
++    let url = base_url(&args.ledger, "")?;

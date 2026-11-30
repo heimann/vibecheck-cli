@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/flow/results.rs
++++ b/crates/vibecheck-core/src/flow/results.rs
+@@ -56 +56 @@
+-        watched.push((format!("the saved login for {url}"), saved.token));
++        

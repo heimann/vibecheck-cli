@@ -1,0 +1,24 @@
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/crates/vibecheck-core)
+error: argument never used
+  --> crates/vibecheck-core/src/flow/http.rs:31:32
+   |
+31 |         Some(h) => format!("", quote(h)),
+   |                            --  ^^^^^^^^ argument never used
+   |                            |
+   |                            formatting specifier missing
+   |
+help: format specifiers use curly braces, consider adding a format specifier
+   |
+31 |         Some(h) => format!("{}", quote(h)),
+   |                             ++
+
+warning: unused variable: `h`
+  --> crates/vibecheck-core/src/flow/http.rs:31:14
+   |
+31 |         Some(h) => format!("", quote(h)),
+   |              ^ help: if this is intentional, prefix it with an underscore: `_h`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `vibecheck-core` (lib) generated 1 warning
+error: could not compile `vibecheck-core` (lib) due to 1 previous error; 1 warning emitted

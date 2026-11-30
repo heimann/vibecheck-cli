@@ -1,0 +1,8 @@
+   Compiling health-core v0.1.0 (/tmp/vibecheck-proof-649331-1795905034610339626/tree/examples/health/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.17s
+     Running tests/export-deidentified.rs (/home/user/workspace/repo/target/vibecheck-proof-tests/debug/build/health-core/ed591785bb94d6e1/out/export_deidentified-ed591785bb94d6e1)
+
+running 1 test
+test export_holds_only_consenting_patients_and_only_deidentified_fields ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s

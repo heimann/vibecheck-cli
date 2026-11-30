@@ -1,0 +1,94 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-287b88ef5539-855ac7e727ad3c13/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.53s
+     Running tests/export.rs (target/debug/build/vibecheck-audit/7953289c69b5fb37/out/export-7953289c69b5fb37)
+
+running 1 test
+test sample_pack_checks_out_and_inflated_claims_do_not ... FAILED
+
+failures:
+
+---- sample_pack_checks_out_and_inflated_claims_do_not stdout ----
+
+thread 'sample_pack_checks_out_and_inflated_claims_do_not' (2826158) panicked at compliance/tests/export.rs:97:5:
+wrote /tmp/vibecheck-audit-test-2826156/pack (62 files): 6 of 9 commits have passing evidence on their exact code
+  no  every change in the range has passing evidence on its exact code
+  no  no counted run flags a change to the check config
+  yes the producer keys were pinned and every counted run used one
+  no  a ledger whose key you pinned countersigned every counted run
+  no  the ledger re-ran every counted run itself
+  no  a named person's approval of each change is recorded
+  no  every passing run shows its change (a new claim's test failed on the old code and passes on the new), no claim's evidence says it is broken, and no kept claim holds for its old cases only unless other evidence such as a review clears it
+check it: python3 /tmp/vibecheck-audit-test-2826156/pack/verify.py /tmp/vibecheck-audit-test-2826156/pack
+ok: manifest signed by exporter key 605d154ddf30; all 60 files match it, none extra
+ok: 4 records re-checked and counted, 0 not counted, 0 with a valid ledger receipt
+ok: 12 in-toto statements signed by the exporter and consistent with their records
+ok: 6 of 9 commits have passing evidence on their exact code (recomputed)
+ok: 7 per-claim evidence records re-checked (0 countersigned, receipts re-checked), 0 listed as not checking out
+ok: every commit in 33c09563c471..ca070b94c370 is listed, with the code git has for it
+ok: claims.json lists all 7 evidence records committed at the head
+ok: 31 control results recomputed: 0 shown, 7 partly shown, the rest not shown
+VALID: every signature, hash and recomputed result in this pack checks out
+not shown by any of this: who ran the checks, human approval, or that the checks mean anything; see report.md
+wrote /tmp/vibecheck-audit-test-2826156/pack-first-change (28 files): 4 of 4 commits have passing evidence on their exact code
+  yes every change in the range has passing evidence on its exact code
+  yes no counted run flags a change to the check config
+  yes the producer keys were pinned and every counted run used one
+  no  a ledger whose key you pinned countersigned every counted run
+  no  the ledger re-ran every counted run itself
+  no  a named person's approval of each change is recorded
+  yes every passing run shows its change (a new claim's test failed on the old code and passes on the new), no claim's evidence says it is broken, and no kept claim holds for its old cases only unless other evidence such as a review clears it
+check it: python3 /tmp/vibecheck-audit-test-2826156/pack-first-change/verify.py /tmp/vibecheck-audit-test-2826156/pack-first-change
+ok: manifest signed by exporter key 605d154ddf30; all 26 files match it, none extra
+ok: 1 records re-checked and counted, 0 not counted, 0 with a valid ledger receipt
+ok: 3 in-toto statements signed by the exporter and consistent with their records
+ok: 4 of 4 commits have passing evidence on their exact code (recomputed)
+ok: 2 per-claim evidence records re-checked (0 countersigned, receipts re-checked), 0 listed as not checking out
+ok: every commit in 33c09563c471..f66bc1130014 is listed, with the code git has for it
+ok: claims.json lists all 2 evidence records committed at the head
+ok: 31 control results recomputed: 2 shown, 16 partly shown, the rest not shown
+VALID: every signature, hash and recomputed result in this pack checks out
+not shown by any of this: who ran the checks, human approval, or that the checks mean anything; see report.md
+wrote /tmp/vibecheck-audit-test-2826156/pack-old-cases-only (81 files): 5 of 5 commits have passing evidence on their exact code
+  yes every change in the range has passing evidence on its exact code
+  yes no counted run flags a change to the check config
+  yes the producer keys were pinned and every counted run used one
+  no  a ledger whose key you pinned countersigned every counted run
+  no  the ledger re-ran every counted run itself
+  no  a named person's approval of each change is recorded
+  no  every passing run shows its change (a new claim's test failed on the old code and passes on the new), no claim's evidence says it is broken, and no kept claim holds for its old cases only unless other evidence such as a review clears it
+check it: python3 /tmp/vibecheck-audit-test-2826156/pack-old-cases-only/verify.py /tmp/vibecheck-audit-test-2826156/pack-old-cases-only
+ok: manifest signed by exporter key 605d154ddf30; all 79 files match it, none extra
+ok: 3 records re-checked and counted, 0 not counted, 0 with a valid ledger receipt
+ok: 9 in-toto statements signed by the exporter and consistent with their records
+ok: 5 of 5 commits have passing evidence on their exact code (recomputed)
+ok: 6 per-claim evidence records re-checked (0 countersigned, receipts re-checked), 0 listed as not checking out
+ok: every commit in 614218baca06..563d9d4c221c is listed, with the code git has for it
+ok: claims.json lists all 6 evidence records committed at the head
+ok: 31 control results recomputed: 2 shown, 15 partly shown, the rest not shown
+VALID: every signature, hash and recomputed result in this pack checks out
+not shown by any of this: who ran the checks, human approval, or that the checks mean anything; see report.md
+wrote /tmp/vibecheck-audit-test-2826156/pack-simulation (81 files): 2 of 2 commits have passing evidence on their exact code
+  yes every change in the range has passing evidence on its exact code
+  yes no counted run flags a change to the check config
+  yes the producer keys were pinned and every counted run used one
+  no  a ledger whose key you pinned countersigned every counted run
+  no  the ledger re-ran every counted run itself
+  no  a named person's approval of each change is recorded
+  yes every passing run shows its change (a new claim's test failed on the old code and passes on the new), no claim's evidence says it is broken, and no kept claim holds for its old cases only unless other evidence such as a review clears it
+check it: python3 /tmp/vibecheck-audit-test-2826156/pack-simulation/verify.py /tmp/vibecheck-audit-test-2826156/pack-simulation
+ok: manifest signed by exporter key 605d154ddf30; all 79 files match it, none extra
+ok: 5 records re-checked and counted, 0 not counted, 0 with a valid ledger receipt
+ok: 15 in-toto statements signed by the exporter and consistent with their records
+ok: 2 of 2 commits have passing evidence on their exact code (recomputed)
+INVALID: bad checkpoint '10'
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    sample_pack_checks_out_and_inflated_claims_do_not
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.05s
+
+error: test failed, to rerun pass `-p vibecheck-audit --test export`

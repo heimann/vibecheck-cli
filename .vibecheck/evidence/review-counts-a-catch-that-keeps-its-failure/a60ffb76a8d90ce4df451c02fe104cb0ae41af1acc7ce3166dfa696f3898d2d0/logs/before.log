@@ -1,0 +1,49 @@
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f4fdfe90dd8d-35793b27e108f7a4-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f4fdfe90dd8d-35793b27e108f7a4-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f4fdfe90dd8d-35793b27e108f7a4-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f4fdfe90dd8d-35793b27e108f7a4-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f4fdfe90dd8d-35793b27e108f7a4-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f4fdfe90dd8d-35793b27e108f7a4-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f4fdfe90dd8d-35793b27e108f7a4-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f4fdfe90dd8d-35793b27e108f7a4-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 05s
+     Running tests/review_kept_failures.rs (target/debug/build/vibecheck/1a6ec35877b60713/out/review_kept_failures-1a6ec35877b60713)
+
+running 1 test
+test a_test_that_appends_its_failing_case_still_catches_the_break ... FAILED
+
+failures:
+
+---- a_test_that_appends_its_failing_case_still_catches_the_break stdout ----
+
+thread 'a_test_that_appends_its_failing_case_still_catches_the_break' (341649) panicked at crates/vibecheck/tests/review_kept_failures.rs:114:5:
+CLAIM-FAILED: breaks the test caught, then kept their failing case, read ["unclear", "unclear", "unclear", "unclear", "unclear", "unclear", "unclear", "unclear", "unclear", "survived"]: vibecheck review of 3fc32d1060e5
+  big: noticed 0 of 1 deliberate breaks (9 more could not be judged) -> broken
+findings: 3 (3 open)
+ ! weak-82faa097dd [open] The test for "Orders of 100 or more get 10 off." still passed after the reviewer line 2 of price.py: took `if total >= 100:` and changed it to `if total >= 99:` (number).
+   unjudged-916cdca63f [open] 9 of the breaks tried against big could not be judged: the test failed without saying a test failed, timed out, changed tracked files, or the code did not build.
+ ! self-3cb262a5b4 [open] No attestation for this commit says which session wrote it, so the review cannot show it is independent.
+This report is for people; the gate counts only the evidence records, and only by their own rule.
+report: /tmp/vibecheck-kept-append-341648/repo/.vibecheck/r/report.json
+vibecheck review: reviewing 3fc32d1060e558286ae3c23edb3be4f0fd294189 in /tmp/vibecheck-kept-append-341648/.cache/vibecheck/worktrees/vibecheck-review-3fc32d1060e5-e80a12f111d8a86e
+vibecheck review: big: running its test as committed
+vibecheck review: big: break 1 at price.py:2 (drop-branch)
+vibecheck review: big: break 2 at price.py:3 (return-value)
+vibecheck review: big: break 3 at price.py:2 (force-branch)
+vibecheck review: big: break 4 at price.py:3 (arithmetic)
+vibecheck review: big: break 5 at price.py:2 (comparison)
+vibecheck review: big: break 6 at price.py:3 (number)
+vibecheck review: big: break 7 at price.py:2 (boundary)
+vibecheck review: big: break 8 at price.py:3 (number)
+vibecheck review: big: break 9 at price.py:2 (number)
+vibecheck review: big: break 10 at price.py:2 (number)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_test_that_appends_its_failing_case_still_catches_the_break
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.25s
+
+error: test failed, to rerun pass `-p vibecheck --test review_kept_failures`

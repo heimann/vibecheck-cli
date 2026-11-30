@@ -1,0 +1,100 @@
+{
+ "attempt": 1,
+ "claims": {
+  "v1": {
+   "bounded": "passes",
+   "empty-output": "passes",
+   "paths-in-order": "passes",
+   "root-config-only": "passes",
+   "sums-text-and-binary": "passes"
+  },
+  "v2": {
+   "bounded": "passes",
+   "config-path-exact": "passes",
+   "counts-are-digits-or-dash": "fails",
+   "empty-output": "passes",
+   "empty-records-skipped": "fails",
+   "limits-are-inclusive": "passes",
+   "never-crashes-on-big-counts": "passes",
+   "not-utf8": "passes",
+   "paths-in-order": "passes",
+   "record-shape": "passes",
+   "root-config-only": "passes",
+   "sums-text-and-binary": "passes",
+   "trailing-nul-optional": "fails"
+  }
+ },
+ "compare": {
+  "categories": {
+   "error_text": {
+    "count": 9833,
+    "examples": [
+     {
+      "candidate": "error more than 10000 changed paths in numstat output",
+      "input": "\"1\\t2\\tf0\\01\\t2\\tf1\\01\\t2\\tf2\\01\\t2\\tf3\\01\\t2\\tf4\\01\\t2\\tf5\\01\\t2\\tf6\\01\\t2\\tf7\\01\\t2\\tf8\\01\\t2\\tf9\\01\\t2\\tf10\\01\\t2\\tf11\\01\\t2\\tf12\\01\\t2\\tf13\\01\\t2\\tf14\\01\\t2\\tf15\\01\\t2\\tf16\\01\\t2\\tf17\\01\\t2\\tf18\\01\\t2\\tf19\\01\\t2\\tf20\\01\\t2\\tf21\\01\\t2\\tf22\\01\\t2\\tf23\\01\\t2\\tf24\\01\\t2\\tf25\\01\\t2\\tf26\\01\\t2\\tf27\\01\\t2\\tf28\\01\\t2\\tf29\\01\\t2\\tf30\\01\\t2\\tf31\\01\\t2\\tf32\\01\\t2\\tf33\\01\\t2\\tf34\\01\\t2\\tf35\\01\\t2\\tf36\\01\\... (128906 chars)",
+      "reference": "error change touches more than 10000 paths"
+     },
+     {
+      "candidate": "error numstat record 0 has a bad line count \"3 \"",
+      "input": "\"3 \\t-\\tpppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp... (4107 chars)",
+      "reference": "error unexpected git numstat count \"3 \""
+     },
+     {
+      "candidate": "error numstat record 1 has a bad line count \"\u0663\"",
+      "input": "\"0\\t0\\timg.png\\012\\t\u0663\\t0\\tsub/vibecheck.toml\\0\"",
+      "reference": "error unexpected git numstat count \"\u0663\""
+     }
+    ],
+    "first_index": 5
+   },
+   "reference_panics": {
+    "count": 229,
+    "examples": [
+     {
+      "candidate": "error numstat record 1 has a bad line count \"-1\"",
+      "input": "\"3\\t2\\tsub/vibecheck.toml\\018446744073709551615\\t-1\\tvibecheck.toml\\00\\t 3\\tvibecheck.toml \\tvibecheck.toml \\0\"",
+      "reference": "panic attempt to add with overflow"
+     },
+     {
+      "candidate": "error insertion count overflows u64",
+      "input": "\"18446744073709551615\\t12\\tdir/12\\t2\\tsub/vibecheck.toml\\012\\t2\\tsrc/a.rs\\tsrc/a.rs\\0\"",
+      "reference": "panic attempt to add with overflow"
+     },
+     {
+      "candidate": "error numstat record 1 is not <added>\\t<deleted>\\t<path>",
+      "input": "\"12\\t18446744073709551615\\t \\0\\01\\t-\\tvibecheck.toml\\01\\t2\\tsrc/a.rs\\0\\0-\\ta\\t\\0\"",
+      "reference": "panic attempt to add with overflow"
+     }
+    ],
+    "first_index": 13
+   },
+   "rejects_accepted": {
+    "count": 3873,
+    "examples": [
+     {
+      "candidate": "error numstat record 0 is not <added>\\t<deleted>\\t<path>",
+      "input": "\"\\0\"",
+      "reference": "value Change { files_changed: 0, insertions: 0, deletions: 0, paths: [], config_changed: false }"
+     },
+     {
+      "candidate": "error numstat record 0 is not <added>\\t<deleted>\\t<path>",
+      "input": "\"\\0\\0\"",
+      "reference": "value Change { files_changed: 0, insertions: 0, deletions: 0, paths: [], config_changed: false }"
+     },
+     {
+      "candidate": "error numstat record 2 has a bad line count \"-\"",
+      "input": "\"1\\t7\\tvibecheck.toml\\01\\t7\\tsub/vibecheck.toml\\00\\t-\\tvibecheck.toml\\0\"",
+      "reference": "value Change { files_changed: 3, insertions: 2, deletions: 14, paths: [\"vibecheck.toml\", \"sub/vibecheck.toml\", \"vibecheck.toml\"], config_changed: true }"
+     }
+    ],
+    "first_index": 1
+   }
+  },
+  "inputs": 20000,
+  "reference": "subjects/numstat/reference.rs"
+ },
+ "condition": "full",
+ "copied_line_share": 0.125,
+ "round": "v1",
+ "subject": "numstat"
+}

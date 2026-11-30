@@ -1,0 +1,5 @@
+--- a/crates/vibecheck/src/main.rs
++++ b/crates/vibecheck/src/main.rs
+@@ -159 +159 @@
+-        "logout" => login_cmd::parse_server(rest, "logout").map(Command::Logout),
++        "" => login_cmd::parse_server(rest, "logout").map(Command::Logout),

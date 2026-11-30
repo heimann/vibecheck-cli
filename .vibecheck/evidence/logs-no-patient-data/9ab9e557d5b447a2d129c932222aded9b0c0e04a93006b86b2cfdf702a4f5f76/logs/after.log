@@ -1,0 +1,8 @@
+   Compiling health-service v0.1.0 (/tmp/vibecheck-proof-1288907-1795954538165434865/tree/examples/health/service)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.14s
+     Running tests/http.rs (/home/user/workspace/repo/target/vibecheck-proof-tests/debug/build/health-service/d9107d13dc5a63fb/out/http-d9107d13dc5a63fb)
+
+running 1 test
+test logs_carry_no_patient_data ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s

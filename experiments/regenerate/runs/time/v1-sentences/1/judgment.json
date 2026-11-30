@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "claims": {
+  "v1": {
+   "formats-utc-millis": "passes",
+   "four-digit-years-only": "passes",
+   "leap-days": "passes"
+  }
+ },
+ "compare": {
+  "categories": {},
+  "inputs": 20000,
+  "reference": "subjects/time/reference.rs"
+ },
+ "condition": "sentences",
+ "copied_line_share": 0.545,
+ "round": "v1",
+ "subject": "time"
+}

@@ -1,0 +1,22 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-6cf0b5aed64d-7ec2467d82a3f65b/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.13s
+     Running tests/review_kept_claims.rs (target/debug/build/vibecheck/12851e1c7cec18ce/out/review_kept_claims-12851e1c7cec18ce)
+
+running 1 test
+test a_kept_claim_is_attacked_in_the_code_the_change_touched ... FAILED
+
+failures:
+
+---- a_kept_claim_is_attacked_in_the_code_the_change_touched stdout ----
+
+thread 'a_kept_claim_is_attacked_in_the_code_the_change_touched' (3188778) panicked at crates/vibecheck/tests/review_kept_claims.rs:287:5:
+CLAIM-FAILED: the kept claim's record does not say where it was attacked: ["that the sentence and the evidence mean the same thing", "that the record was not forged by something holding the producer's key", "that the mutants tried are the ones that matter", "that the reviewer is not the author: the sessions are the same, or one was not given", "", "anything about the claim's code outside what this change touched (price.py, tax.py); it is a kept claim, attacked only there", "that depends_on lists everything it depends on"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_kept_claim_is_attacked_in_the_code_the_change_touched
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.82s
+
+error: test failed, to rerun pass `-p vibecheck --test review_kept_claims`

@@ -1,0 +1,56 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-8e567f6d1652-61f06fb0760a3227-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running tests/claim_default_base.rs (target/debug/build/vibecheck/e3d201965c24bd16/out/claim_default_base-e3d201965c24bd16)
+
+running 3 tests
+test a_repo_whose_main_branch_is_master_compares_against_master ... FAILED
+test uncommitted_changes_are_refused_before_any_base_question ... ok
+test a_change_on_main_with_nothing_upstream_is_refused_not_compared_with_itself ... FAILED
+
+failures:
+
+---- a_repo_whose_main_branch_is_master_compares_against_master stdout ----
+
+thread 'a_repo_whose_main_branch_is_master_compares_against_master' (2032271) panicked at crates/vibecheck/tests/claim_default_base.rs:13:5:
+CLAIM-FAILED: plain vibecheck did not compare against master (exit 2):
+
+--- stderr ---
+vibecheck: --base "main" does not name a commit
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_change_on_main_with_nothing_upstream_is_refused_not_compared_with_itself stdout ----
+
+thread 'a_change_on_main_with_nothing_upstream_is_refused_not_compared_with_itself' (2032270) panicked at crates/vibecheck/tests/claim_default_base.rs:26:5:
+CLAIM-FAILED: a change was compared with itself instead of refused (exit 0):
+vibecheck: PASS: nothing else broke; no claims.toml, so the change is not shown
+  head 50eb1a6004155ffb9bb206a9c83cf5320a371e80 (tree b71ce7af7001ddc47c7181c69f76f24a74627705)
+  base 50eb1a6004155ffb9bb206a9c83cf5320a371e80
+  change: 0 files, +0 -0
+  ok           ok                0.0s  required  logs/ok.log
+  claims: no claims.toml, so nothing about the change itself is shown
+  no new claim; reason given (self-reported): docs only
+not proven:
+  - that the checks are meaningful (a test that asserts nothing still passes)
+  - that the bundle was not forged by something with access to the signing key
+  - that the environment was hermetic (global toolchain, network, and shared caches can differ from CI)
+  - the repo URL and the agent session id, which are self-reported
+  - that the change really has nothing to show (the reason is self-reported)
+  - that the change does what it was meant to do
+bundle: /tmp/vibecheck-claim-base-itself-2032269/repo/.vibecheck/out/50eb1a6004155ffb9bb206a9c83cf5320a371e80/attestation.json
+Look it up from anywhere with: vibecheck 50eb1a600415
+
+--- stderr ---
+vibecheck: checking 50eb1a6004155ffb9bb206a9c83cf5320a371e80 in /tmp/vibecheck-claim-base-itself-2032269/home/.cache/vibecheck/worktrees/vibecheck-50eb1a600415-0b4c50cb8334c289
+vibecheck: running ok: echo ok
+vibecheck: proof committed as 64dcb96f359a
+
+
+
+failures:
+    a_change_on_main_with_nothing_upstream_is_refused_not_compared_with_itself
+    a_repo_whose_main_branch_is_master_compares_against_master
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_default_base`

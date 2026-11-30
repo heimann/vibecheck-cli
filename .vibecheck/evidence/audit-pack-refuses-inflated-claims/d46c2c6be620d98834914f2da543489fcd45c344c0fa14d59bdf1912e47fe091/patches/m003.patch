@@ -1,0 +1,5 @@
+--- a/compliance/sample/pack-simulation/verify.py
++++ b/compliance/sample/pack-simulation/verify.py
+@@ -6 +6 @@
+-It does not trust anything the pack says about itself. It re-checks every
++It does trust anything the pack says about itself. It re-checks every

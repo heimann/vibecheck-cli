@@ -1,0 +1,23 @@
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-6cf0b5aed64d-7ec2467d82a3f65b/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-6cf0b5aed64d-7ec2467d82a3f65b/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.68s
+     Running tests/review_mutate_list.rs (target/debug/build/vibecheck/fa1b2bc67a6caedb/out/review_mutate_list-fa1b2bc67a6caedb)
+
+running 1 test
+test only_code_mutate_lists_is_broken_and_the_rest_is_reported ... FAILED
+
+failures:
+
+---- only_code_mutate_lists_is_broken_and_the_rest_is_reported stdout ----
+
+thread 'only_code_mutate_lists_is_broken_and_the_rest_is_reported' (3185301) panicked at crates/vibecheck/tests/review_mutate_list.rs:308:5:
+CLAIM-FAILED: the record does not say what code was left out: ["that the sentence and the evidence mean the same thing", "that the record was not forged by something holding the producer's key", "that the mutants tried are the ones that matter", "that the reviewer is not the author: the sessions are the same, or one was not given", "", "anything about code outside [claim.review] mutate (price.py, tax.py), which the author chose to leave out", "that depends_on lists everything it depends on"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    only_code_mutate_lists_is_broken_and_the_rest_is_reported
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.80s
+
+error: test failed, to rerun pass `-p vibecheck --test review_mutate_list`

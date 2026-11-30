@@ -1,0 +1,32 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-18f1a9c35860-707aa8091858e98f-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-18f1a9c35860-707aa8091858e98f-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-18f1a9c35860-707aa8091858e98f-base/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-18f1a9c35860-707aa8091858e98f-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-18f1a9c35860-707aa8091858e98f-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-18f1a9c35860-707aa8091858e98f-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-18f1a9c35860-707aa8091858e98f-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-18f1a9c35860-707aa8091858e98f-base/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-18f1a9c35860-707aa8091858e98f-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.25s
+     Running tests/lookup_fail_wins.rs (target/debug/build/vibecheck/a3101251fe0fecae/out/lookup_fail_wins-a3101251fe0fecae)
+
+running 1 test
+test a_valid_failing_run_reads_as_failed_beside_a_copy_that_fails_its_checks ... FAILED
+
+failures:
+
+---- a_valid_failing_run_reads_as_failed_beside_a_copy_that_fails_its_checks stdout ----
+
+thread 'a_valid_failing_run_reads_as_failed_beside_a_copy_that_fails_its_checks' (3985154) panicked at crates/vibecheck/tests/lookup_fail_wins.rs:93:5:
+CLAIM-FAILED: a valid failing run beside a bad copy read as "cant_tell" (exit 7)
+{"asked":"8827a5dbf8a4daf543053a1db67055474bbdeefc","author":{"name":"t","self_reported":true},"cant_tell":[{"source":".vibecheck/out/8827a5dbf8a4daf543053a1db67055474bbdeefc in commit 3a2464e8e34f","why":"signature does not match the bundle"}],"commit":"8827a5dbf8a4daf543053a1db67055474bbdeefc","committed_at":"2026-11-29T22:19:23.000Z","earlier_versions":[],"exit_code":7,"flaky":false,"headline":"CAN'T TELL","jj":null,"latest":{"base_commit":"8827a5dbf8a4daf543053a1db67055474bbdeefc","change":{"config_changed":false,"deletions":0,"files_changed":0,"insertions":0},"check_time_ms":20,"claims":{"base_file_sha256":"5ff947fda7caf0baa5d85318dbb01c564a95d6ed18fe50450bffe16b2d6c66bc","base_setup":[],"base_unchanged":true,"evidence":null,"file_sha256":"5ff947fda7caf0baa5d85318dbb01c564a95d6ed18fe50450bffe16b2d6c66bc","kept":[],"new":[],"reason":"a test repo","removed":[],"set_up":true},"failed":[{"id":"ok","log_path":"logs/ok.log","status":"exit 1"}],"finished_at":"2026-11-29T22:19:23.470Z","headline":"FAIL","logs":["ok"],"old_cases_only":[],"platform":"linux-x86_64","required_passed":0,"required_total":1,"result":"fail","session":{"self_reported":true,"value":null},"signer":{"key_id":"ed85de821a6b899efcd27da9837f50cff78aad4051e0ae0f4fb8a4735301d9ac","trust":"own"},"source":".vibecheck/out/8827a5dbf8a4daf543053a1db67055474bbdeefc in this checkout","started_at":"2026-11-29T22:19:23.412Z","vibecheck_version":"0.1.0"},"meaning":"evidence for this code exists but fails its own checks","not_proven":["that the checks are meaningful (a test that asserts nothing still passes)","that the bundle was not forged by something with access to the signing key","that the environment was hermetic (global toolchain, network, and shared caches can differ from CI)","the repo URL and the agent session id, which are self-reported","that the change really has nothing to show (the reason is self-reported)","that the change does what it was meant to do"],"notes":[],"records":[{"checked":false,"finished_at":"2026-11-29T22:19:23.470Z","result":"fail","session":null,"source":".vibecheck/runs.jsonl"}],"resolved_as":"commit","runs":[{"finished_at":"2026-11-29T22:19:23.470Z","result":"fail","source":".vibecheck/out/8827a5dbf8a4daf543053a1db67055474bbdeefc in this checkout"}],"same_code_as":[],"schema":"vibecheck/lookup/v1","set_aside":[],"state":"cant_tell","subject":"init","tree_hash":"82e74fcc40bb64121c0b741f63d0734014cc9363","warnings":[{"base_commit":"8827a5dbf8a4daf543053a1db67055474bbdeefc","kind":"base_is_the_change","says":"the run's base was the change itself (8827a5dbf8a4), so no claim was run on old code and nothing about the change was compared; run with --base origin/main (or the branch it lands on)"}]}
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_valid_failing_run_reads_as_failed_beside_a_copy_that_fails_its_checks
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+error: test failed, to rerun pass `-p vibecheck --test lookup_fail_wins`

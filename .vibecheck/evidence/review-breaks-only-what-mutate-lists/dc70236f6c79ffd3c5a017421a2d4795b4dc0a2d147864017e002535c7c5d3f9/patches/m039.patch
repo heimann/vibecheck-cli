@@ -1,0 +1,5 @@
+--- a/reviewer/src/review.rs
++++ b/reviewer/src/review.rs
+@@ -180 +180 @@
+-            "anything about the claim's code outside what this change touched ({}); it is a kept claim, attacked only there",
++            "",

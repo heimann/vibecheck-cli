@@ -1,0 +1,5 @@
+--- a/compliance/sample/pack-first-change/verify.py
++++ b/compliance/sample/pack-first-change/verify.py
+@@ -441 +441 @@
+-    while k < n:
++    while False:

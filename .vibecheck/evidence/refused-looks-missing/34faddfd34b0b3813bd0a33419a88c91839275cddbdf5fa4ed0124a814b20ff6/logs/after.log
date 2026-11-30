@@ -1,0 +1,7 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/http.rs (/home/user/workspace/repo/target/vibecheck-proof-tests/debug/build/health-service/d9107d13dc5a63fb/out/http-d9107d13dc5a63fb)
+
+running 1 test
+test refused_read_looks_like_missing_patient ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s

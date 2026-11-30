@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Prepares a fresh Amp orb for vibecheck's checks. The payments sample
+# (examples/payments) is a mix app and needs Elixir 1.17+ on Erlang/OTP 27.
+set -euo pipefail
+
+if ! command -v mix >/dev/null 2>&1; then
+  echo "setup: installing Elixir and Erlang"
+  sudo apt-get update -q
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q elixir erlang-dev
+fi
+
+if ! elixir -e 'System.halt(if Version.match?(System.version(), ">= 1.17.0"), do: 0, else: 1)'; then
+  echo "setup: Elixir $(elixir -e 'IO.write(System.version())') is older than the 1.17 examples/payments needs" >&2
+  exit 1
+fi
+
+mix local.hex --force --if-missing >/dev/null
+echo "setup: Elixir $(elixir -e 'IO.write(System.version())') ready"

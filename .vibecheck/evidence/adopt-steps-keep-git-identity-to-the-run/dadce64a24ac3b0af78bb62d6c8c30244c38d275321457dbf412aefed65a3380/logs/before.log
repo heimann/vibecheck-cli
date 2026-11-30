@@ -1,0 +1,79 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/c27130b770bbfc2c/out/claim_adopt-c27130b770bbfc2c)
+
+running 1 test
+test ci_scripts_set_the_git_identity_only_for_the_run ... FAILED
+
+failures:
+
+---- ci_scripts_set_the_git_identity_only_for_the_run stdout ----
+
+thread 'ci_scripts_set_the_git_identity_only_for_the_run' (3915426) panicked at crates/vibecheck/tests/claim_adopt.rs:739:5:
+CLAIM-FAILED: a CI script's global git identity reached this machine, or did not last the run:
+[user]
+	email = ci-bot@example.com
+
+vibecheck adopt: 1 CI job that checks merges; 1 mirrored by vibecheck, 0 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [~] NOT YET             ci.yml / test
+      0 runs agree (none of them a failure both caught); 5 needed
+
+Side by side
+  CI results not read (--no-github)
+
+Files
+  wrote vibecheck.toml: 0 setup steps and 3 checks, from CI
+  added .vibecheck/ to .gitignore (commit it)
+  runs here are signed with key 301d2739df0f0e79
+  wrote claims.toml: no claims yet, and one example
+  wrote AGENTS.md: how agents check changes and write claims
+
+Next
+  1. Review and commit what vibecheck adopt wrote (git add vibecheck.toml claims.toml AGENTS.md .gitignore), then run it again.
+  2. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+
+vibecheck: PASS: nothing else broke, change not shown
+  head cdd24c27df13ba37c47a571f0b637d98f7b67aa4 (tree 816cfadf16ee918e53190405aa78d556cd5b85ed)
+  base 0330b5b01eb4f5967471ea457ed2ab04a9107003
+  change: 4 files, +111 -0; vibecheck.toml CHANGED, review it
+  test-run-git-config-global-user-email-ci-bot-example-com ok                0.0s  required  logs/test-run-git-config-global-user-email-ci-bot-example-com.log
+  test-run-test-git-config-global-user-email-ci-bot-example-co ok                0.0s  required  logs/test-run-test-git-config-global-user-email-ci-bot-example-co.log
+  test-run-cargo-test-version-dev-null-2-1-true ok                0.0s  required  logs/test-run-cargo-test-version-dev-null-2-1-true.log
+  no new claim; reason given (self-reported): adopting CI
+not proven:
+  - that the checks are meaningful (a test that asserts nothing still passes)
+  - that the bundle was not forged by something with access to the signing key
+  - that the environment was hermetic (global toolchain, network, and shared caches can differ from CI)
+  - that shared caches were not stale: target
+  - the repo URL and the agent session id, which are self-reported
+  - that the change to vibecheck.toml did not weaken the checks
+  - that the change really has nothing to show (the reason is self-reported)
+  - that the change does what it was meant to do
+bundle: /tmp/vibecheck-claim-adopt-git-id-3915425/repo/.vibecheck/out/cdd24c27df13ba37c47a571f0b637d98f7b67aa4/attestation.json
+
+--- stderr ---
+vibecheck: checking cdd24c27df13ba37c47a571f0b637d98f7b67aa4 in /tmp/vibecheck-claim-adopt-git-id-3915425/home/.cache/vibecheck/worktrees/vibecheck-cdd24c27df13-a34024cc7d6c25ce
+vibecheck: running test-run-git-config-global-user-email-ci-bot-example-com: export CI=true && git config --global user.email ci-bot@example.com
+vibecheck: running test-run-test-git-config-global-user-email-ci-bot-example-co: export CI=true && test "$(git config --global user.email)" = ci-bot@example.com
+vibecheck: running test-run-cargo-test-version-dev-null-2-1-true: export CI=true && cargo test --version >/dev/null 2>&1 || true
+vibecheck: proof committed as 833d4ed8d46a
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    ci_scripts_set_the_git_identity_only_for_the_run
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.17s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

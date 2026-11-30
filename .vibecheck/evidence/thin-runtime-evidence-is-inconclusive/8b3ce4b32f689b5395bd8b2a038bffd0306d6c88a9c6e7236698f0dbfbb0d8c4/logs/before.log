@@ -1,0 +1,23 @@
+   Compiling vibecheck-runtime v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-329176d2cd34-cbc3b8b69eb6a556-base/runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+     Running tests/records_cli.rs (target/debug/build/vibecheck-runtime/bbba9adb2ae26857/out/records_cli-bbba9adb2ae26857)
+
+running 1 test
+test thin_runtime_evidence_writes_an_inconclusive_record ... FAILED
+
+failures:
+
+---- thin_runtime_evidence_writes_an_inconclusive_record stdout ----
+
+thread 'thin_runtime_evidence_writes_an_inconclusive_record' (738809) panicked at runtime/tests/records_cli.rs:106:34:
+CLAIM-FAILED: no record for thin evidence:
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    thin_runtime_evidence_writes_an_inconclusive_record
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p vibecheck-runtime --test records_cli`

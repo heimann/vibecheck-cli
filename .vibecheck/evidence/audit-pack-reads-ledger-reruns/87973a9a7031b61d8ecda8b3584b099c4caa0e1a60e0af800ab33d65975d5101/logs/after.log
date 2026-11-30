@@ -1,0 +1,9 @@
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-4d7fa168ab63-51eb3d60195178a6/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.82s
+     Running tests/rerun_receipts.rs (target/debug/build/vibecheck-audit/1f4ff6be832d9d7a/out/rerun_receipts-1f4ff6be832d9d7a)
+
+running 1 test
+test verify_py_reads_rerun_receipts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+

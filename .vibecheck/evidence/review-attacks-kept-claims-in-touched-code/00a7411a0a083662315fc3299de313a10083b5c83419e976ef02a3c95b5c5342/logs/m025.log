@@ -1,0 +1,44 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-review-6cf0b5aed64d-7ec2467d82a3f65b/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+     Running tests/review_kept_claims.rs (target/debug/build/vibecheck/12851e1c7cec18ce/out/review_kept_claims-12851e1c7cec18ce)
+
+running 1 test
+test a_kept_claim_is_attacked_in_the_code_the_change_touched ... FAILED
+
+failures:
+
+---- a_kept_claim_is_attacked_in_the_code_the_change_touched stdout ----
+
+thread 'a_kept_claim_is_attacked_in_the_code_the_change_touched' (3377522) panicked at crates/vibecheck/tests/review_kept_claims.rs:274:9:
+CLAIM-FAILED: a kept claim whose code changed got no review record: vibecheck review of 5f815c77b83f
+  idle: no deliberate breaks fell in code it depends on -> inconclusive
+  selftest: no deliberate breaks fell in code it depends on -> inconclusive
+  worded: no deliberate breaks fell in code it depends on -> inconclusive
+  fresh: noticed 2 of 6 deliberate breaks -> broken
+  whole: noticed 0 of 6 deliberate breaks -> broken
+findings: 13 (13 open)
+ ! weak-9bc2249983 [open] The test for "Orders of 100 or more get 10 off." still passed after the reviewer line 2 of tax.py: took `if total > 1000:` and changed it to `if False:` (drop-branch).
+ ! weak-86a341d28b [open] The test for "Orders of 100 or more get 10 off." still passed after the reviewer line 3 of tax.py: took `return total // 20` and changed it to `return None` (return-value).
+ ! weak-01bfc69f7d [open] The test for "Orders of 100 or more get 10 off." still passed after the reviewer line 2 of price.py: took `if total >= 100:` and changed it to `if True:` (force-branch).
+ ! weak-2e51742559 [open] The test for "Orders of 100 or more get 10 off." still passed after the reviewer line 2 of tax.py: took `if total > 1000:` and changed it to `if True:` (force-branch).
+ ! weak-65360259fd [open] The test for "Other still returns 1." still passed after the reviewer line 2 of price.py: took `if total >= 100:` and changed it to `if False:` (drop-branch).
+ ! weak-793ec708e3 [open] The test for "Other still returns 1." still passed after the reviewer line 2 of tax.py: took `if total > 1000:` and changed it to `if False:` (drop-branch).
+ ! weak-db6b0e8205 [open] The test for "Other still returns 1." still passed after the reviewer line 3 of price.py: took `return total - 10` and changed it to `return None` (return-value).
+ ! weak-d2abaf1e8b [open] The test for "Other still returns 1." still passed after the reviewer line 3 of tax.py: took `return total // 20` and changed it to `return None` (return-value).
+ ! weak-1624a05044 [open] The test for "Other still returns 1." still passed after the reviewer line 2 of price.py: took `if total >= 100:` and changed it to `if True:` (force-branch).
+ ! weak-adf94a3ab8 [open] The test for "Other still returns 1." still passed after the reviewer line 2 of tax.py: took `if total > 1000:` and changed it to `if True:` (force-branch).
+   unprobed-95ed578ee6 [open] This change adds code in style.py, which a claim depends on but its [claim.review] mutate leaves out, so the reviewer did not break it.
+   unprobed-af2bdbe1aa [open] The review tried 6 of 19 possible breaks; raise --max-mutants to try more.
+ ! self-3cb262a5b4 [open] No attestation for this commit says which session wrote it, so the review cannot show it is independent.
+This report is for people; the gate counts only the evidence records, and only by their own rule.
+report: /tmp/vibecheck-kept-3377521/repo/.vibecheck/r/report.json
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_kept_claim_is_attacked_in_the_code_the_change_touched
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.02s
+
+error: test failed, to rerun pass `-p vibecheck --test review_kept_claims`

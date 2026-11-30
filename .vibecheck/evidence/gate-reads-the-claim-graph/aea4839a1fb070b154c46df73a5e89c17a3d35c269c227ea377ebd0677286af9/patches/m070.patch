@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/flow/show.rs
++++ b/crates/vibecheck-core/src/flow/show.rs
+@@ -179 +179 @@
+-        "[+] SHOWN AGAIN / SELF-SIGNED  "
++        ""

@@ -1,0 +1,26 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-8e567f6d1652-61f06fb0760a3227-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+     Running tests/claim_logs_unchecked_fail.rs (target/debug/build/vibecheck/f494debd3097247c/out/claim_logs_unchecked_fail-f494debd3097247c)
+
+running 1 test
+test a_run_a_formatter_failed_still_shows_its_log_marked_as_unchecked ... FAILED
+
+failures:
+
+---- a_run_a_formatter_failed_still_shows_its_log_marked_as_unchecked stdout ----
+
+thread 'a_run_a_formatter_failed_still_shows_its_log_marked_as_unchecked' (2032522) panicked at crates/vibecheck/tests/claim_logs_unchecked_fail.rs:21:5:
+CLAIM-FAILED: logs gave no labelled log for a failed run (exit 2):
+
+--- stderr ---
+vibecheck: 66ba158634eb is CAN'T TELL: no checked run of this code, so no log to show
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_run_a_formatter_failed_still_shows_its_log_marked_as_unchecked
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_logs_unchecked_fail`

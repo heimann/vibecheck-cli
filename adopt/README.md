@@ -1,0 +1,194 @@
+# vibecheck adopt
+
+From a repo's CI to vibecheck, in one command, with evidence for each step.
+
+    vibecheck adopt [--replay <n>] [--replay-commit <sha>]... [--need <n>] [--runs <n>]
+                    [--repo <owner/name>]
+                    [--main <branch>] [--matrix <key=value>]...
+                    [--gate [--vibecheck-rev <commit>]] [--no-github] [--json]
+
+Run it in the repo. It:
+
+1. **Reads `.github/workflows/`, `.gitlab-ci.yml` and `.circleci/config.yml`**
+   and turns each job's steps into vibecheck
+   setup steps and checks. Every CI step gets exactly one of these fates,
+   and the report says which:
+   - runs the same command under vibecheck (with the step's variables,
+     working directory, and bash where CI used bash; `CI=true` as GitHub sets it;
+     and a global git config of the run's own, copied from this machine's, so a
+     CI script that sets the git identity globally sets it for that run only);
+   - left out because it decides nothing: checkout of the change (vibecheck
+     uses a clean worktree), caches, uploads. A checkout of other code (another
+     repository, another `ref:`, or a copy at `path:`) makes the job not
+     mirrored, with every step after it, since vibecheck runs every step on
+     the change;
+   - taken from this machine: toolchain setup (`actions/setup-node` and the
+     like; a pinned node, python or go version becomes a check that this
+     machine has it), `sudo` installs, service containers;
+   - **not translated**, with the reason: third-party actions, secrets,
+     `${{ }}` only GitHub can fill in, `$GITHUB_ENV`. A job with such a step
+     is NOT MIRRORED and is never called safe to switch off.
+
+   In `${{ }}`, adopt fills in matrix values, `env.`, a local action's
+   inputs, quoted text, `||`, `&&` and `format()`; a key a matrix
+   `include` entry lacks reads as null, as on GitHub. Anything else is not
+   translated.
+
+   Local composite actions (`uses: ./...`) are read and inlined. Matrix jobs
+   run one combination, the first unless `--matrix key=value` picks another;
+   the others stay in CI. Releases (tag pushes), schedules and deploys
+   (`environment:`) stay in CI.
+
+   **GitLab CI**: `extends`, anchors, merge keys (`<<: *a`), `!reference`
+   and `spec: inputs` defaults are read; `before_script` and `script` become
+   steps, `after_script` one CI ignores the result of; `parallel: matrix`
+   is one combination per entry, passed as variables. Manual, delayed and
+   tag- or schedule-only jobs, jobs in a deploy, release or publish stage,
+   and `environment:` deploys, stay in CI. A
+   step that uses a variable only GitLab provides (`$CI_*`, `$GITLAB_*`),
+   or a variable built from other variables, is not translated. Files the
+   repo includes (`include: local:`, and what they include) are merged in
+   as GitLab merges them; templates, other projects', remote files and
+   components are not read, and child pipelines (`trigger:`) are not
+   either, and the report names each.
+
+   **CircleCI**: built-in steps (checkout, caches, artifacts), reusable
+   `commands` with their `<< parameters.x >>`, steps parameters (the steps
+   the workflow entry or command use gives, else the default), executors,
+   and workflow filters are read. Jobs behind an approval, tag-only jobs,
+   scheduled workflows, no-op jobs and jobs given a `context` (CircleCI's
+   stored secrets, as releases use) stay in CI. Orb commands,
+   `<< pipeline.* >>`, `attach_workspace` (files an earlier job left) and
+   `$BASH_ENV` beyond a tool install that extends `PATH` are not translated.
+
+   Past results are read from all three: GitHub's through `gh`, and a
+   public GitLab project's pipelines and CircleCI project's workflows
+   through their APIs with no token (`curl`). GitLab and CircleCI don't
+   number steps as GitHub does, so a failed GitLab job is matched by the
+   last command its log shows starting, and a failed CircleCI job by the
+   step its API says failed; when that names no single step of the job,
+   the failure is not one both caught. GitLab's merge request and merge
+   train pipelines are read too: a GitLab pipeline names the commit it
+   tested, including the merge commit GitLab made, and a replay fetches and
+   runs that exact commit. GitHub's pull request runs are not, since they
+   test a merge but name the pull request's own commit.
+
+   CircleCI jobs are compared under the names CircleCI gives them: a
+   workflow entry's `name:`, and for a matrix job its name and values
+   joined with `-` (`test-linux`); vibecheck runs the first combination. A
+   step that only runs a fetched installer and adds a directory to PATH
+   through `$BASH_ENV` is taken from this machine; any other `$BASH_ENV`
+   use is not translated.
+2. **Writes what is missing**, and never replaces a file the repo has:
+   `vibecheck.toml` (each step names the CI job and step it came from),
+   `claims.toml` with no claims and one example in the repo's own test
+   language, a section of `AGENTS.md` telling agents how to check a change
+   and write a claim (between markers; later runs replace only that
+   section), and `.vibecheck/` in `.gitignore`. With `--gate`, also
+   `.github/workflows/vibecheck.yml` (below).
+3. **Compares CI and vibecheck on the same code.** It reads CI's push and
+   merge-queue runs with the GitHub CLI (`gh`). Pull request runs are left
+   out: CI tests their merge with the base, not their own code. For each
+   run whose exact code vibecheck also ran (a committed proof, or a replay),
+   it compares each job, step by step. A CI step counts as run by vibecheck
+   when a vibecheck step is the command adopt wrote, or contains CI's script
+   as a whole command, so a hand-written `vibecheck.toml` works too.
+4. **`--replay <n>`** runs vibecheck now on up to `n` of CI's commits that
+   have no vibecheck run, CI's failures first (fetching commits from
+   deleted branches), each as CI's code plus the committed `vibecheck.toml`
+   and nothing else. The signed results, and the `vibecheck.toml` they used,
+   are committed under `.vibecheck/adopt/<commit>/`; a later run re-checks
+   each one, including that it ran on CI's code plus that file.
+   **`--replay-commit <sha>`** replays that commit first, however old: adopt
+   asks each CI for its runs of exactly that commit (GitHub's push and merge
+   queue runs, GitLab's push and merge request pipelines; CircleCI's API
+   can't be asked by commit, so only its recent runs are found). Use it for
+   a failure older than the runs read.
+5. **Says, job by job, what to do**, and ends with what is not proven.
+
+## When a CI job is safe to switch off
+
+A job reads `[+] SAFE TO SWITCH OFF` only when all of these hold:
+
+- every step of it is mirrored by today's `vibecheck.toml`;
+- at least `--need` runs (default 5) where CI and vibecheck ran the same
+  code agree;
+- at least one of them is a **failure both caught**: CI failed, and
+  vibecheck failed the very step CI failed at. Passing together shows
+  nothing about catching a break;
+- no compared run disagrees. One run where vibecheck passed and CI failed,
+  or the other way, makes it `[X] DISAGREES` and names the commit, both
+  results and where each failed.
+
+Otherwise it is `[~] NOT YET` (with the counts), `[ ] NOT MIRRORED` (with
+each step and why), or `[-] KEEP IN CI`.
+
+A past run is compared against the job as its workflow was written at that
+commit. It is not compared, and the job's lines say how many and why, when
+CI's job was cancelled or skipped, or when one of that job's checks has no
+vibecheck step that runs it: counting it would say the two agreed on a
+step vibecheck never ran. A *setup* step (installing dependencies, or
+creating and migrating the test database with `mix ecto.create`,
+`ecto.migrate` or `ecto.setup`) that vibecheck did differently, often
+inside the repo's own check, neither makes the job NOT MIRRORED nor
+stops the comparison, because it cannot make the two agree falsely: a
+CI failure there is not one vibecheck had at the same step, so the run
+reads as a disagreement.
+
+A vibecheck run that could not check the code is not compared either,
+and never counts as a failure both caught or as a disagreement: when one
+of vibecheck.toml's `[[setup]]` steps failed, when a mirrored step could
+not start a command (exit 126 or 127, as when an old commit pins no
+toolchain and the tool is missing), or when this machine's toolchain is
+not the version CI used. A pinned toolchain (node, python, go, elixir)
+becomes a version check; when vibecheck's run has no such check, its
+failures there are not compared, since they may be the toolchain's. CI
+failing where vibecheck passed stays a disagreement. `--replay` picks only runs where a job vibecheck
+can compare passed or failed, CI's failures first.
+
+## Gating merges on vibecheck, with or without a merge queue
+
+`vibecheck adopt --gate` writes `.github/workflows/vibecheck.yml`. It runs
+no tests. It installs vibecheck, trusts only the public keys in the
+repository variable `VIBECHECK_TRUSTED_KEYS`, and runs
+`vibecheck <commit> --offline`, which exits 0 only for PROVEN HERE: a
+passing run of this exact code whose evidence re-checks there. Once
+`claims.toml` has a claim, it also runs `vibecheck gate`.
+
+Then, one job at a time, as each reads SAFE TO SWITCH OFF: delete the job
+from its workflow and from the required checks, and require `vibecheck`.
+
+- Without a merge queue, also require branches to be up to date before
+  merging, so the code that lands is the code vibecheck ran on.
+- With a merge queue, require `vibecheck` for the queue too. The queue
+  builds main plus the pull request; that is code vibecheck ran on only when
+  the pull request was already on top of main, so it passes then and fails
+  otherwise (and for groups of more than one). The author rebases and runs
+  `vibecheck verify` again. Nothing that wasn't run is let through.
+- Repos that push straight to main (no pull requests) can skip the workflow
+  and run `vibecheck` before each push, as `scripts/land.sh` does here.
+
+## Not proven
+
+- that this machine has what CI's machine had: agreeing runs show it did for those commits;
+- that vibecheck catches every failure CI would: one shared failure is not all;
+- that a check found by its command in a hand-written `vibecheck.toml` runs with CI's variables and services;
+- that the key that signed vibecheck's runs was not used to forge them.
+
+## Layout
+
+    src/yaml.rs       the YAML CI files use, with anchors and !reference; refuses other tags
+    src/workflow.rs   workflows and local composite actions
+    src/other_ci.rs   GitLab CI and CircleCI, read into the same shape
+    src/translate.rs  each CI step's fate, and the command vibecheck runs
+    src/config.rs     vibecheck.toml, checked with the core's own parser
+    src/agents.rs     AGENTS.md section, starter claims.toml, the gate workflow
+    src/github.rs     GitHub's Actions API answers
+    src/ci_results.rs past results from GitHub, GitLab and CircleCI
+    src/compare.rs    side by side, and each job's verdict
+    src/run.rs        the command
+    src/report.rs     the plain report and `--json` (`vibecheck/adopt/v0`)
+
+Pure like the core: effects go through the core's traits plus `traits::Host`
+(GitHub via `gh`, and the git plumbing replays need), implemented in
+`crates/vibecheck/src/adopt_host.rs`.

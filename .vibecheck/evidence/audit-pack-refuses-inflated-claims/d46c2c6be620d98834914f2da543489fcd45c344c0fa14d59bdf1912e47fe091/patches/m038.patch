@@ -1,0 +1,5 @@
+--- a/compliance/verify/verify.py
++++ b/compliance/verify/verify.py
+@@ -440 +440 @@
+-    k = 1
++    k = 2

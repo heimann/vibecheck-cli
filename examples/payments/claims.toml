@@ -1,0 +1,190 @@
+version = 0
+
+# The payments app's promises. Each test file says "claim violated" on every
+# assertion about its claim, and that is the failure text vibecheck must see
+# when the test runs on older code. The audit (lib/payments/audit.ex) and the
+# fixtures are copied in with each test, because they are the measuring stick,
+# not the code being measured.
+
+[[claim]]
+id = "refunds-never-exceed-charge"
+says = "The refunds of a charge never add up to more than the charge, in its own currency, even when several arrive at once."
+depends_on = ["lib/payments/refunds.ex", "lib/payments/refund_currency.ex", "lib/payments/money.ex", "lib/payments/schemas.ex", "priv/repo/migrations/*"]
+required_strength = "shown"
+
+# A named currency is refund-currency-must-match's promise, not this one's.
+[claim.review]
+mutate = ["lib/payments/refunds.ex", "lib/payments/money.ex", "priv/repo/migrations/*"]
+
+[claim.test]
+run = "mix test test/claims/refund_limit_test.exs"
+files = ["test/claims/refund_limit_test.exs", "test/support/fixtures.ex", "lib/payments/audit.ex"]
+fails_with = "claim violated"
+timeout_secs = 300
+
+[[claim]]
+id = "balances-reconcile"
+says = "The ledger sums to zero in every currency, every balance equals its ledger entries, and a merchant's balance is its charges minus its refunds."
+depends_on = ["lib/payments/ledger.ex", "lib/payments/charges.ex", "lib/payments/idempotency.ex", "lib/payments/idempotency_key.ex", "lib/payments/refunds.ex", "lib/payments/refund_currency.ex", "lib/payments/money.ex", "lib/payments/schemas.ex", "priv/repo/migrations/*"]
+required_strength = "shown"
+
+# What a retry or a named currency gets back is other claims' promise; this
+# one is about the books.
+[claim.review]
+mutate = ["lib/payments/ledger.ex", "lib/payments/charges.ex", "lib/payments/refunds.ex", "lib/payments/money.ex", "priv/repo/migrations/*"]
+
+[claim.test]
+run = "mix test test/claims/reconcile_test.exs"
+files = ["test/claims/reconcile_test.exs", "test/support/fixtures.ex", "lib/payments/audit.ex"]
+fails_with = "claim violated"
+timeout_secs = 300
+
+[[claim]]
+id = "retry-never-charges-twice"
+says = "Repeating a charge request with the same idempotency key never charges twice, whether the retries come one after another or at the same time."
+depends_on = ["lib/payments/charges.ex", "lib/payments/idempotency.ex", "lib/payments/idempotency_key.ex", "lib/payments_web/controllers/charge_controller.ex", "lib/payments_web/controllers/api_errors.ex", "lib/payments_web/router.ex", "priv/repo/migrations/*"]
+required_strength = "shown"
+
+# Status codes and the key's format are api-errors-have-their-status's promise.
+[claim.review]
+mutate = ["lib/payments/charges.ex", "lib/payments/idempotency.ex", "lib/payments_web/controllers/charge_controller.ex", "priv/repo/migrations/*"]
+
+[claim.test]
+run = "mix test test/claims/idempotency_test.exs"
+files = ["test/claims/idempotency_test.exs", "test/support/fixtures.ex", "lib/payments/audit.ex"]
+fails_with = "claim violated"
+timeout_secs = 300
+
+[[claim]]
+id = "random-traffic-matches-model"
+says = "Under random sequences of charges, retries, conflicting retries and partial refunds in USD, JPY and KWD, every result matches a simple model and the books reconcile after each sequence."
+needs = ["balances-reconcile"]
+required_strength = "shown_broadly"
+
+# The simulation calls Charges and Refunds one request at a time. Races on
+# a key are the retry claims' promise, and the HTTP layer, the audit and the
+# experiment scripts are not what it measures.
+[claim.review]
+mutate = ["lib/payments/charges.ex", "lib/payments/refunds.ex", "lib/payments/ledger.ex", "lib/payments/money.ex"]
+
+[claim.test]
+run = "sh scripts/simulate.sh"
+files = ["scripts/simulate.sh", "test/claims/ledger_simulation_test.exs", "test/support/fixtures.ex", "lib/payments/audit.ex"]
+fails_with = "claim violated"
+timeout_secs = 600
+kind = "simulation"
+
+[[claim]]
+id = "refund-list-is-complete"
+says = "Listing a charge's refunds returns every refund of that charge and only those, oldest first, with amounts in the charge's currency."
+depends_on = ["lib/payments/refunds.ex", "lib/payments/refund_currency.ex", "lib/payments/charges.ex", "lib/payments/money.ex", "lib/payments_web/controllers/refund_list_controller.ex", "lib/payments_web/controllers/api_errors.ex", "lib/payments_web/router.ex"]
+required_strength = "shown"
+
+# Other routes, status codes and the currency check are other claims' promises.
+[claim.review]
+mutate = ["lib/payments/refunds.ex", "lib/payments/money.ex", "lib/payments_web/controllers/refund_list_controller.ex"]
+
+[claim.test]
+run = "mix test test/claims/refund_list_test.exs"
+files = ["test/claims/refund_list_test.exs", "test/support/fixtures.ex", "lib/payments/audit.ex"]
+fails_with = "claim violated"
+timeout_secs = 300
+
+# Property claims (owned by the simulation work; see test/properties/). Each is
+# checked over many generated cases by vibecheck-sim, which must be on PATH
+# (`cargo install --path simulation` in vibecheck-cli). Failing cases are kept
+# in test/properties/*.sim-regressions.jsonl and replayed on every run; never
+# delete a line from those files.
+
+[[claim]]
+id = "prop-amounts-round-trip"
+says = "In every supported currency, any amount from one minor unit to the maximum is written and read back unchanged, and one more decimal place than the currency has, or more than the maximum, is refused rather than rounded."
+depends_on = ["lib/payments/money.ex", "test/properties/**"]
+required_strength = "shown_broadly"
+
+[claim.test]
+kind = "simulation"
+run = "sh test/properties/run.sh test/properties/money_round_trip_test.exs --cases 1000 --cover 'edge:one>=3%' --cover 'edge:max>=3%' --cover 'USD>=10%' --cover 'JPY>=10%' --cover 'KWD>=10%'"
+files = ["test/properties/run.sh", "test/properties/money_round_trip_test.exs", "test/properties/money_round_trip.sim-regressions.jsonl", "test/properties/support/vibecheck_sim.ex", "test/properties/support/prop_support.ex"]
+already_true = true
+timeout_secs = 300
+
+[[claim]]
+id = "prop-refunds-stop-at-the-charge"
+says = "In every currency and at every charge size up to the maximum, refunds are accepted up to exactly the charge's amount and refused one minor unit past it, and the charge, the refunds and the balance agree after each one."
+depends_on = ["lib/payments/refunds.ex", "lib/payments/refund_currency.ex", "lib/payments/money.ex", "lib/payments/ledger.ex", "lib/payments/schemas.ex", "priv/repo/migrations/*", "test/properties/**"]
+required_strength = "shown_broadly"
+
+[claim.review]
+mutate = ["lib/payments/refunds.ex", "lib/payments/money.ex", "lib/payments/ledger.ex", "priv/repo/migrations/*"]
+
+[claim.test]
+kind = "simulation"
+run = "sh test/properties/run.sh test/properties/refund_boundary_test.exs --cases 1000 --cover 'filled-exactly>=20%' --cover 'one-over-refused>=20%' --cover 'JPY>=10%' --cover 'KWD>=10%'"
+files = ["test/properties/run.sh", "test/properties/refund_boundary_test.exs", "test/properties/refund_boundary.sim-regressions.jsonl", "test/properties/support/vibecheck_sim.ex", "test/properties/support/prop_support.ex", "test/support/fixtures.ex", "lib/payments/audit.ex"]
+already_true = true
+timeout_secs = 300
+
+[[claim]]
+id = "prop-concurrent-refunds-hold"
+says = "When several refunds of one charge arrive at the same time, and some callers die halfway, the refunds that went through never add up to more than the charge, every one reported done is stored, and the books reconcile."
+depends_on = ["lib/payments/refunds.ex", "lib/payments/refund_currency.ex", "lib/payments/ledger.ex", "lib/payments/schemas.ex", "priv/repo/migrations/*", "test/properties/**"]
+required_strength = "shown_broadly"
+
+[claim.review]
+mutate = ["lib/payments/refunds.ex", "lib/payments/ledger.ex", "priv/repo/migrations/*"]
+
+[claim.test]
+kind = "simulation"
+run = "sh test/properties/run.sh test/properties/concurrent_refunds_test.exs --cases 300 --cover 'contended>=40%' --cover 'fault:killed>=20%' --cover 'filled-exactly>=20%'"
+files = ["test/properties/run.sh", "test/properties/concurrent_refunds_test.exs", "test/properties/concurrent_refunds.sim-regressions.jsonl", "test/properties/support/vibecheck_sim.ex", "test/properties/support/prop_support.ex", "test/support/fixtures.ex", "lib/payments/audit.ex"]
+already_true = true
+timeout_secs = 600
+
+[[claim]]
+id = "prop-concurrent-retries-charge-once"
+says = "When several requests with one idempotency key arrive at the same time, through the HTTP API or the code, with the same or a different amount, and some callers die halfway, exactly one charge is made, every same-amount request gets that charge, and every different-amount request is refused."
+depends_on = ["lib/payments/charges.ex", "lib/payments/idempotency.ex", "lib/payments/idempotency_key.ex", "lib/payments/ledger.ex", "lib/payments_web/controllers/charge_controller.ex", "lib/payments_web/controllers/api_errors.ex", "lib/payments_web/router.ex", "lib/payments/schemas.ex", "priv/repo/migrations/*", "test/properties/**"]
+required_strength = "shown_broadly"
+
+[claim.review]
+mutate = ["lib/payments/charges.ex", "lib/payments/idempotency.ex", "lib/payments/ledger.ex", "priv/repo/migrations/*"]
+
+[claim.test]
+kind = "simulation"
+run = "sh test/properties/run.sh test/properties/concurrent_retries_test.exs --cases 300 --cover 'raced>=40%' --cover 'mixed-bodies>=30%' --cover 'via:http>=40%' --cover 'fault:killed>=20%'"
+files = ["test/properties/run.sh", "test/properties/concurrent_retries_test.exs", "test/properties/concurrent_retries.sim-regressions.jsonl", "test/properties/support/vibecheck_sim.ex", "test/properties/support/prop_support.ex", "test/support/fixtures.ex", "lib/payments/audit.ex"]
+already_true = true
+timeout_secs = 600
+
+[[claim]]
+id = "refund-currency-must-match"
+says = "A refund request that names a currency other than its charge's is refused with currency_mismatch and changes nothing; naming the charge's own currency, or none, is accepted."
+depends_on = ["lib/payments/refunds.ex", "lib/payments/refund_currency.ex", "lib/payments_web/controllers/refund_controller.ex", "lib/payments_web/controllers/api_errors.ex"]
+required_strength = "shown"
+
+# Other refusals' status codes are api-errors-have-their-status's promise.
+[claim.review]
+mutate = ["lib/payments/refunds.ex", "lib/payments/refund_currency.ex", "lib/payments_web/controllers/refund_controller.ex"]
+
+[claim.test]
+run = "mix test test/claims/refund_currency_test.exs"
+files = ["test/claims/refund_currency_test.exs", "test/support/fixtures.ex", "lib/payments/audit.ex"]
+fails_with = "claim violated"
+timeout_secs = 300
+
+[[claim]]
+id = "api-errors-have-their-status"
+says = "Every refusal the API gives has its documented status and error name: unknown charge or merchant 404, a reused idempotency key with another body 409, a refund past the charge or in another currency 422, and a malformed request, including an idempotency key that is empty or over 255 bytes, 400."
+depends_on = ["lib/payments_web/**", "lib/payments/charges.ex", "lib/payments/idempotency.ex", "lib/payments/idempotency_key.ex", "lib/payments/refunds.ex", "lib/payments/refund_currency.ex", "lib/payments/money.ex"]
+required_strength = "checked"
+
+[claim.review]
+mutate = ["lib/payments_web/controllers/api_errors.ex", "lib/payments/idempotency_key.ex"]
+
+[claim.test]
+run = "mix test test/claims/api_errors_test.exs"
+files = ["test/claims/api_errors_test.exs", "test/support/fixtures.ex", "lib/payments/audit.ex"]
+fails_with = "claim violated"
+already_true = true
+timeout_secs = 300

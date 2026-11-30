@@ -1,0 +1,33 @@
+# Round 1: the claims this module has in vibecheck today, taken from its doc
+# comments and its one unit test (crates/vibecheck-core/src/time.rs at c18f970).
+version = 0
+
+[[claim]]
+id = "formats-utc-millis"
+says = "rfc3339_utc formats milliseconds since the Unix epoch as YYYY-MM-DDTHH:MM:SS.mmmZ in UTC."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- formats_utc_millis --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "leap-days"
+says = "Leap days format correctly, including century leap years such as 2000."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- leap_days --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"
+
+[[claim]]
+id = "four-digit-years-only"
+says = "Every instant up to the last millisecond of 9999-12-31 formats; anything later returns None instead of panicking."
+depends_on = ["src/lib.rs"]
+[claim.test]
+run = "cargo test --test claims -- four_digit_years_only --exact"
+files = ["tests/claims.rs"]
+already_true = true
+kind = "test"

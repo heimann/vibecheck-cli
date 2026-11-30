@@ -1,0 +1,5 @@
+--- a/crates/vibecheck-core/src/flow/http.rs
++++ b/crates/vibecheck-core/src/flow/http.rs
+@@ -31 +31 @@
+-        Some(h) => format!("-H @{}", quote(h)),
++        Some(h) => format!("", quote(h)),

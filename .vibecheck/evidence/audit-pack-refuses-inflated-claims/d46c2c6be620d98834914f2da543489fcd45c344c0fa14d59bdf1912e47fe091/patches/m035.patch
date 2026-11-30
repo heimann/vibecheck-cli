@@ -1,0 +1,5 @@
+--- a/compliance/src/pack.rs
++++ b/compliance/src/pack.rs
+@@ -99 +99 @@
+-            .all(|(sha, b, _)| {
++            .any(|(sha, b, _)| {
