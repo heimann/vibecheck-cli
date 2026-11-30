@@ -1,0 +1,25 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-8a609aefecee-86b2fa056cd72999-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-8a609aefecee-86b2fa056cd72999-base/crates/vibecheck-result)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-8a609aefecee-86b2fa056cd72999-base/crates/vibecheck-core)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-8a609aefecee-86b2fa056cd72999-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.31s
+     Running tests/impl_not_broken.rs (target/debug/build/vibecheck-reviewer/a2b903f89656c68b/out/impl_not_broken-a2b903f89656c68b)
+
+running 1 test
+test impl_markers_are_not_broken_and_the_callback_still_is ... FAILED
+
+failures:
+
+---- impl_markers_are_not_broken_and_the_callback_still_is stdout ----
+
+thread 'impl_markers_are_not_broken_and_the_callback_still_is' (1436559) panicked at reviewer/tests/impl_not_broken.rs:10:9:
+CLAIM-FAILED: the reviewer broke "  @impl true", which no test can notice: [("boolean", "  @impl false")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    impl_markers_are_not_broken_and_the_callback_still_is
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p vibecheck-reviewer --test impl_not_broken`
