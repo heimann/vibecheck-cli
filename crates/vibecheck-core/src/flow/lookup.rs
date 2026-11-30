@@ -482,9 +482,14 @@ pub fn lookup_text(t: &Target, f: &Findings, earlier: &[(String, State)]) -> Str
         out.push_str(&format!("  note: {n}\n"));
     }
     out.push_str(&next_line(state, t));
-    out.push_str("Not proven:\n");
-    for l in not_proven_lines(f.latest()) {
-        out.push_str(&format!("  - {l}\n"));
+    match f.latest() {
+        Some(run) => out.push_str(&crate::flow::show::not_proven_here(&run.bundle)),
+        None => {
+            out.push_str("Not proven:\n");
+            for l in not_proven_lines(None) {
+                out.push_str(&format!("  - {l}\n"));
+            }
+        }
     }
     out
 }
@@ -1345,6 +1350,20 @@ fn history(w: &World, args: &HistoryArgs) -> Result<Exit, Stop> {
         .collect();
     let mut rows = Vec::new();
     for (newest, oldest) in group_by_tree(w, &cx, &log)? {
+        // A commit from before vibecheck was set up was never meant to have a run.
+        let set_up = w
+            .git
+            .read_file_at(
+                &cx.repo,
+                &newest.id,
+                crate::config::CONFIG_FILE,
+                crate::limits::MAX_CONFIG_BYTES,
+            )
+            .map_err(internal)?
+            .is_some();
+        if !set_up {
+            continue;
+        }
         let f = evidence::gather(w, &cx, &newest.id, Reach::Local)?;
         rows.push((oldest, f.state()));
     }
@@ -1413,7 +1432,7 @@ fn history_text(args: &HistoryArgs, rows: &[(CommitInfo, State)], note: Option<&
     }
     let n = |st: State| rows.iter().filter(|(_, s)| *s == st).count();
     out.push_str(&format!(
-        "{} landed · {} proven · {} failed · {} can't tell · {} landed with no evidence\n",
+        "{} landed · {} passed · {} failed · {} can't tell · {} landed with no record\n",
         rows.len(),
         n(State::Proven),
         n(State::Failed),
@@ -1572,12 +1591,7 @@ fn default_base(w: &World, cx: &Context, base: &str, head: &str) -> Result<Strin
             continue;
         }
         w.proc.stderr_line(&format!(
-            "vibecheck: comparing against {c}{} (pass --base to choose)",
-            if is_change.is_empty() {
-                String::new()
-            } else {
-                format!(", since {} is this change itself", is_change.join(" and "))
-            }
+            "vibecheck: comparing against {c} (pass --base to choose another)"
         ));
         return Ok(c.clone());
     }

@@ -262,10 +262,20 @@ pub fn summary(b: &Attestation, signature: Option<&str>) -> String {
     if let Some(sig) = signature {
         out.push_str(&format!("  signature: {sig}\n"));
     }
+    // Names padded to the longest, so every column lines up.
+    let w = b
+        .setup
+        .iter()
+        .chain(b.checks.iter())
+        .map(|s| s.id.chars().count())
+        .chain(b.skipped.iter().map(|s| s.id.chars().count()))
+        .max()
+        .unwrap_or(0)
+        .max(12);
     for s in b.setup.iter().chain(b.checks.iter()) {
         let req = if s.required { "required" } else { "optional" };
         out.push_str(&format!(
-            "  {:<12} {:<13} {:>8}  {req}  {}\n",
+            "  {:<w$} {:<13} {:>8}  {req}  {}\n",
             s.id,
             step_status(s),
             seconds(s.duration_ms),
@@ -275,7 +285,7 @@ pub fn summary(b: &Attestation, signature: Option<&str>) -> String {
     for s in &b.skipped {
         let req = if s.required { "required" } else { "optional" };
         out.push_str(&format!(
-            "  {:<12} {:<13} {:>8}  {req}  none changed: {}\n",
+            "  {:<w$} {:<13} {:>8}  {req}  none changed: {}\n",
             s.id,
             "SKIPPED",
             "-",
@@ -283,7 +293,34 @@ pub fn summary(b: &Attestation, signature: Option<&str>) -> String {
         ));
     }
     out.push_str(&claims_text(b));
-    out.push_str(&not_proven(b));
+    out.push_str(&not_proven_here(b));
+    out
+}
+
+/// What no run proves, said on every one. Run and lookup views leave these
+/// out and point to `vibecheck explain`, which lists them with the rest.
+pub const EVERY_RUN: [&str; 4] = [
+    "that the tests test anything (one that asserts nothing still passes)",
+    "that nobody holding this machine's signing key forged the record",
+    "that this machine matches CI (tools, network and caches can differ)",
+    "who ran it: the run says so itself",
+];
+
+/// The not-proven lines particular to this run, and where the rest are.
+pub fn not_proven_here(b: &Attestation) -> String {
+    let mut out = String::new();
+    for l in not_proven(b).lines() {
+        let own = l
+            .strip_prefix("  - ")
+            .is_some_and(|t| !EVERY_RUN.contains(&t));
+        if own {
+            out.push_str(&format!("{l}\n"));
+        }
+    }
+    if !out.is_empty() {
+        out.insert_str(0, "not proven:\n");
+    }
+    out.push_str("not proven by any run: vibecheck explain lists it\n");
     out
 }
 
@@ -304,11 +341,7 @@ pub fn signer_line(key_id: &str, signer: Signer) -> String {
 
 /// Principle 4: the bundle's own limits, stated every time it is shown.
 pub fn not_proven(b: &Attestation) -> String {
-    let mut lines = vec![
-        "that the tests test anything (one that asserts nothing still passes)".to_string(),
-        "that nobody holding this machine's signing key forged the record".to_string(),
-        "that this machine matches CI (tools, network and caches can differ)".to_string(),
-    ];
+    let mut lines: Vec<String> = EVERY_RUN[..3].iter().map(|l| (*l).to_string()).collect();
     if !b.environment.caches_shared.is_empty() {
         lines.push(format!(
             "that shared caches were not stale: {}",
@@ -318,7 +351,7 @@ pub fn not_proven(b: &Attestation) -> String {
     lines.extend(crate::flow::global_settings::not_proven_line(
         &b.environment.global_settings_changed,
     ));
-    lines.push("who ran it: the run says so itself".to_string());
+    lines.push(EVERY_RUN[3].to_string());
     if b.change.config_changed {
         lines.push("that the change to vibecheck.toml did not weaken the checks".to_string());
     }

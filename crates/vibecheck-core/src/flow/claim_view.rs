@@ -160,10 +160,10 @@ fn claim_json(c: &Claim, how: &str) -> Value {
 }
 
 fn covers_text(v: &Value) -> String {
-    let mut out = format!("from {}\n", v["claims_file"].as_str().unwrap_or(""));
     if v["set_up"] == false {
-        out.push_str("no claims, so no file is covered by any\n");
+        return "No claims yet.\n".to_string();
     }
+    let mut out = format!("from {}\n", v["claims_file"].as_str().unwrap_or(""));
     for f in v["files"].as_array().into_iter().flatten() {
         let claims = f["claims"].as_array().map_or(&[][..], Vec::as_slice);
         out.push_str(&format!(
@@ -181,7 +181,7 @@ fn covers_text(v: &Value) -> String {
             ));
         }
     }
-    out.push_str("Not shown here: whether any of these claims holds. Run `vibecheck explain <commit> --claim <id>`.\n");
+    out.push_str("Whether a claim holds: vibecheck explain <commit> --claim <id>\n");
     out
 }
 

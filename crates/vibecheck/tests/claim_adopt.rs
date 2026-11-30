@@ -1,4 +1,4 @@
-//! Claims `adopt-mirrors-github-actions-as-plain-commands`, `adopt-switch-off-needs-agreement`,
+//! Claims `adopt-mirrors-github-actions-as-plainly-named-commands`, `adopt-switch-off-needs-agreement`,
 //! `adopt-quiet-npm-flags-still-mirror`, `adopt-verdicts-are-coloured-by-meaning`,
 //! `adopt-reads-gitlab-and-circleci-files`, `adopt-fills-in-workflow-expressions`,
 //! `adopt-replays-what-ci-finished`, `adopt-keeps-checks-out-of-machine-setup`,
@@ -189,7 +189,7 @@ fn line_for<'a>(text: &'a str, job: &str) -> &'a str {
 }
 
 #[test]
-fn adopt_turns_ci_into_checks_that_run() {
+fn adopt_turns_ci_into_checks_named_by_their_steps() {
     let r = Repo::new("mirror");
     let (code, text) = r.vc(&["adopt", "--no-github"]);
     let config = std::fs::read_to_string(r.repo().join("vibecheck.toml")).unwrap_or_default();
@@ -219,7 +219,7 @@ fn adopt_turns_ci_into_checks_that_run() {
         "adopting CI",
     ]);
     assert!(
-        code == 0 && verify.contains("test-run-the-tests"),
+        code == 0 && verify.contains("run-the-tests") && !verify.contains("test-run-the-tests"),
         "CLAIM-FAILED: the checks adopt wrote did not run and pass (exit {code}):\n{verify}"
     );
     let (_, again) = r.vc(&["adopt", "--no-github"]);

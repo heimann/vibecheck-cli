@@ -1882,14 +1882,18 @@ files = ["crates/vibecheck/tests/claim_lookup_signed_session.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
+# Replaces adopt-mirrors-github-actions-as-plain-commands, whose test looked for
+# the check name test-run-the-tests, the CI job's name glued onto the step's
+# (Recording oddness list, O19 and I11). Same cases, and the check is now named
+# after its step alone.
 [[claim]]
-id = "adopt-mirrors-github-actions-as-plain-commands"
-says = "vibecheck adopt turns a repo's GitHub Actions workflows into a vibecheck.toml of plain commands with only their own variables and CI=true set once under [env] set, that vibecheck verify runs and passes; it writes AGENTS.md guidance and a starter claims.toml, keeps deploys in CI, names each step it could not translate, and a second run changes nothing."
+id = "adopt-mirrors-github-actions-as-plainly-named-commands"
+says = "vibecheck adopt turns a repo's GitHub Actions workflows into a vibecheck.toml of plain commands, each check named after its step or its command and never after the CI job, with only their own variables and CI=true set once under [env] set, that vibecheck verify runs and passes; it writes AGENTS.md guidance and a starter claims.toml, keeps deploys in CI, names each step it could not translate, and a second run changes nothing."
 depends_on = ["adopt/**", "crates/vibecheck/src/**", "crates/vibecheck-core/src/**", "Cargo.toml", "Cargo.lock"]
 required_strength = "shown"
 
 [claim.test]
-run = "cargo test -p vibecheck --test claim_adopt --locked adopt_turns_ci_into_checks_that_run"
+run = "cargo test -p vibecheck --test claim_adopt --locked adopt_turns_ci_into_checks_named_by_their_steps"
 files = ["crates/vibecheck/tests/claim_adopt.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
@@ -1897,7 +1901,7 @@ timeout_secs = 900
 # Replaces adopt-steps-keep-git-identity-to-the-run, whose test also pinned
 # the AGENTS.md guidance quoting the test command with its `export CI=true`
 # prefix, which adopt no longer writes on purpose (see
-# adopt-mirrors-github-actions-as-plain-commands). This claim keeps every old
+# adopt-mirrors-github-actions-as-plainly-named-commands). This claim keeps every old
 # case and adds that the guidance quotes the plain command.
 
 [[claim]]
@@ -2050,5 +2054,21 @@ fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
 # claims and gate text are reworded; the JSON report is unchanged except one reason line.
+[claim.compare]
+declared = ["messages", "error_text"]
+
+[[claim]]
+id = "login-and-views-read-plainly"
+says = "Signing in and whoami name the person, their role and team, and the day the login ends, without token ids, scopes or a millisecond time; covers with no claims says No claims yet.; a run lists only what it alone does not prove and points to vibecheck explain, which still lists what no run proves; its check columns line up; and history leaves out commits from before vibecheck was set up."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_plain_views --locked"
+files = ["crates/vibecheck/tests/claim_plain_views.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# Login, covers, run and history text is reworded or shortened.
 [claim.compare]
 declared = ["messages", "error_text"]

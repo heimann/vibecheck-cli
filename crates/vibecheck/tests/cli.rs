@@ -1018,7 +1018,7 @@ fn branches_report_their_tip_and_ambiguous_names_are_refused() {
     assert_eq!(code, 2);
     let (code, text) = s.vc(&s.repo(), "home", &["history", "feature"]);
     assert_eq!(code, 1, "{text}");
-    assert!(text.contains("landed with no evidence"), "{text}");
+    assert!(text.contains("landed with no record"), "{text}");
 }
 
 /// Full results pushed to the hidden ref are fetched by the lookup, so a

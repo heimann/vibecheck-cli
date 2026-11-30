@@ -47,6 +47,34 @@ fn slug(s: &str) -> String {
     }
 }
 
+/// A check's name: the step's own name when CI gave it one, else its
+/// command (`./test.sh` -> `test`, `cargo fmt --all` -> `cargo-fmt`), never
+/// the CI job's name glued on.
+fn check_id(label: &str, command: &str) -> String {
+    let auto = label
+        .strip_prefix("Run ")
+        .is_some_and(|rest| command.contains(rest.trim()));
+    if !auto {
+        return slug(label);
+    }
+    // The last command of an `a && b` chain is the one that checks.
+    let last = command.rsplit("&&").next().unwrap_or(command);
+    let words: Vec<String> = last
+        .split_whitespace()
+        .take_while(|w| !w.starts_with('-') && !w.contains('='))
+        .take(3)
+        .map(|w| {
+            let file = w.rsplit('/').next().unwrap_or(w);
+            if w.contains('/') {
+                file.split('.').next().unwrap_or(file).to_string()
+            } else {
+                file.to_string()
+            }
+        })
+        .collect();
+    slug(&words.join(" "))
+}
+
 fn unique(id: String, taken: &[String]) -> String {
     if !taken.contains(&id) {
         return id;
@@ -140,13 +168,9 @@ pub fn render(plans: &[JobPlan], matrix: &[(String, String)]) -> Result<Rendered
                     .split(' ')
                     .next()
                     .unwrap_or("tool");
-                slug(&format!("{}-{tool}-version", p.job_id))
+                slug(&format!("{tool}-version"))
             } else {
-                slug(&format!(
-                    "{}-{}",
-                    p.job_id,
-                    s.display.rsplit(" / ").next().unwrap_or("")
-                ))
+                check_id(s.display.rsplit(" / ").next().unwrap_or(""), &t.command)
             };
             list.push(Entry {
                 t: t.clone(),
@@ -343,13 +367,9 @@ mod tests {
         assert!(r.toml.contains(
             "# CI: ci.yml / lint / Run npm ci\n# CI: ci.yml / test / Run npm ci\n[[setup]]"
         ));
-        assert!(r.toml.contains("id = \"test-unit-tests\""), "{}", r.toml);
+        assert!(r.toml.contains("id = \"unit-tests\""), "{}", r.toml);
         assert!(r.toml.contains("timeout_secs = 300"));
-        assert!(
-            r.toml.contains("id = \"ci-setup-x-run-cargo-test\""),
-            "{}",
-            r.toml
-        );
+        assert!(r.toml.contains("id = \"cargo-test\""), "{}", r.toml);
         assert!(r.toml.contains("cache_dirs = [\"target\"]"));
         assert!(r.toml.contains("\"CARGO_HOME\""));
     }

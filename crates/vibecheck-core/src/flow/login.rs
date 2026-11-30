@@ -213,9 +213,8 @@ fn login(w: &World, args: &LoginArgs) -> Result<Exit, Stop> {
     }
     let mut all = load(w)?;
     all.insert(url.clone(), saved.clone());
-    let file = save(w, &all)?;
-    let mut out = format!("ok: signed in to {url}: {}\n", describe(&saved));
-    out.push_str(&format!("ok: saved to {}\n", file.display()));
+    save(w, &all)?;
+    let mut out = format!("Signed in to {url} as {}.\n", describe(&saved));
     if let Some(key) = &session_key {
         out.push_str(&keep_session(w, key, statement.as_ref(), &saved)?);
     }
@@ -825,8 +824,8 @@ fn keep_session(
     bytes.push(b'\n');
     w.fs.write_atomic(&file, &bytes, true).map_err(internal)?;
     Ok(format!(
-        "ok: session {} until {}; records made now carry it\n",
-        st.session_id, st.expires_at
+        "Runs made here until {} are marked as made in this signed-in session.\n",
+        st.expires_at.get(..10).unwrap_or(&st.expires_at)
     ))
 }
 
@@ -1128,24 +1127,25 @@ fn has(s: &Saved, scope: &str) -> bool {
     s.scopes.iter().any(|x| x == scope)
 }
 
+/// Who a token signs in as, in plain words: `@maya, owner of team acme
+/// until 2026-12-30`. The token's id and scopes stay in credentials.json.
 fn describe(s: &Saved) -> String {
-    let who = s
-        .member
-        .as_deref()
-        .map(|m| format!("@{m}"))
-        .unwrap_or_else(|| "a team token".into());
-    let until = s
-        .expires_at
-        .as_deref()
-        .map(|e| format!(", expires {e}"))
-        .unwrap_or_default();
-    format!(
-        "{who} on team {} ({} token {}, can {}{until})",
-        s.team,
-        s.kind,
-        s.token_id,
-        s.scopes.join(", ")
-    )
+    let who = s.member.as_deref().map(|m| format!("@{m}"));
+    let team = &s.team;
+    let mut out = match (s.kind.as_str(), who) {
+        ("agent", Some(w)) => format!("an agent for {w} on team {team}"),
+        ("agent", None) => format!("an agent on team {team}"),
+        (_, Some(w)) if has(s, "owner") => format!("{w}, owner of team {team}"),
+        (_, Some(w)) => format!("{w}, member of team {team}"),
+        (_, None) => format!("a token for team {team}"),
+    };
+    if !has(s, "submit") {
+        out.push_str(", read only");
+    }
+    if let Some(e) = &s.expires_at {
+        out.push_str(&format!(" until {}", e.get(..10).unwrap_or(e)));
+    }
+    out
 }
 
 fn reason(body: &[u8]) -> String {
