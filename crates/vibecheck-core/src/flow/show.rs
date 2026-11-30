@@ -236,9 +236,12 @@ fn kept_text(c: &ClaimsRecord, k: &KeptRecord) -> String {
                 "failed, as it should: {}; but {why}, so it is not shown again",
                 r.matched_line.as_deref().unwrap_or_default()
             )
+        } else if succeeded(&r.before) {
+            "passed on the code before this change, so it shows nothing about the change"
+                .to_string()
         } else {
             format!(
-                "{} without failing the way {:?} says, so the edited test does not show the change",
+                "failed ({}) but without printing {:?}, so it shows nothing about the change",
                 step_status(&r.before),
                 r.fails_with
             )
