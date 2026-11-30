@@ -64,31 +64,31 @@ To narrow the first point, set the repository variable
 `vibecheck init` prints a machine's key). Then only runs signed by one of those
 keys go green. That still trusts each machine that holds one of those keys.
 
-## The server check (paid)
+## The team server check
 
 The team server keeps every record. `vibecheck submit` sends it a run. It checks
 the signature, recomputes the result from the logs, and countersigns the run
 with its own key, which no agent holds. It keeps every run in a log that can
 only be added to.
 
-Set these repository variables and the check also asks the server about the
+Set these repository variables and the check also asks the team server about the
 exact run that made this code green:
 
 | Variable | What |
 |---|---|
-| `VIBECHECK_LEDGER` | the server's address |
-| `VIBECHECK_LEDGER_KEY` | the server's public key (`curl <server>/v1/key`) |
-| `VIBECHECK_LEDGER_TEAM` | optional: your team on the server. Only runs your team sent count |
+| `VIBECHECK_LEDGER` | the team server's address |
+| `VIBECHECK_LEDGER_KEY` | the team server's public key (`curl <team server>/v1/key`) |
+| `VIBECHECK_LEDGER_TEAM` | optional: your team on the team server. Only runs your team sent count |
 
-Then green also needs the server to answer with a receipt for that run's exact
+Then green also needs the team server to answer with a receipt for that run's exact
 bytes, signed by that key (and sent by that team). No receipt, the wrong key,
-another team, or a server that can't be reached is red. It is off unless
+another team, or a team server that can't be reached is red. It is off unless
 `VIBECHECK_LEDGER` is set. It only reads public receipts, so the workflow needs no
 token.
 
-### When the server is down
+### When the team server is down
 
-If the check can't reach the server, the check goes **red**, not skipped. The
+If the check can't reach the team server, the check goes **red**, not skipped. The
 job log says "Could not reach the team server", and the job's summary shows
 what the free check alone says (PASSED when the run itself is fine), so an
 outage isn't mistaken for a bad run.
@@ -99,15 +99,15 @@ vouch for them.
 
 What to do:
 
-- **Wait and re-run.** Once the server is back, re-run the failed job (Re-run
+- **Wait and re-run.** Once the team server is back, re-run the failed job (Re-run
   jobs on the run's page). Nothing needs to change in the repo or the run.
 - **Need to merge now?** Unset `VIBECHECK_LEDGER` for the repo. The check then
   goes back to the free check only, and green means only what the free check
-  shows. Set it again afterwards and re-run, so those commits get the server's
+  shows. Set it again afterwards and re-run, so those commits get the team server's
   check too.
 
-If the check is red with "the server has not countersigned this run", the
-server is up but never got this run. Send it with `vibecheck submit`, then
+If the check is red with "the team server has not countersigned this run", the
+team server is up but never got this run. Send it with `vibecheck submit`, then
 re-run the job.
 
 What the server adds:
