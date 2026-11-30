@@ -96,6 +96,8 @@ pub enum Loc {
 #[derive(Debug, Clone)]
 pub struct Run {
     pub bundle: Attestation,
+    /// The bundle's exact file bytes, which a ledger receipt countersigns.
+    pub bytes: Vec<u8>,
     pub signer: Signer,
     pub source: String,
     pub loc: Loc,
@@ -470,6 +472,7 @@ fn consider(
     let signer = cx.trust.signer(&bundle.signature.key_id);
     f.runs.push(Run {
         bundle,
+        bytes: bytes.to_vec(),
         signer,
         source,
         loc,

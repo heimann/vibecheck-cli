@@ -36,6 +36,9 @@ By hand:
     git add -A && git commit -m "Add vibecheck"
     vibecheck --nothing-to-show "adds vibecheck"
 
+A green check on GitHub for each commit vibecheck passed, without running
+the tests again: [the GitHub check](github.md).
+
 Later, if people outside the repo need to trust it: a ledger that
 countersigns each record (`vibecheck login`, `vibecheck submit`). More in
 [every command](cli.md).

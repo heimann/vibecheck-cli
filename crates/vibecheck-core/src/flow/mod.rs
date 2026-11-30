@@ -1,6 +1,7 @@
 //! The commands, written against the four traits only.
 
 pub mod claim_view;
+pub mod confirm;
 pub mod evidence;
 pub mod evidence_add;
 pub mod evidence_retire;

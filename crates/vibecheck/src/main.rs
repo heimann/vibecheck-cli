@@ -25,7 +25,7 @@ use vibecheck_core::traits::World;
 
 const USAGE: &str = "usage:
   vibecheck [--rerun] [--json] [verify flags]   check what you're on (skips the run if it is already proven)
-  vibecheck <commit|jj change|branch> [--base <ref>] [--json] [--offline]
+  vibecheck <commit|jj change|branch> [--base <ref>] [--json] [--offline] [--ledger <url> [--ledger-team <team>]]
   vibecheck explain <commit|jj change|branch> [--claim <id>] [--json] [--offline]
   vibecheck covers <path>... [--at <commit>] [--json]   which claims depend on these files
   vibecheck logs <commit|jj change|branch> <check> [--tail <n>]
@@ -295,6 +295,8 @@ fn parse_lookup(rest: &[String], what: &str) -> Result<LookupArgs, String> {
         json: false,
         offline: false,
         claim: None,
+        ledger: None,
+        ledger_team: None,
         style: style(),
     };
     let mut it = rest.iter();
@@ -304,6 +306,10 @@ fn parse_lookup(rest: &[String], what: &str) -> Result<LookupArgs, String> {
             "--claim" if what == "explain" => a.claim = Some(take_value(&mut it, arg)?.into()),
             "--json" => a.json = true,
             "--offline" => a.offline = true,
+            "--ledger" if what == "lookup" => a.ledger = Some(take_value(&mut it, arg)?.into()),
+            "--ledger-team" if what == "lookup" => {
+                a.ledger_team = Some(take_value(&mut it, arg)?.into())
+            }
             flag if flag.starts_with('-') => {
                 return Err(format!("{what}: unexpected flag {flag:?}"))
             }
@@ -313,6 +319,9 @@ fn parse_lookup(rest: &[String], what: &str) -> Result<LookupArgs, String> {
     }
     if a.name.is_empty() {
         return Err(format!("{what} needs a commit, jj change, or branch"));
+    }
+    if a.ledger_team.is_some() && a.ledger.is_none() {
+        return Err("--ledger-team needs --ledger <url>".into());
     }
     Ok(a)
 }

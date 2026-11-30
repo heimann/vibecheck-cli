@@ -13,6 +13,7 @@ Needs Rust 1.100.0 (see `rust-toolchain.toml`) and git.
 
     vibecheck [--rerun] [--json] [verify flags]
     vibecheck <commit | jj change | branch> [--base ref] [--json] [--offline]
+              [--ledger url [--ledger-team team]]
     vibecheck explain <commit | jj change | branch> [--claim id] [--json]
     vibecheck logs <commit | jj change | branch> <check> [--tail n]
     vibecheck history [branch] [--since YYYY-MM-DD] [--limit n] [--json]
@@ -45,7 +46,13 @@ one state:
     RECORDED, NOT CHECKED  only a short run record; nothing behind it was checked     exit 6
     CAN'T TELL             evidence for this code fails its own checks                exit 7
 
-Only PROVEN HERE exits 0, so `vibecheck <commit> && merge` is safe. One
+Only PROVEN HERE exits 0, so `vibecheck <commit> && merge` is safe. With
+`--ledger <url>`, a PROVEN HERE run also has to be countersigned: the
+ledger must return a receipt for that run's exact bytes that checks out
+under a key in `~/.config/vibecheck/ledger_keys` (and, with
+`--ledger-team`, names that team as its sender). Otherwise it prints NOT
+COUNTERSIGNED and exits 8. A ledger it cannot reach is an error, never a
+pass. The GitHub check uses this ([docs/github.md](github.md)). One
 bad copy of the evidence makes it CAN'T TELL, even when another copy
 checks out. When runs on the same code disagree, the output says so. A
 branch reports its tip. That the base moved since the run is a heads-up,

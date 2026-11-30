@@ -1,0 +1,122 @@
+# vibecheck: a green check on each commit vibecheck already passed for.
+#
+# Copy this file to .github/workflows/vibecheck.yml. It runs none of the
+# repo's checks. It reads the signed record vibecheck committed beside the
+# code and checks it here, in seconds once vibecheck is cached (the very
+# first run builds vibecheck, about two minutes). See docs/github.md in
+# https://github.com/heimann/vibecheck-cli for what the check shows and
+# what it does not.
+#
+# Green means: this exact code has a vibecheck run that passed, and its
+# record is intact (its signature matches, its logs match their hashes, and
+# it covers exactly this commit's files). It does not mean anyone you know
+# ran it: the record is signed by the key of whatever machine ran it.
+#
+# Optional repository variables (Settings > Secrets and variables > Actions >
+# Variables); with none set, nothing else is needed:
+#   VIBECHECK_TRUSTED_KEYS  public keys, one per line: only runs signed by
+#                           one of them count.
+#   VIBECHECK_LEDGER        a vibecheck server's address: also ask it whether
+#                           it countersigned this run (vibecheck submit).
+#   VIBECHECK_LEDGER_KEY    that server's public key; needed with
+#                           VIBECHECK_LEDGER, since an unpinned key proves
+#                           nothing.
+#   VIBECHECK_LEDGER_TEAM   the team on that server that must have sent it.
+name: vibecheck
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+  statuses: write
+
+jobs:
+  vibecheck:
+    name: vibecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # The vibecheck this checks with. Change it to update; each new one is
+      # built once, then cached.
+      VIBECHECK_REV: 4ca47a9da4078d0e6478a416dfb9fdc4362d4508
+      SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+          # History without file contents: vibecheck finds the run of this
+          # code in the commits below it.
+          fetch-depth: 0
+          filter: blob:none
+      # Judge this commit by its own history only: a bad record pushed on
+      # some other branch says nothing about this one.
+      - name: Keep only this commit's history
+        run: git for-each-ref --format='%(refname)' refs/heads refs/remotes refs/tags | xargs -r -n1 git update-ref --no-deref -d
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/vibecheck
+          key: vibecheck-${{ runner.os }}-${{ env.VIBECHECK_REV }}
+      - name: Build vibecheck (first run only)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal
+          cargo +1.100.0 install --locked --git https://github.com/heimann/vibecheck-cli --rev "$VIBECHECK_REV" vibecheck
+      - name: Did vibecheck pass on this exact commit?
+        env:
+          TRUSTED_KEYS: ${{ vars.VIBECHECK_TRUSTED_KEYS }}
+          LEDGER: ${{ vars.VIBECHECK_LEDGER }}
+          LEDGER_KEY: ${{ vars.VIBECHECK_LEDGER_KEY }}
+          LEDGER_TEAM: ${{ vars.VIBECHECK_LEDGER_TEAM }}
+        run: |
+          mkdir -p ~/.config/vibecheck
+          if [ -n "$TRUSTED_KEYS" ]; then
+            printf '%s\n' "$TRUSTED_KEYS" > ~/.config/vibecheck/trusted_keys
+          fi
+          args=(--offline)
+          if [ -n "$LEDGER" ]; then
+            if [ -z "$LEDGER_KEY" ]; then
+              echo "VIBECHECK_LEDGER is set but VIBECHECK_LEDGER_KEY is not: set it to the server's public key." >&2
+              exit 1
+            fi
+            printf '%s\n' "$LEDGER_KEY" > ~/.config/vibecheck/ledger_keys
+            args+=(--ledger "$LEDGER")
+            if [ -n "$LEDGER_TEAM" ]; then args+=(--ledger-team "$LEDGER_TEAM"); fi
+          fi
+          set +e
+          NO_COLOR=1 vibecheck "$SHA" "${args[@]}" | tee /tmp/vibecheck.txt
+          code=${PIPESTATUS[0]}
+          set -e
+          {
+            echo '```text'
+            cat /tmp/vibecheck.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" != 0 ]; then
+            echo "No passing vibecheck run checks out for this exact commit. Run \`vibecheck\` on it, then push the commit it adds." >&2
+          fi
+          exit "$code"
+      # The run is recorded in a commit on top of the code it ran on; mark
+      # that code's commit too, so the commit people look at shows the check.
+      - name: Mark the commit vibecheck ran on
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LEDGER: ${{ vars.VIBECHECK_LEDGER }}
+        run: |
+          vibecheck "$SHA" --offline --json > /tmp/vibecheck.json || true
+          signer=$(jq -r '.latest.signer.key_id // "unknown"' /tmp/vibecheck.json)
+          if [ "$(jq -r '.latest.signer.trust' /tmp/vibecheck.json)" = listed ]; then
+            what="signed by a trusted key"
+          else
+            what="signed by key ${signer:0:12}, not pinned"
+          fi
+          if [ -n "$LEDGER" ]; then what="$what; countersigned by the server"; fi
+          for c in $(jq -r '.same_code_as[]?' /tmp/vibecheck.json); do
+            gh api "repos/$GITHUB_REPOSITORY/statuses/$c" -f state=success -f context=vibecheck \
+              -f description="passed on this code, $what" \
+              -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
+            echo "marked $c"
+          done

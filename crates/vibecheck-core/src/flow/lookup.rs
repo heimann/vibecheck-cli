@@ -32,8 +32,16 @@ pub struct LookupArgs {
     pub offline: bool,
     /// `explain` only: dig into one claim instead of the whole run.
     pub claim: Option<String>,
+    /// Also ask this ledger whether it countersigned the run that proves
+    /// this code; only a checked receipt under a pinned key counts.
+    pub ledger: Option<String>,
+    /// With `ledger`: the receipt must name this team as its sender.
+    pub ledger_team: Option<String>,
     pub style: Style,
 }
+
+/// A proven run the ledger did not countersign (with `--ledger`).
+pub const EXIT_NOT_COUNTERSIGNED: i32 = 8;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CheckArgs {
@@ -173,11 +181,31 @@ fn lookup(w: &World, args: &LookupArgs) -> Result<Exit, Stop> {
         Kind::Branch(name) => Some(branch_view(w, &cx, name, &args.base, &target, &f)?),
         _ => None,
     };
-    let code = f.state().code();
+    // Only a run that is proven here is worth asking about; anything else
+    // already exits non-zero.
+    let answer = match (&args.ledger, f.state(), f.latest()) {
+        (Some(url), State::Proven, Some(run)) => Some(crate::flow::confirm::confirm(
+            w,
+            url,
+            args.ledger_team.as_deref(),
+            run,
+        )?),
+        _ => None,
+    };
+    let refused = answer.as_ref().is_some_and(|a| !a.countersigned);
+    let code = if refused {
+        EXIT_NOT_COUNTERSIGNED
+    } else {
+        f.state().code()
+    };
     if args.json {
         let mut v = lookup_json(&target, &f, &earlier);
         if let Some(b) = &branch {
             v["branch"] = b.json.clone();
+        }
+        if let Some(a) = &answer {
+            v["ledger"] = a.json.clone();
+            v["exit_code"] = json!(code);
         }
         return Ok(json_exit(code, &v));
     }
@@ -186,10 +214,22 @@ fn lookup(w: &World, args: &LookupArgs) -> Result<Exit, Stop> {
         out.push_str(&b.header);
     }
     out.push_str(&lookup_text(&target, &f, &earlier));
+    if let Some(a) = &answer {
+        let head = if a.countersigned {
+            "[+] COUNTERSIGNED"
+        } else {
+            "[X] NOT COUNTERSIGNED"
+        };
+        out.push_str(&format!("{head}: {}\n", a.line));
+    }
     if let Some(b) = &branch {
         out.push_str(&b.footer);
     }
-    let title = f.state().headline();
+    let title = if refused {
+        "NOT COUNTERSIGNED"
+    } else {
+        f.state().headline()
+    };
     Ok(Exit {
         code,
         stdout: screen(args.style, title, &out),

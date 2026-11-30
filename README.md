@@ -11,4 +11,4 @@ cargo install --locked --git https://github.com/heimann/vibecheck-cli vibecheck 
 
 Or paste [this prompt](docs/getting-started.md) into your agent.
 
-[Every command](docs/cli.md)
+[Every command](docs/cli.md) · [A green check on GitHub](docs/github.md)
