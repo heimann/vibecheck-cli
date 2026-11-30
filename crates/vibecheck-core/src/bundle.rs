@@ -88,9 +88,22 @@ pub struct Environment {
     /// Elixir read from the install the running VM names, the others asked of
     /// the exact executable that ran. A tool no check was seen running, seen
     /// in more than one version, or whose version could not be read, is not
-    /// listed. Left out when empty, so older bundles read the same.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    /// listed. Written as `tools_ran`; left out when empty, so older bundles
+    /// read the same.
+    #[serde(
+        rename = "tools_ran",
+        default,
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
     pub tools: BTreeMap<String, String>,
+    /// `tools`, as vibecheck wrote it from 47e550f2 until `tools_ran` came in.
+    /// Up to 74f3282a it held what vibecheck's own PATH gave, which may not be
+    /// what the checks ran (links' checks ran Elixir 1.20.4 through mise while
+    /// it said 1.20.5), and a record cannot say which kind it is. So it is
+    /// still read, keeping those bundles valid, but never written and never
+    /// given out as versions.
+    #[serde(rename = "tools", default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub tools_from_own_path: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

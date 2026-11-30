@@ -1634,6 +1634,7 @@ fn environment(
         caches_shared: config.cache_dirs.clone(),
         config_sha256: sha256_hex(config_bytes),
         tools: head.tools.clone(),
+        tools_from_own_path: BTreeMap::new(),
     }
 }
 

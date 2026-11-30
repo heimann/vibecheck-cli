@@ -1627,3 +1627,18 @@ run = "cargo test -p vibecheck --test claim_submit_record_reruns --locked"
 files = ["crates/vibecheck/tests/claim_submit_record_reruns.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+# Asked for by adopt: records made from 47e550f2 up to 74f3282a hold tool
+# versions from vibecheck's own PATH, written as tools like the fixed ones
+# after them, so no record written as tools can be trusted.
+[[claim]]
+id = "old-path-tool-versions-are-not-given-out"
+says = "A run record's tool versions come only from its tools_ran field, the versions seen in the checks; a record written with the older tools field, which from 47e550f2 up to 74f3282a held vibecheck's own PATH, still reads but gives out no versions, and new records write tools_ran only."
+depends_on = ["crates/vibecheck-core/src/bundle.rs", "crates/vibecheck-core/src/flow/verify.rs", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_tools_marker --locked"
+files = ["crates/vibecheck/tests/claim_tools_marker.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
