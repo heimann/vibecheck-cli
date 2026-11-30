@@ -1,0 +1,10 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-937711c25330-6c666b82833c8a85/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.42s
+     Running tests/claim_records_sessions.rs (target/debug/build/vibecheck-audit/1f31cf883562f69c/out/claim_records_sessions-1f31cf883562f69c)
+
+running 1 test
+test review_records_are_read_and_counted ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.51s
+
