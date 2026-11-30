@@ -1030,6 +1030,18 @@ fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
 [[claim]]
+id = "adopt-github-artifacts-check-after-their-uploader"
+says = "A GitHub actions/download-artifact of a named artifact into the very folder a job it needs uploads becomes a check that the folder is there, placed after the uploading job's checks, so the job is mirrored. Any other download, such as into another folder, stays untranslated, and none of the steps after it becomes a check."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked github_artifacts_downloaded_where_uploaded_run_after_their_maker"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
 id = "adopt-expands-circleci-steps-parameters"
 says = "vibecheck adopt runs the steps a CircleCI steps parameter holds where the job or command says steps: << parameters.x >>: the list the workflow entry or the command's use gives, else the parameter's default, so such a job becomes checks instead of not mirrored, and a default the entry replaced is not run."
 depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]

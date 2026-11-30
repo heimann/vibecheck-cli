@@ -304,6 +304,7 @@ pub fn read(path: &str, src: &str) -> Result<Workflow, String> {
             continue_on_error: opt(&d, *j, "continue-on-error"),
         });
     }
+    link_artifacts(&d, entries, &mut jobs);
     Ok(Workflow {
         provider: Provider::GitHub,
         path: path.to_string(),
@@ -314,6 +315,106 @@ pub fn read(path: &str, src: &str) -> Result<Workflow, String> {
         defaults: defaults(&d, ROOT),
         jobs,
     })
+}
+
+/// A path in the checkout, `""` for the checkout itself; `None` for one
+/// outside it, an expression or a glob.
+fn checkout_path(p: &str) -> Option<String> {
+    let p = p.trim().trim_end_matches('/');
+    let p = p.strip_prefix("./").unwrap_or(p);
+    let p = if p == "." { "" } else { p };
+    let plain = p
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b"._-/".contains(&b));
+    let inside = !p.starts_with('/') && !p.split('/').any(|c| c == "..");
+    (plain && inside).then(|| p.to_string())
+}
+
+/// The jobs `id` needs, directly or through others.
+fn needs_of(d: &Doc, entries: &[(String, usize)], id: &str) -> Vec<String> {
+    let mut seen: Vec<String> = Vec::new();
+    let mut todo = vec![id.to_string()];
+    while let Some(j) = todo.pop() {
+        let Some(node) = entries.iter().find(|(k, _)| *k == j).map(|(_, n)| *n) else {
+            continue;
+        };
+        for n in d
+            .get(node, "needs")
+            .map(|n| d.strings(n))
+            .unwrap_or_default()
+        {
+            if n != id && !seen.contains(&n) && seen.len() < MAX_JOBS {
+                todo.push(n.clone());
+                seen.push(n);
+            }
+        }
+    }
+    seen
+}
+
+/// Gives each `actions/download-artifact` the folder it fills, when that
+/// folder is the very one a job it needs uploads from: GitHub unpacks a
+/// folder's contents where they are downloaded, so only then do CI's files
+/// sit where vibecheck's run, one checkout with the jobs in this file's
+/// order, already has them. Anything else stays untranslated, with why.
+fn link_artifacts(d: &Doc, entries: &[(String, usize)], jobs: &mut [Job]) {
+    let snapshot: Vec<Job> = jobs.to_vec();
+    for (ix, job) in jobs.iter_mut().enumerate() {
+        let ups = needs_of(d, entries, &job.id);
+        for s in job.steps.iter_mut().filter(|s| {
+            s.uses
+                .as_deref()
+                .is_some_and(|u| u.starts_with("actions/download-artifact@"))
+        }) {
+            let with = |k: &str| s.with.iter().find(|(x, _)| x == k).map(|(_, v)| v.clone());
+            let name = with("name").unwrap_or_default();
+            let at = checkout_path(&with("path").unwrap_or_default());
+            let upload = snapshot.iter().enumerate().find_map(|(pix, p)| {
+                let u = p.steps.iter().find(|u| {
+                    u.uses
+                        .as_deref()
+                        .is_some_and(|x| x.starts_with("actions/upload-artifact@"))
+                        && u.with.iter().any(|(k, v)| k == "name" && *v == name)
+                })?;
+                ups.contains(&p.id).then_some((pix, p, u))
+            });
+            let why = match (&upload, &at) {
+                _ if name.is_empty() || name.contains("${{") => {
+                    Some("it downloads artifacts by a name vibecheck adopt can't follow".to_string())
+                }
+                (None, _) => Some(format!("no job it needs uploads the artifact {name}")),
+                (_, None) => Some("it downloads to a path outside the checkout".into()),
+                (Some((pix, p, _)), _) if *pix > ix => Some(format!(
+                    "the job {} that uploads it comes after it in the workflow, and vibecheck runs checks in that order",
+                    p.id
+                )),
+                (Some((_, p, u)), Some(at)) => {
+                    let from = u.with.iter().find(|(k, _)| k == "path").map(|(_, v)| v.as_str()).unwrap_or("");
+                    match checkout_path(from).filter(|_| !from.contains('\n')) {
+                        Some(f) if f == *at => None,
+                        _ => Some(format!(
+                            "the job {} uploads `{}` and it is downloaded to `{}`, so CI's files are not where vibecheck's run has them",
+                            p.id,
+                            from.trim(),
+                            with("path").unwrap_or_else(|| ".".into())
+                        )),
+                    }
+                }
+            };
+            match why {
+                Some(w) => s.unread = Some(format!("it needs files another CI job made: {w}")),
+                None => {
+                    let dir = at.unwrap_or_default();
+                    let dir = if dir.is_empty() {
+                        ".".to_string()
+                    } else {
+                        format!("{dir}/.")
+                    };
+                    s.with.push(("files".into(), dir));
+                }
+            }
+        }
+    }
 }
 
 /// Reads a local action's `action.yml`.

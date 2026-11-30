@@ -22,6 +22,17 @@ Run it in the repo. It:
      repository, another `ref:`, or a copy at `path:`) makes the job not
      mirrored, with every step after it, since vibecheck runs every step on
      the change;
+   - files an earlier job left: vibecheck runs its checks one at a time in
+     one checkout, in the CI file's job order, so a job listed earlier has
+     already made them there. CircleCI's `attach_workspace` at the checkout,
+     of files that the jobs it `requires` persist from inside the checkout,
+     and GitHub's `actions/download-artifact` of a named artifact into the
+     very folder a job it `needs` uploaded (GitHub unpacks a folder's
+     contents where they are downloaded, so only then are CI's files where
+     vibecheck's run has them), become a check that the files are there. A
+     run where that check failed is not compared. Any other workspace or
+     artifact, or one made by a job listed later, is not translated, and
+     neither is any step after it;
    - taken from this machine: toolchain setup (`actions/setup-node` and the
      like; a pinned node, python or go version becomes a check that this
      machine has it), `sudo` installs, service containers;
@@ -58,7 +69,7 @@ Run it in the repo. It:
    and workflow filters are read. Jobs behind an approval, tag-only jobs,
    scheduled workflows, no-op jobs and jobs given a `context` (CircleCI's
    stored secrets, as releases use) stay in CI. Orb commands,
-   `<< pipeline.* >>`, `attach_workspace` (files an earlier job left) and
+   `<< pipeline.* >>`, `attach_workspace` other than the case above, and
    `$BASH_ENV` beyond a tool install that extends `PATH` are not translated.
 
    Past results are read from all three: GitHub's through `gh`, and a

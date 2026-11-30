@@ -747,6 +747,48 @@ fn circleci_attach_workspace_runs_after_the_job_that_persists() {
     );
 }
 
+const ARTIFACTS: &str = "on: [push]\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n\
+\x20     - run: mkdir -p dist && cp status.txt dist/made.txt\n\
+\x20     - uses: actions/upload-artifact@v4\n        with:\n          name: dist\n          path: dist\n\
+\x20 site:\n    needs: build\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n\
+\x20     - uses: actions/download-artifact@v4\n        with:\n          name: dist\n          path: dist/\n\
+\x20     - run: test -f dist/made.txt\n\
+\x20 flat:\n    needs: [build]\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n\
+\x20     - uses: actions/download-artifact@v4\n        with:\n          name: dist\n      - run: test -f made.txt\n";
+
+#[test]
+fn github_artifacts_downloaded_where_uploaded_run_after_their_maker() {
+    let r = Repo::new("gh-art");
+    r.write(".github/workflows/ci.yml", ARTIFACTS);
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "artifacts"]);
+    let (_, text) = r.vc(&["adopt", "--no-github"]);
+    let config = std::fs::read_to_string(r.repo().join("vibecheck.toml")).unwrap_or_default();
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt", "--allow-empty"]);
+    let (vcode, verify) = r.vc(&[
+        "verify",
+        "--base",
+        "HEAD~1",
+        "--nothing-to-show",
+        "adopting CI",
+    ]);
+    let build = config
+        .find("cp status.txt dist/made.txt")
+        .unwrap_or(usize::MAX);
+    let fetch = config.find("ls -d -- dist/. ").unwrap_or(0);
+    assert!(
+        line_for(&text, "site").contains("[~] NOT YET")
+            && line_for(&text, "flat").contains("[ ] NOT MIRRORED")
+            && text.contains("uploads `dist` and it is downloaded to `.`")
+            && build < fetch
+            && config.contains("test -f dist/made.txt")
+            && !config.contains("test -f made.txt")
+            && vcode == 0,
+        "CLAIM-FAILED: a job that downloads another job's artifact was not checked after it:\n{text}\n{config}\n{verify}"
+    );
+}
+
 const CIRCLE_STEPS: &str = "version: 2.1\ncommands:\n  wrap:\n    parameters:\n      body:\n        type: steps\n\
 \x20   steps:\n      - steps: << parameters.body >>\n\
 jobs:\n  tests:\n    docker:\n      - image: cimg/base:stable\n    parameters:\n      pre:\n        type: steps\n        default: []\n\

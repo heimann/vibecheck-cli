@@ -835,10 +835,11 @@ fn command_action_fate(
     })
 }
 
-/// What `attach_workspace` becomes: a check that the files the jobs it
-/// waits for persist are there. `files` is set only when every one comes
-/// from a job vibecheck runs first in the same checkout; see
-/// `other_ci::link_workspaces`.
+/// What CircleCI's `attach_workspace` or GitHub's download-artifact
+/// becomes: a check that the files the jobs it waits for save are there.
+/// `files` is set only when every one comes from a job vibecheck runs
+/// first in the same checkout; see `other_ci::link_workspaces` and
+/// `workflow::link_artifacts`.
 fn workspace_fate(s: &CiStep) -> Fate {
     let Some((_, files)) = s.with.iter().find(|(k, _)| k == "files") else {
         return Fate::Untranslated(NEEDS_FILES.into());
@@ -933,7 +934,7 @@ fn uses_fate(sc: &Scope, s: &CiStep, uses: &str, notes: &mut Vec<String>) -> Fat
         return command_action_fate(sc, s, name, cmd, arg, notes);
     }
     if name == "actions/download-artifact" {
-        return Fate::Untranslated(NEEDS_FILES.into());
+        return workspace_fate(s);
     }
     Fate::Untranslated(format!(
         "it uses the action {name}, which vibecheck can't run; add a [[check]] that does the same by hand"
