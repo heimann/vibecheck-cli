@@ -82,7 +82,7 @@ fn with_plan(w: &World, args: &ReviewArgs, s: &mut Scratch, plan: &Plan) -> Resu
     ));
     w.proc.stderr_line(&format!(
         "vibecheck review: reviewing {} on a clean copy in {}",
-        &plan.head[..12],
+        change_name(w, plan),
         worktree.display()
     ));
     w.git
@@ -345,10 +345,7 @@ fn unprobed_row(t: &Target) -> Row {
 fn edited_row(t: &Target) -> Row {
     Row {
         id: t.claim.id.clone(),
-        label: format!(
-            "this change edited its test, so not judged (with the edited test: {})",
-            label(t)
-        ),
+        label: "not judged, because this change edited its test".into(),
         outcome: "none",
         strength: None,
         record: None,
@@ -501,13 +498,7 @@ fn commit(w: &World, plan: &Plan) -> bool {
         .git
         .commit_proof(&plan.repo, std::slice::from_ref(&plan.out_dir), &message)
     {
-        Ok(c) => {
-            w.proc.stderr_line(&format!(
-                "vibecheck review: committed as {}",
-                c.get(..12).unwrap_or(&c)
-            ));
-            true
-        }
+        Ok(_) => true,
         Err(e) => {
             w.proc
                 .stderr_line(&format!("vibecheck review: warning: not committed: {e}"));
@@ -531,14 +522,15 @@ fn add_records(w: &World, plan: &Plan, rows: &[Row]) -> Vec<String> {
         };
         let exit = evidence_add::run(w, &args);
         let said = exit.stdout.lines().next().unwrap_or("").trim().to_string();
-        out.push(if exit.code == EXIT_PASS {
-            format!("evidence: {}: {said}\n", r.id)
-        } else {
-            format!(
-                "evidence: {}: refused by vibecheck evidence add (exit {}); the record is only in the review {said}\n",
-                r.id, exit.code
-            )
-        });
+        if exit.code != EXIT_PASS {
+            out.push(format!(
+                "{}: the review's record was refused ({said}); it is only in the report folder\n",
+                r.id
+            ));
+        }
+    }
+    if out.is_empty() && rows.iter().any(|r| r.record.is_some()) {
+        out.push("Review committed.\n".to_string());
     }
     out
 }
@@ -605,13 +597,31 @@ fn blocks_line(f: &Finding, findings: &[Finding]) -> String {
     format!("BLOCKS: {}{more}\n", f.says)
 }
 
-fn summary(w: &World, plan: &Plan, rows: &[Row], findings: &[Finding]) -> String {
-    // Name the person's change, not a commit of vibecheck's own on top of it.
-    let name = vibecheck_core::flow::change_of(w, &plan.repo, &plan.head)
+/// The person's change, not a commit of vibecheck's own on top of it.
+fn change_name(w: &World, plan: &Plan) -> String {
+    vibecheck_core::flow::change_of(w, &plan.repo, &plan.head)
         .ok()
         .and_then(|line| line.last().map(vibecheck_core::flow::change_name))
-        .unwrap_or_else(|| plan.head[..7].to_string());
-    let mut s = format!("vibecheck review of {name}\n");
+        .unwrap_or_else(|| plan.head[..7].to_string())
+}
+
+/// "findings: 4, one of them the BLOCKS line above", with how many are
+/// still open only when some are not.
+fn findings_line(findings: &[Finding], led: bool) -> String {
+    let open = findings.iter().filter(|f| f.status == Status::Open).count();
+    let mut s = format!("findings: {}", findings.len());
+    if open < findings.len() {
+        s.push_str(&format!(", {open} open"));
+    }
+    if led {
+        s.push_str(", one of them the BLOCKS line above");
+    }
+    s.push('\n');
+    s
+}
+
+fn summary(w: &World, plan: &Plan, rows: &[Row], findings: &[Finding]) -> String {
+    let mut s = format!("vibecheck review of {}\n", change_name(w, plan));
     let lead = headline(findings);
     if let Some(f) = lead {
         s.push_str(&blocks_line(f, findings));
@@ -620,14 +630,14 @@ fn summary(w: &World, plan: &Plan, rows: &[Row], findings: &[Finding]) -> String
         s.push_str("  nothing to review: this change adds no claims and touches no claimed code\n");
     }
     for r in rows {
-        let strength = r.strength.map(|x| format!(", {x}")).unwrap_or_default();
-        s.push_str(&format!(
-            "  {}: {}: {}{strength}\n",
-            r.id, r.label, r.outcome
-        ));
+        let verdict = match (r.outcome, r.strength) {
+            ("none", _) => String::new(),
+            (o, Some(x)) => format!(": {o}, {x}"),
+            (o, None) => format!(": {o}"),
+        };
+        s.push_str(&format!("  {}: {}{verdict}\n", r.id, r.label));
     }
-    let open = findings.iter().filter(|f| f.status == Status::Open).count();
-    s.push_str(&format!("findings: {} ({open} open)\n", findings.len()));
+    s.push_str(&findings_line(findings, lead.is_some()));
     // Code no claim tests is one line, not one sentence per file.
     let untested: Vec<&str> = findings
         .iter()

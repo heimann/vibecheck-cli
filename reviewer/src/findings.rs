@@ -192,20 +192,15 @@ fn edited_findings(t: &Target, out: &mut Vec<Finding>) {
         return;
     }
     let how = if base.outcome.timed_out {
-        "it timed out".to_string()
+        " (it timed out)"
     } else {
-        format!(
-            "exit {}",
-            base.outcome
-                .exit_code
-                .map_or("none".into(), |c| c.to_string())
-        )
+        ""
     };
     let mut f = finding(
         Kind::BaseTestFails,
         &[id, &files, &t.deps_sha256],
         format!(
-            "{id}: the test from before this change fails on it ({how}), and the change also edited that test, which hides the failure."
+            "{id}: the test from before this change fails on it{how}, and the change also edited that test, which hides the failure."
         ),
     );
     f.claim = Some(id.clone());

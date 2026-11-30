@@ -2119,3 +2119,15 @@ run = "cargo test -p vibecheck --test claim_review_gate_change --locked"
 files = ["crates/vibecheck/tests/claim_review_gate_change.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "review-summary-reads-plainly"
+says = "The review's summary says a claim with an edited test was not judged without a trailing outcome, counts the BLOCKS line among its findings instead of repeating how many are open, gives no exit code for a failing old test, and ends a committed review with Review committed. instead of commit ids and evidence lines."
+depends_on = ["reviewer/src/review.rs", "reviewer/src/findings.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test review_summary_wording --locked"
+files = ["crates/vibecheck/tests/review_summary_wording.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
