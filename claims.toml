@@ -1739,3 +1739,18 @@ run = "cargo test -p vibecheck-behavior --test records_core --locked"
 files = ["behavior/tests/records_core.rs", "behavior/Cargo.toml", "Cargo.lock"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+# Seen landing ac5f66da: an edited kept claim's test failed on the old code as
+# it should, but its old test failed on the new code, and verify said the
+# edited test "did not fail the way fails_with says", which was untrue.
+[[claim]]
+id = "refused-edited-test-names-the-real-reason"
+says = "When a change edits a kept claim's test and that test fails on the old code the way its fails_with says, but the claim does not hold on the new code, verify still refuses it and says the edited test failed as it should and that the old test (or the test) fails on the new code, instead of saying the edited test did not fail the right way."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_edited_test_wording --locked"
+files = ["crates/vibecheck/tests/claim_edited_test_wording.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

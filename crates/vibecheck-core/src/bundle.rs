@@ -346,20 +346,25 @@ impl KeptRecord {
     /// Its edited test failed on the old code the way an assertion fails,
     /// and both its tests pass now.
     pub fn shown_again(&self, p: &ClaimsRecord) -> bool {
-        holds(self)
-            && self.rerun.as_ref().is_some_and(|r| {
-                let (unchanged, setup) = match &r.origin {
-                    Some(o) => (o.unchanged, o.setup.as_slice()),
-                    None => (p.base_unchanged, p.base_setup.as_slice()),
-                };
-                failed_on_old_code(
-                    unchanged,
-                    setup,
-                    &r.before,
-                    &r.fails_with,
-                    r.matched_line.as_deref(),
-                )
-            })
+        holds(self) && self.edited_failed_on_old_code(p)
+    }
+
+    /// Its edited test failed on the old code the way an assertion fails,
+    /// whether or not the claim holds now.
+    pub fn edited_failed_on_old_code(&self, p: &ClaimsRecord) -> bool {
+        self.rerun.as_ref().is_some_and(|r| {
+            let (unchanged, setup) = match &r.origin {
+                Some(o) => (o.unchanged, o.setup.as_slice()),
+                None => (p.base_unchanged, p.base_setup.as_slice()),
+            };
+            failed_on_old_code(
+                unchanged,
+                setup,
+                &r.before,
+                &r.fails_with,
+                r.matched_line.as_deref(),
+            )
+        })
     }
 }
 

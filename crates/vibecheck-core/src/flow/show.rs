@@ -196,6 +196,18 @@ fn kept_text(c: &ClaimsRecord, k: &KeptRecord) -> String {
                 "failed, as it should: {}",
                 r.matched_line.as_deref().unwrap_or_default()
             )
+        } else if k.edited_failed_on_old_code(c) {
+            // It did fail the right way; the claim is refused because it
+            // does not hold on the new code, so say that instead.
+            let why = if succeeded(&k.after) {
+                "its old test fails on the new code"
+            } else {
+                "its test fails on the new code"
+            };
+            format!(
+                "failed, as it should: {}; but {why}, so it is not shown again",
+                r.matched_line.as_deref().unwrap_or_default()
+            )
         } else {
             format!(
                 "{} without failing the way {:?} says, so the edited test does not show the change",
