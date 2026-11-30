@@ -1,0 +1,17 @@
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-fb27c2ea2cd3-060ffc346005cd9e/gate/core)
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-fb27c2ea2cd3-060ffc346005cd9e/simulation)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-fb27c2ea2cd3-060ffc346005cd9e/gate/cli)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-fb27c2ea2cd3-060ffc346005cd9e/crates/vibecheck)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 29.92s
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-fb27c2ea2cd3-060ffc346005cd9e/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.95s
+     Running tests/simulation_records.rs (target/debug/build/vibecheck-audit/c2144f45fb5b474d/out/simulation_records-c2144f45fb5b474d)
+
+running 1 test
+test simulation_records_are_rechecked_offline has been running for over 60 seconds
+test simulation_records_are_rechecked_offline ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 70.70s
+

@@ -1,0 +1,107 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-fb27c2ea2cd3-060ffc346005cd9e-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-fb27c2ea2cd3-060ffc346005cd9e-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-fb27c2ea2cd3-060ffc346005cd9e-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-fb27c2ea2cd3-060ffc346005cd9e-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-fb27c2ea2cd3-060ffc346005cd9e-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-fb27c2ea2cd3-060ffc346005cd9e-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-fb27c2ea2cd3-060ffc346005cd9e-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-fb27c2ea2cd3-060ffc346005cd9e-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-fb27c2ea2cd3-060ffc346005cd9e-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.46s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/62f5b72ff9011e7b/out/claim_adopt-62f5b72ff9011e7b)
+
+running 1 test
+test github_artifacts_downloaded_where_uploaded_run_after_their_maker ... FAILED
+
+failures:
+
+---- github_artifacts_downloaded_where_uploaded_run_after_their_maker stdout ----
+
+thread 'github_artifacts_downloaded_where_uploaded_run_after_their_maker' (1981171) panicked at crates/vibecheck/tests/claim_adopt.rs:780:5:
+CLAIM-FAILED: a job that downloads another job's artifact was not checked after it:
+vibecheck adopt: 3 CI jobs that check merges; 1 mirrored by vibecheck, 0 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [~] NOT YET             ci.yml / build
+      0 runs agree (none of them a failure both caught); 5 needed
+  [ ] NOT MIRRORED        ci.yml / site
+      - step "Run actions/download-artifact@v4": it needs files another CI job made
+      - step "Run test -f dist/made.txt": it runs after a step that needs files another CI job made, which vibecheck can't bring in
+  [ ] NOT MIRRORED        ci.yml / flat
+      - step "Run actions/download-artifact@v4": it needs files another CI job made
+      - step "Run test -f made.txt": it runs after a step that needs files another CI job made, which vibecheck can't bring in
+Left out, since they decide nothing: 3 checkout steps, 1 upload or report step
+
+Side by side
+  CI results not read (--no-github)
+
+Files
+  wrote vibecheck.toml: 0 setup steps and 1 check, from CI
+  added .vibecheck/ to .gitignore (commit it)
+  runs here are signed with key df2dc4c305eeecce
+  wrote claims.toml: no claims yet, and one example
+  wrote AGENTS.md: how agents check changes and write claims
+
+Next
+  1. Review what vibecheck adopt wrote and commit it (git add vibecheck.toml claims.toml AGENTS.md .gitignore), then check it with: vibecheck --nothing-to-show "adds vibecheck". Adding vibecheck changes no behavior, so it has no claim; the reason says so.
+  2. For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.
+  3. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+not proven:
+  - that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will
+  - that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all
+  - that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services
+  - that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run
+
+--- stderr ---
+
+version = 0
+# Written by `vibecheck adopt` from .github/workflows/. Each step names the
+# CI job and step it mirrors. Edit freely: `vibecheck adopt` finds CI's
+# steps here by their commands, so a reworded check stops counting as one.
+# Checks run one at a time; raise `parallel` once they can share a machine.
+parallel = 1
+
+[env]
+pass = ["PATH", "HOME", "LANG"]
+cache_dirs = []
+
+# CI: ci.yml / build / Run mkdir -p dist && cp status.txt dist/made.txt
+[[check]]
+id = "build-run-mkdir-p-dist-cp-status-txt-dist-made-txt"
+kind = "check"
+run = 'export CI=true GIT_CONFIG_GLOBAL="$(git rev-parse --absolute-git-dir 2>/dev/null || mktemp -d)/vibecheck-ci-gitconfig" && { [ -f "$GIT_CONFIG_GLOBAL" ] || cat "$HOME/.gitconfig" > "$GIT_CONFIG_GLOBAL" 2>/dev/null || true; } && mkdir -p dist && cp status.txt dist/made.txt'
+required = true
+timeout_secs = 900
+
+vibecheck: PASS: nothing else broke, change not shown
+  head d5d1d5e7a55891ceddf2ea21a9f1ed747b0aafe3 (tree e82429962c25c5ce47ed1c8fe84b5f8dddd0d718)
+  base 33adcfc7ffbc41dd900be22afd07491b27f879d4
+  change: 4 files, +100 -0; vibecheck.toml CHANGED, review it
+  build-run-mkdir-p-dist-cp-status-txt-dist-made-txt ok                0.0s  required  logs/build-run-mkdir-p-dist-cp-status-txt-dist-made-txt.log
+  no new claim; reason given (self-reported): adopting CI
+not proven:
+  - that the checks are meaningful (a test that asserts nothing still passes)
+  - that the bundle was not forged by something with access to the signing key
+  - that the environment was hermetic (global toolchain, network, and shared caches can differ from CI)
+  - the repo URL and the agent session id, which are self-reported
+  - that the change to vibecheck.toml did not weaken the checks
+  - that the change really has nothing to show (the reason is self-reported)
+  - that the change does what it was meant to do
+bundle: /tmp/vibecheck-claim-adopt-gh-art-1981170/repo/.vibecheck/out/d5d1d5e7a55891ceddf2ea21a9f1ed747b0aafe3/attestation.json
+
+--- stderr ---
+vibecheck: checking d5d1d5e7a55891ceddf2ea21a9f1ed747b0aafe3 in /tmp/vibecheck-claim-adopt-gh-art-1981170/home/.cache/vibecheck/worktrees/vibecheck-d5d1d5e7a558-deab190a17d66b75
+vibecheck: running build-run-mkdir-p-dist-cp-status-txt-dist-made-txt: export CI=true GIT_CONFIG_GLOBAL="$(git rev-parse --absolute-git-dir 2>/dev/null || mktemp -d)/vibecheck-ci-gitconfig" && { [ -f "$GIT_CONFIG_GLOBAL" ] || cat "$HOME/.gitconfig" > "$GIT_CONFIG_GLOBAL" 2>/dev/null || true; } && mkdir -p dist && cp status.txt dist/made.txt
+vibecheck: proof committed as 1f5453280aef
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    github_artifacts_downloaded_where_uploaded_run_after_their_maker
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.15s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

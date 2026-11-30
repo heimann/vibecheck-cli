@@ -1,0 +1,9 @@
+   Compiling vibecheck-behavior v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-fb27c2ea2cd3-060ffc346005cd9e/behavior)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.59s
+     Running tests/contract6.rs (target/debug/build/vibecheck-behavior/06ec41ae1d9f873b/out/contract6-06ec41ae1d9f873b)
+
+running 1 test
+test an_unchanged_claim_is_broken_by_any_difference ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.25s
+

@@ -1,0 +1,10 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-fb27c2ea2cd3-060ffc346005cd9e/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.57s
+     Running tests/claim_login_session.rs (target/debug/build/vibecheck/970c6dd049b5036c/out/claim_login_session-970c6dd049b5036c)
+
+running 2 tests
+test a_check_that_prints_the_session_key_gets_no_committed_proof ... ok
+test an_agent_session_signs_the_proof_verify_commits ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
