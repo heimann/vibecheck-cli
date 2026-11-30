@@ -1,0 +1,25 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3ca0a777ec57-7ccad444014d8d63-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3ca0a777ec57-7ccad444014d8d63-base/crates/vibecheck-result)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3ca0a777ec57-7ccad444014d8d63-base/crates/vibecheck-core)
+   Compiling vibecheck-runtime v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3ca0a777ec57-7ccad444014d8d63-base/runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.10s
+     Running tests/records_core.rs (target/debug/build/vibecheck-runtime/63a57014c06a7202/out/records_core-63a57014c06a7202)
+
+running 1 test
+test records_are_signed_so_the_core_checker_accepts_them ... FAILED
+
+failures:
+
+---- records_are_signed_so_the_core_checker_accepts_them stdout ----
+
+thread 'records_are_signed_so_the_core_checker_accepts_them' (984254) panicked at runtime/tests/records_core.rs:133:29:
+CLAIM-FAILED: the core's checker refused the record: does not match vibecheck/evidence/v1: missing field `signature`
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    records_are_signed_so_the_core_checker_accepts_them
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p vibecheck-runtime --test records_core`

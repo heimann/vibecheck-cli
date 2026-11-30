@@ -1,0 +1,9 @@
+   Compiling vibecheck-proof v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3ca0a777ec57-7ccad444014d8d63/proofs)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
+     Running tests/core_accepts_tests.rs (target/debug/build/vibecheck-proof/e8511c3afa2b6f00/out/core_accepts_tests-e8511c3afa2b6f00)
+
+running 1 test
+test a_test_record_from_vibecheck_proof_passes_the_core_checker ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
