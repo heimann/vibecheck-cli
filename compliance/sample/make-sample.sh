@@ -103,11 +103,13 @@ verify() {
   if [ "$code" -gt 1 ]; then cat "$WORK/verify-$1.err" >&2; echo "vibecheck verify exited $code" >&2; exit 1; fi
   if [ -n "$LEDGER" ]; then
     # Send the run to the ledger, then keep its receipt with the record.
+    # submit commits it itself; an older vibecheck only saved it.
     local head dir
     head=$(git rev-parse HEAD^)
     dir=".vibecheck/out/$head"
     VIBECHECK_LEDGER_TOKEN="$LEDGER_TOKEN" "$VC" submit "$dir" --ledger "$LEDGER" >/dev/null
-    git add -f "$dir/receipt.json" && git commit -qm "vibecheck: ledger receipt for $head"
+    git add -f "$dir/receipt.json"
+    git diff --cached --quiet || git commit -qm "vibecheck: ledger receipt for $head"
   fi
   if [ "$code" -eq 0 ]; then git branch -f landed HEAD; fi
 }
