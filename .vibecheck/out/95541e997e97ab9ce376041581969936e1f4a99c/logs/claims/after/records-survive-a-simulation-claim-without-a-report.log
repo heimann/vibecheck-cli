@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-95541e997e97-dc285338363b52f7/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+     Running tests/claim_records_sim_driver.rs (target/debug/build/vibecheck/89bf35a031c1189c/out/claim_records_sim_driver-89bf35a031c1189c)
+
+running 1 test
+test a_simulation_claim_without_a_report_does_not_drop_the_other_records ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+

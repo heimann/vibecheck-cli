@@ -1,0 +1,10 @@
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-95541e997e97-dc285338363b52f7/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+     Running tests/claim_logs_unchecked_fail.rs (target/debug/build/vibecheck/6f4fdbead2f4b4d5/out/claim_logs_unchecked_fail-6f4fdbead2f4b4d5)
+
+running 1 test
+test a_run_a_formatter_failed_still_shows_its_log_marked_as_unchecked ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
