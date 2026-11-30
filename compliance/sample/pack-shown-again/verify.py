@@ -1291,14 +1291,39 @@ class Checker:
             except Failure as e:
                 rejected[sha] = str(e)
                 continue
-            if os.path.exists(os.path.join(directory, "receipt.json")):
+            names = ["receipt.json"] if os.path.exists(os.path.join(directory, "receipt.json")) else []
+            if os.path.isdir(os.path.join(directory, "attempts")):
+                names += [f"attempts/{n}" for n in sorted(os.listdir(os.path.join(directory, "attempts")))]
+            found = []
+            for name in names:
                 try:
-                    self.receipts[sha] = check_receipt(self.read(f"evidence/{sha}/receipt.json"), data)
+                    found.append((name, check_receipt(self.read(f"evidence/{sha}/{name}"), data)))
                 except Failure as e:
-                    self.bad(f"record {sha[:12]}: receipt does not check out: {e}")
+                    self.bad(f"record {sha[:12]}: {name} does not check out: {e}")
+            if found:
+                self.choose_receipt(sha, found)
         self.ok(f"{len(accepted)} records re-checked and counted, {len(rejected)} not counted, "
                 f"{len(self.receipts)} with a valid ledger receipt")
         return accepted, rejected
+
+    def choose_receipt(self, sha, found):
+        """The receipt that decides a run, by the exporter's rule: a pinned re-run that disagreed, then one
+        that agreed, then one that could not run (a ledger retries only those), then a countersignature.
+        Every other pinned re-run that could not run is an earlier failed attempt."""
+        ledger = self.ledger_keys()
+        def rank(r):
+            if ledger is None or r[0] not in ledger:
+                return 1
+            if r[2] is None:
+                return 2
+            return {"disagrees": 5, "agrees": 4}.get(r[2]["outcome"], 3)
+        best = max(range(len(found)), key=lambda i: (rank(found[i][1]), -i))
+        if best != 0 and found[0][0] == "receipt.json":
+            self.notes.append(f"note: record {sha[:12]}: {found[best][0]} says more than receipt.json and decides it")
+        self.receipts[sha] = found[best][1]
+        self.failed_attempts[sha] = sum(
+            1 for i, (_, r) in enumerate(found)
+            if i != best and rank(r) >= 2 and r[2] is not None and r[2]["outcome"] == "could_not_run")
 
     def records(self):
         """Per-claim evidence records the pack copied, each re-checked, with its ledger receipt; and claims.json's definitions."""
@@ -1464,6 +1489,14 @@ class Checker:
             if r and ledger is not None and r[0] in ledger and r[2] and r[2]["outcome"] == "disagrees":
                 return "fail"  # the ledger re-ran it and got a different answer
             return b["result"]
+        for a in data["accepted"]:
+            mine = self.failed_attempts.get(a["bundle"], 0)
+            said = a.get("failed_rerun_attempts", 0)
+            if said < mine and not self.args.ledger_key:
+                self.bad(f"pack says record {a['bundle'][:12]} had {said} failed re-run attempts; this check finds {mine}")
+            elif said != mine:
+                self.notes.append(f"note: record {a['bundle'][:12]}: pack says {said} failed re-run attempts, "
+                                  f"this check finds {mine} with the ledger keys you pinned")
         for c in data["commits"]:
             runs = [outcome(sha, b) for sha, b in accepted.items() if b["subject"]["tree_hash"] == c["tree"]]
             passed = any(r == "pass" for r in runs)
@@ -1570,6 +1603,7 @@ def main():
     ch = Checker(args.pack, args)
     ch.producer = producer
     ch.receipts = {}
+    ch.failed_attempts = {}
     try:
         public = ch.manifest()
         accepted, rejected = ch.bundles(producer)

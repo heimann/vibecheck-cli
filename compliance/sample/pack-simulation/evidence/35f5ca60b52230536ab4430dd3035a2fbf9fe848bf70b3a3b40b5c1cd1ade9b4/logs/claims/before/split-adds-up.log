@@ -1,0 +1,12 @@
+vibecheck-sim: base seed 920492155487178375, 1000 cases per property, 1 kept failures
+  | kept case split_mg(1, 12) fails again: ModuleNotFoundError: No module named 'schedule'
+  | split-adds-up failed on case 1: split_mg(2047, 3): ModuleNotFoundError: No module named 'schedule'
+vibecheck-sim-report: {"t": "start", "property": "split-adds-up", "runner": "vibecheck-sim-sample-python", "seed": "1098586091", "cases": 1000}
+vibecheck-sim-report: {"t": "regression", "property": "split-adds-up", "id": "308228be4d3098aa", "outcome": "fail", "message": "ModuleNotFoundError: No module named 'schedule'"}
+vibecheck-sim-report: {"t": "failure", "property": "split-adds-up", "seed": "1098586091", "case": 1, "input": "split_mg(2047, 3)", "shrinks": 0, "replay": {"total": 2047, "times": 3}, "message": "ModuleNotFoundError: No module named 'schedule'"}
+vibecheck-sim-report: {"t": "end", "property": "split-adds-up", "passed": 0, "discarded": 0, "failed": 1, "labels": {}, "digest": "c927ea4da4774172fe92bd5c3db145093706e9668adc0b7b931b6f3eccb4adc0", "checkpoints": {"1": "c927ea4da4774172fe92bd5c3db145093706e9668adc0b7b931b6f3eccb4adc0"}}
+vibecheck-sim: 1 new failures, not added to split.sim-regressions.jsonl; to keep them, run `vibecheck-sim keep LOG split.sim-regressions.jsonl` with this log, or run again with VIBECHECK_SIM_KEEP=1
+vibecheck-sim: split-adds-up (vibecheck-sim-sample-python, seed 1098586091): 0 passed, 0 discarded
+vibecheck-sim: FAIL split-adds-up: failed on case 1 (seed 1098586091), shrunk in 0 steps to: split_mg(2047, 3)
+    ModuleNotFoundError: No module named 'schedule'
+vibecheck-sim: FAIL split-adds-up: kept failure 308228be4d3098aa (split_mg(1, 12)) fails again: ModuleNotFoundError: No module named 'schedule'

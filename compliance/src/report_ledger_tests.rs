@@ -46,6 +46,7 @@ fn run(sha: &str, pinned: Option<Option<&str>>) -> Evidence {
             signer: Signer::Unvouched,
         },
         receipt: Some((vec![], Ok(receipt))),
+        attempts: vec![],
     }
 }
 

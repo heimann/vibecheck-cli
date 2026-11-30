@@ -155,29 +155,7 @@ fn runs_section(o: &mut String, input: &PackInput<'_>) {
             vibecheck_core::keys::Signer::Unvouched => "key not pinned",
             _ => "pinned key",
         };
-        let ledger = match c
-            .evidence
-            .iter()
-            .find(|e| e.sha256 == sha)
-            .and_then(|e| e.countersigned())
-        {
-            Some(r) => format!(
-                "countersigned by `{}` at {} (checked: {}); {}",
-                &r.ledger_key_id[..12],
-                r.received_at,
-                r.ledger_checked.join(", "),
-                match &r.rerun {
-                    Some((o, why)) if o == "agrees" =>
-                        format!("re-run by the ledger: agrees ({why})"),
-                    Some((o, why)) if o == "disagrees" => {
-                        format!("**re-run by the ledger: DISAGREES, counted as failed** ({why})")
-                    }
-                    Some((_, why)) => format!("not re-run: the ledger could not run it ({why})"),
-                    None => "not re-run".to_string(),
-                }
-            ),
-            None => "self-signed only".to_string(),
-        };
+        let ledger = ledger_cell(c.evidence.iter().find(|e| e.sha256 == sha));
         line(
             o,
             &format!(
@@ -193,6 +171,37 @@ fn runs_section(o: &mut String, input: &PackInput<'_>) {
         );
     }
     o.push('\n');
+}
+
+/// What the ledger did for one counted run, for the runs table.
+fn ledger_cell(e: Option<&crate::collect::Evidence>) -> String {
+    let failed = e.map_or(0, |e| e.failed_attempts());
+    let said = match e.and_then(|e| e.countersigned()) {
+        Some(r) => {
+            format!(
+                "countersigned by `{}` at {} (checked: {}); {}",
+                &r.ledger_key_id[..12],
+                r.received_at,
+                r.ledger_checked.join(", "),
+                match &r.rerun {
+                    Some((o, why)) if o == "agrees" =>
+                        format!("re-run by the ledger: agrees ({why})"),
+                    Some((o, why)) if o == "disagrees" => {
+                        format!("**re-run by the ledger: DISAGREES, counted as failed** ({why})")
+                    }
+                    Some((_, why)) => format!("not re-run: the ledger could not run it ({why})"),
+                    None => "not re-run".to_string(),
+                }
+            ) + &match failed {
+                0 => String::new(),
+                n => {
+                    format!("; {n} earlier re-run attempt(s) could not run (receipts in attempts/)")
+                }
+            }
+        }
+        None => "self-signed only".to_string(),
+    };
+    said
 }
 
 /// Every per-claim evidence record and every counted run's claim states.
@@ -334,13 +343,10 @@ fn ledger_line(c: &Collected) -> String {
         return "Who ran any checks: no run is counted.".to_string();
     }
     // agreed, disagreed, could not run, countersigned only, neither
-    let mut groups: [Vec<&str>; 5] = Default::default();
+    let mut groups: [Vec<String>; 5] = Default::default();
     for (sha, _, _) in &counted {
-        let receipt = c
-            .evidence
-            .iter()
-            .find(|e| e.sha256 == *sha)
-            .and_then(|e| e.countersigned());
+        let evidence = c.evidence.iter().find(|e| e.sha256 == *sha);
+        let receipt = evidence.and_then(|e| e.countersigned());
         let group = match receipt.map(|r| r.rerun.as_ref().map(|(o, _)| o.as_str())) {
             Some(Some("agrees")) => 0,
             Some(Some("disagrees")) => 1,
@@ -348,7 +354,15 @@ fn ledger_line(c: &Collected) -> String {
             Some(None) => 3,
             None => 4,
         };
-        groups[group].push(&sha[..12]);
+        let failed = evidence.map_or(0, |e| e.failed_attempts());
+        groups[group].push(match failed {
+            0 => sha[..12].to_string(),
+            n => format!(
+                "{} after {n} earlier re-run{} that could not run",
+                &sha[..12],
+                if n == 1 { "" } else { "s" }
+            ),
+        });
     }
     let says = [
         "a ledger whose key you pinned re-ran itself and agreed: the same code gave the same result on the ledger's machine, under its own account, though its toolchain, network and caches can differ from the agent's",

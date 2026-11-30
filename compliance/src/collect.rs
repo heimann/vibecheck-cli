@@ -12,7 +12,7 @@ use vibecheck_core::receipt::{self, Receipt, RECEIPT_FILE};
 use vibecheck_core::validate::{check_bundle, parse_strict};
 
 use crate::git::{CommitInfo, Repo};
-use crate::limits::{MAX_BUNDLES, MAX_COMMITS, MAX_PACK_BYTES};
+use crate::limits::{MAX_BUNDLES, MAX_COMMITS, MAX_PACK_BYTES, MAX_RECEIPT_VERSIONS};
 use vibecheck_core::limits::{MAX_BUNDLE_BYTES, MAX_RECEIPT_BYTES};
 
 /// Where committed bundles live at the head commit.
@@ -25,6 +25,9 @@ pub struct Found {
     pub bundle_bytes: Vec<u8>,
     /// Paths relative to the bundle's directory, such as `logs/tests.log`.
     pub files: BTreeMap<String, Vec<u8>>,
+    /// Other `receipt.json` versions this directory held in the history,
+    /// such as a re-run that could not run before a retry replaced it.
+    pub earlier_receipts: Vec<Vec<u8>>,
 }
 
 /// One distinct bundle (by the SHA-256 of its bytes) and what checking it showed.
@@ -37,6 +40,9 @@ pub struct Evidence {
     pub verdict: Checked,
     /// `receipt.json` found beside the bundle, if any, and what checking it showed.
     pub receipt: Option<(Vec<u8>, Result<Receipt, String>)>,
+    /// Every other receipt for this bundle that checks out, found anywhere,
+    /// such as the ledger's earlier re-run attempts. Never the chosen one.
+    pub attempts: Vec<FoundReceipt>,
 }
 
 impl Evidence {
@@ -46,6 +52,19 @@ impl Evidence {
         self.countersigned()
             .and_then(|r| r.rerun.as_ref())
             .map(|(outcome, _)| outcome.as_str())
+    }
+
+    /// Re-runs by a pinned ledger that could not run, other than the
+    /// chosen receipt: attempts before the one that decided the run.
+    pub fn failed_attempts(&self) -> usize {
+        self.attempts
+            .iter()
+            .filter(|(_, r)| {
+                r.as_ref().is_ok_and(|r| {
+                    r.pinned && r.rerun.as_ref().is_some_and(|(o, _)| o == "could_not_run")
+                })
+            })
+            .count()
     }
 
     /// Countersigned by a ledger key the exporter pinned.
@@ -233,12 +252,44 @@ fn committed_bundles(repo: &Repo, head: &str) -> Result<Vec<Found>, String> {
             .or_default()
             .insert(name.to_string(), blob);
     }
+    let mut history: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (path, blob) in repo.file_history(head, OUT_DIR)? {
+        let dir = path
+            .strip_prefix(&prefix)
+            .and_then(|rest| rest.strip_suffix(&format!("/{RECEIPT_FILE}")));
+        if let Some(dir) = dir.filter(|d| !d.contains('/')) {
+            let blobs = history.entry(dir.to_string()).or_default();
+            if !blobs.contains(&blob) {
+                blobs.push(blob);
+            }
+        }
+    }
     let mut found = Vec::new();
     for (dir, blobs) in dirs {
         let source = format!("{head}:{OUT_DIR}/{dir}");
-        if let Some(f) = read_found(repo, source, &blobs)? {
-            found.push(f);
+        let current = blobs.get(RECEIPT_FILE).cloned();
+        let Some(mut f) = read_found(repo, source, &blobs)? else {
+            continue;
+        };
+        let earlier: Vec<&String> = history
+            .get(&dir)
+            .map(|h| h.iter().filter(|b| Some(*b) != current.as_ref()).collect())
+            .unwrap_or_default();
+        if earlier.len() > MAX_RECEIPT_VERSIONS {
+            return Err(format!(
+                "{OUT_DIR}/{dir}/{RECEIPT_FILE} has more than {MAX_RECEIPT_VERSIONS} earlier versions"
+            ));
         }
+        for blob in earlier {
+            let bytes = repo.blob(blob)?;
+            if bytes.len() as u64 > MAX_RECEIPT_BYTES {
+                return Err(format!(
+                    "an earlier {OUT_DIR}/{dir}/{RECEIPT_FILE} is larger than {MAX_RECEIPT_BYTES} bytes"
+                ));
+            }
+            f.earlier_receipts.push(bytes);
+        }
+        found.push(f);
     }
     Ok(found)
 }
@@ -287,6 +338,7 @@ fn read_found(
         source,
         bundle_bytes,
         files,
+        earlier_receipts: Vec::new(),
     }))
 }
 
@@ -298,35 +350,42 @@ fn check_all(
     let mut by_hash: BTreeMap<String, Evidence> = BTreeMap::new();
     for f in found {
         let sha256 = sha256_hex(&f.bundle_bytes);
-        let found_receipt = f
+        let found_receipts: Vec<FoundReceipt> = f
             .files
             .get(RECEIPT_FILE)
-            .map(|bytes| checked_receipt(bytes, &f.bundle_bytes, ledger_keys));
+            .into_iter()
+            .chain(&f.earlier_receipts)
+            .map(|bytes| checked_receipt(bytes, &f.bundle_bytes, ledger_keys))
+            .collect();
         if let Some(e) = by_hash.get_mut(&sha256) {
             e.sources.push(f.source);
-            offer_receipt(e, found_receipt);
+            for r in found_receipts {
+                offer_receipt(e, Some(r));
+            }
             continue;
         }
         if by_hash.len() == MAX_BUNDLES {
             return Err(format!("more than {MAX_BUNDLES} bundles"));
         }
         let (verdict, logs) = check_one(&f, trust);
-        by_hash.insert(
-            sha256.clone(),
-            Evidence {
-                sha256,
-                sources: vec![f.source],
-                bytes: f.bundle_bytes,
-                logs,
-                verdict,
-                receipt: found_receipt,
-            },
-        );
+        let mut e = Evidence {
+            sha256: sha256.clone(),
+            sources: vec![f.source],
+            bytes: f.bundle_bytes,
+            logs,
+            verdict,
+            receipt: None,
+            attempts: Vec::new(),
+        };
+        for r in found_receipts {
+            offer_receipt(&mut e, Some(r));
+        }
+        by_hash.insert(sha256, e);
     }
     Ok(by_hash.into_values().collect())
 }
 
-type FoundReceipt = (Vec<u8>, Result<Receipt, String>);
+pub type FoundReceipt = (Vec<u8>, Result<Receipt, String>);
 
 fn checked_receipt(bytes: &[u8], bundle: &[u8], ledger_keys: &[TrustedKey]) -> FoundReceipt {
     let unpinned = receipt::check_unpinned(bytes, bundle);
@@ -339,12 +398,15 @@ fn checked_receipt(bytes: &[u8], bundle: &[u8], ledger_keys: &[TrustedKey]) -> F
 }
 
 /// How much a receipt says, on the safe side: a pinned re-run that
-/// disagreed outranks one that agreed, which outranks a plain
-/// countersignature, which outranks an unpinned or broken receipt.
+/// disagreed outranks one that agreed, which outranks one that could not
+/// run (the ledger retries only those, so an answer is always the later
+/// one), which outranks a plain countersignature, which outranks an
+/// unpinned or broken receipt.
 fn receipt_rank(r: Option<&FoundReceipt>) -> u8 {
     match r {
         Some((_, Ok(r))) if r.pinned => match r.rerun.as_ref().map(|(o, _)| o.as_str()) {
-            Some("disagrees") => 4,
+            Some("disagrees") => 5,
+            Some("agrees") => 4,
             Some(_) => 3,
             None => 2,
         },
@@ -353,10 +415,26 @@ fn receipt_rank(r: Option<&FoundReceipt>) -> u8 {
     }
 }
 
-/// Keeps whichever receipt for this bundle says the most, by `receipt_rank`.
+/// Keeps whichever receipt for this bundle says the most, by `receipt_rank`,
+/// as the one that decides the run, and every other receipt that checks out
+/// in `attempts`. A ledger re-runs a run again only after a re-run that
+/// could not run, so a later answer outranks every earlier failed attempt,
+/// and a disagreement outranks everything: nothing found reads cleaner.
 fn offer_receipt(e: &mut Evidence, found: Option<FoundReceipt>) {
-    if receipt_rank(found.as_ref()) > receipt_rank(e.receipt.as_ref()) {
-        e.receipt = found;
+    let Some(found) = found else {
+        return;
+    };
+    let same = |a: &FoundReceipt| a.0 == found.0;
+    if e.receipt.as_ref().is_some_and(same) || e.attempts.iter().any(same) {
+        return;
+    }
+    let keep = if receipt_rank(Some(&found)) > receipt_rank(e.receipt.as_ref()) {
+        e.receipt.replace(found)
+    } else {
+        Some(found)
+    };
+    if let Some(r) = keep.filter(|r| r.1.is_ok()) {
+        e.attempts.push(r);
     }
 }
 
@@ -529,6 +607,7 @@ mod tests {
                 signer: Signer::Unvouched,
             },
             receipt: Some((vec![], Ok(receipt))),
+            attempts: vec![],
         }
     }
 

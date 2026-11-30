@@ -1,0 +1,14 @@
+test_caps_at_maximum (test_cap.CapTest.test_caps_at_maximum) ... ERROR
+
+======================================================================
+ERROR: test_caps_at_maximum (test_cap.CapTest.test_caps_at_maximum)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp.OHeggZ8iHP/home/.cache/vibecheck/worktrees/vibecheck-f3e26e3737ce-379eae8a3ca5bc0c-base/test_cap.py", line 6, in test_caps_at_maximum
+    from dose import capped_dose_mg
+ImportError: cannot import name 'capped_dose_mg' from 'dose' (/tmp/tmp.OHeggZ8iHP/home/.cache/vibecheck/worktrees/vibecheck-f3e26e3737ce-379eae8a3ca5bc0c-base/dose.py)
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (errors=1)

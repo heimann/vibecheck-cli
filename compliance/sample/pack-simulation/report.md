@@ -1,8 +1,8 @@
 # Change evidence report
 
 Repository: https://example.com/sample/dose-calculator.git (as git reports it; self-reported)  
-Range: `d7337fa09d85a360bea2d63b7c9a49e3fb277375..4b5d8da86acfeae1d4adf84736e31baaada18d73`  
-Generated: 2026-11-30T08:04:15.348Z
+Range: `ccd70f433f61fe9727a71ae26da2cdd3f6514a77..a1e1b04a55ef7e7d4c67f890c1969bcbd458ecb7`  
+Generated: 2026-11-30T08:58:12.387Z
 
 ## In short
 
@@ -117,22 +117,22 @@ Author, date and message are what git records, typed by whoever committed. "Reco
 
 | Commit | Code (tree) | Author (self-reported) | Message | Evidence |
 |---|---|---|---|---|
-| `cbe55823bb51` | `1bcda448c37a` | coding agent <agent@example.com> | Split a daily dose into whole-milligram doses | checks passed on this exact code (1 run) |
-| `58e07e42fe62` | `1bcda448c37a` | coding agent <agent@example.com> | vibecheck: pass for cbe55823bb51 | records only; checks passed on this exact code (1 run) |
-| `2c41f3b342eb` | `1bcda448c37a` | coding agent <agent@example.com> | vibecheck: ledger receipts for cbe55823bb51 | records only; checks passed on this exact code (1 run) |
-| `4b5d8da86acf` | `1bcda448c37a` | coding agent <agent@example.com> | vibecheck: ledger receipt for cbe55823bb51eb362db4026ce088896dd9b73df4 | records only; checks passed on this exact code (1 run) |
+| `c23e60298f5a` | `1bcda448c37a` | coding agent <agent@example.com> | Split a daily dose into whole-milligram doses | checks passed on this exact code (1 run) |
+| `f5ff895b4bd2` | `1bcda448c37a` | coding agent <agent@example.com> | vibecheck: pass for c23e60298f5a | records only; checks passed on this exact code (1 run) |
+| `1838cd3c594b` | `1bcda448c37a` | coding agent <agent@example.com> | vibecheck: ledger receipt for c23e60298f5a | records only; checks passed on this exact code (1 run) |
+| `a1e1b04a55ef` | `1bcda448c37a` | coding agent <agent@example.com> | vibecheck: ledger receipts for c23e60298f5a | records only; checks passed on this exact code (1 run) |
 
 ### Runs counted
 
 | Record | Code (tree) | Result | Checks | Finished | Signer | Ledger |
 |---|---|---|---|---|---|---|
-| `bd3e601b5a94` | `1bcda448c37a` | pass | tests ok, compile ok | 2026-11-30T08:04:08.571Z | `f79869022d3c` (pinned key) | countersigned by `e9613292d200` at 2026-11-30T08:04:09.096Z (checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed); not re-run |
+| `35f5ca60b522` | `1bcda448c37a` | pass | tests ok, compile ok | 2026-11-30T08:58:05.661Z | `788fa228a632` (pinned key) | countersigned by `e9613292d200` at 2026-11-30T08:58:06.178Z (checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed); not re-run |
 
 ## Each claim
 
 Claim states come from the gate's own claim graph at each run's exact code, with every evidence record checked by the same checker the gate uses. Trust is shown beside each record and never rounded up.
 
-### Run `bd3e601b5a94`
+### Run `35f5ca60b522`
 
 | Claim | State | Counted evidence | Still missing |
 |---|---|---|---|
@@ -150,7 +150,7 @@ None.
 
 ## What this evidence does not show
 
-- Who ran the checks, for every run no pinned ledger re-ran and agreed on. The signing key sits on the machine the agent uses, so anything with that key could have signed these records, and the agent chose what the checks are. Of the 1 counted run, 1 (bd3e601b5a94) a pinned ledger countersigned without re-running: that shows when it received each one and that it has not changed since, not who ran it.
+- Who ran the checks, for every run no pinned ledger re-ran and agreed on. The signing key sits on the machine the agent uses, so anything with that key could have signed these records, and the agent chose what the checks are. Of the 1 counted run, 1 (35f5ca60b522) a pinned ledger countersigned without re-running: that shows when it received each one and that it has not changed since, not who ran it.
 - That any person reviewed or approved any change. vibecheck does not record approvals; take them from the code host.
 - That the checks are meaningful. A test that asserts nothing still passes, and a check's kind label is whatever the repo wrote.
 - That each change does what it was meant to. At most, that a claim's test failed before the change and passes after; the agent wrote both the sentence and the test.

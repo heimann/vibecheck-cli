@@ -1,8 +1,8 @@
 # Change evidence report
 
 Repository: https://example.com/sample/dose-calculator.git (as git reports it; self-reported)  
-Range: `bd3aa7bb5784d1581b049bbd8c4f461aff876790..c8ec2613168640d2be40886d463b80059294089b`  
-Generated: 2026-11-30T08:04:14.594Z
+Range: `0420cc2eda489bbe90414fd2d4753dd32690eb5c..9c09fcb631c1e1ec280d338a3b4afe1ced21715f`  
+Generated: 2026-11-30T08:58:11.625Z
 
 ## In short
 
@@ -117,26 +117,26 @@ Author, date and message are what git records, typed by whoever committed. "Reco
 
 | Commit | Code (tree) | Author (self-reported) | Message | Evidence |
 |---|---|---|---|---|
-| `9432740b4f6d` | `50320c1483e9` | coding agent <agent@example.com> | Cap a dose at its maximum | checks passed on this exact code (1 run) |
-| `47f61a360e9b` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: pass for 9432740b4f6d | records only; checks passed on this exact code (1 run) |
-| `40ad322f67e9` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: ledger receipts for 9432740b4f6d | records only; checks passed on this exact code (1 run) |
-| `5fa0088b8061` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: ledger receipt for 9432740b4f6da76af0c0e2bcdeb593df40cbbc29 | records only; checks passed on this exact code (1 run) |
-| `124e1a2b08ce` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck review for 5fa0088b8061 | records only; checks passed on this exact code (1 run) |
-| `b2c2ca0c34ce` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: review evidence for dose-is-capped | records only; checks passed on this exact code (1 run) |
-| `acdbdcb6c4e6` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: review evidence for the first change, with verified sessions | records only; checks passed on this exact code (1 run) |
-| `c8ec26131686` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: ledger receipts for review 1 | records only; checks passed on this exact code (1 run) |
+| `f3e26e3737ce` | `50320c1483e9` | coding agent <agent@example.com> | Cap a dose at its maximum | checks passed on this exact code (1 run) |
+| `a0efcfa81b06` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: pass for f3e26e3737ce | records only; checks passed on this exact code (1 run) |
+| `9025b938d62c` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: ledger receipt for f3e26e3737ce | records only; checks passed on this exact code (1 run) |
+| `798797dd6df7` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: ledger receipts for f3e26e3737ce | records only; checks passed on this exact code (1 run) |
+| `dbe47efe4250` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck review for 798797dd6df7 | records only; checks passed on this exact code (1 run) |
+| `9f2b7fd15398` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: review evidence for dose-is-capped | records only; checks passed on this exact code (1 run) |
+| `85c9121d8318` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: review evidence for the first change, with verified sessions | records only; checks passed on this exact code (1 run) |
+| `9c09fcb631c1` | `50320c1483e9` | coding agent <agent@example.com> | vibecheck: ledger receipts for review 1 | records only; checks passed on this exact code (1 run) |
 
 ### Runs counted
 
 | Record | Code (tree) | Result | Checks | Finished | Signer | Ledger |
 |---|---|---|---|---|---|---|
-| `9c7599897349` | `50320c1483e9` | pass | tests ok, compile ok | 2026-11-30T08:03:59.330Z | `f79869022d3c` (pinned key) | countersigned by `e9613292d200` at 2026-11-30T08:03:59.659Z (checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed); not re-run |
+| `c25099458d5a` | `50320c1483e9` | pass | tests ok, compile ok | 2026-11-30T08:57:56.309Z | `788fa228a632` (pinned key) | countersigned by `e9613292d200` at 2026-11-30T08:57:56.694Z (checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed); not re-run |
 
 ## Each claim
 
 Claim states come from the gate's own claim graph at each run's exact code, with every evidence record checked by the same checker the gate uses. Trust is shown beside each record and never rounded up.
 
-### Run `9c7599897349`
+### Run `c25099458d5a`
 
 | Claim | State | Counted evidence | Still missing |
 |---|---|---|---|
@@ -151,7 +151,7 @@ None.
 
 ## What this evidence does not show
 
-- Who ran the checks, for every run no pinned ledger re-ran and agreed on. The signing key sits on the machine the agent uses, so anything with that key could have signed these records, and the agent chose what the checks are. Of the 1 counted run, 1 (9c7599897349) a pinned ledger countersigned without re-running: that shows when it received each one and that it has not changed since, not who ran it.
+- Who ran the checks, for every run no pinned ledger re-ran and agreed on. The signing key sits on the machine the agent uses, so anything with that key could have signed these records, and the agent chose what the checks are. Of the 1 counted run, 1 (c25099458d5a) a pinned ledger countersigned without re-running: that shows when it received each one and that it has not changed since, not who ran it.
 - That any person reviewed or approved any change. vibecheck does not record approvals; take them from the code host.
 - That the checks are meaningful. A test that asserts nothing still passes, and a check's kind label is whatever the repo wrote.
 - That each change does what it was meant to. At most, that a claim's test failed before the change and passes after; the agent wrote both the sentence and the test.

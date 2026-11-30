@@ -101,6 +101,7 @@ timeout_secs = 900
 # runs with no key (unsigned, as before) and adds a case with a key, which
 # must be signed, so it fails on the old code. The old claim's records are
 # left in place; they name a claim no longer defined, so nothing counts them.
+
 [[claim]]
 id = "comparison-finds-undeclared-behavior"
 says = "Comparing old and new code on the same inputs reports every difference no new or reworded claim declared as a finding, and never counts noisy parts or inputs that did not run on both as behaving the same."
@@ -1725,6 +1726,7 @@ timeout_secs = 900
 # The README said evidence add would sign comparison records; it never did,
 # so a comparison record could not be stored (as with runtime records,
 # fixed by runtime-records-pass-core-checker).
+
 [[claim]]
 id = "comparison-records-pass-core-checker"
 says = "A comparison record vibecheck-behavior compare writes is signed with this machine's vibecheck key and accepted by the core's shared evidence checker, so vibecheck evidence add can store it beside the code."
@@ -1743,6 +1745,7 @@ timeout_secs = 900
 # Seen landing ac5f66da: an edited kept claim's test failed on the old code as
 # it should, but its old test failed on the new code, and verify said the
 # edited test "did not fail the way fails_with says", which was untrue.
+
 [[claim]]
 id = "refused-edited-test-names-the-real-reason"
 says = "When a change edits a kept claim's test and that test fails on the old code the way its fails_with says, but the claim does not hold on the new code, verify still refuses it and says the edited test failed as it should and that the old test (or the test) fails on the new code, instead of saying the edited test did not fail the right way."
@@ -1752,5 +1755,17 @@ required_strength = "shown"
 [claim.test]
 run = "cargo test -p vibecheck --test claim_edited_test_wording --locked"
 files = ["crates/vibecheck/tests/claim_edited_test_wording.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "audit-pack-reads-retried-reruns"
+says = "When a ledger re-ran one run several times (re-runs that could not run, then one that agreed or disagreed), the audit pack decides the run by the later answer, counts a disagreement as failed, never lets an earlier could-not-run hide that answer, carries every earlier attempt and names how many in its report and commits.json; the pack's own checker recomputes the choice and refuses a pack that undercounts failed attempts, even re-signed."
+depends_on = ["compliance/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo build -p vibecheck --locked && cargo test -p vibecheck-audit --test rerun_attempts --locked"
+files = ["compliance/tests/rerun_attempts.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900

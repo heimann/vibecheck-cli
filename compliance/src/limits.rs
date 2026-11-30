@@ -13,3 +13,5 @@ pub const MAX_PACK_FILES: usize = 200_000;
 pub const MAX_CONTROLS: usize = 512;
 /// Contract evidence records found at the head.
 pub const MAX_RECORDS: usize = 20_000;
+/// Earlier versions of one run's `receipt.json` read from history.
+pub const MAX_RECEIPT_VERSIONS: usize = 64;

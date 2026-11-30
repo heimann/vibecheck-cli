@@ -146,6 +146,35 @@ impl Repo {
         self.git(&["cat-file", "blob", id])
     }
 
+    /// Every blob each file under `dir` has held in `head`'s history, by
+    /// path, newest first, as `(path, blob)` from one `git log --raw`.
+    pub fn file_history(&self, head: &str, dir: &str) -> Result<Vec<(String, String)>, String> {
+        let out = self.git(&[
+            "log",
+            "--format=",
+            "--raw",
+            "-z",
+            "--no-abbrev",
+            "--no-renames",
+            "--end-of-options",
+            head,
+            "--",
+            dir,
+        ])?;
+        let mut found = Vec::new();
+        let mut fields = out.split(|b| *b == 0).filter(|e| !e.is_empty());
+        while let Some(meta) = fields.next() {
+            let meta = std::str::from_utf8(meta).map_err(|_| "git printed a non-UTF-8 line")?;
+            let path = fields.next().ok_or("bad git log --raw line")?;
+            let path = std::str::from_utf8(path).map_err(|_| "git printed a non-UTF-8 path")?;
+            let blob = meta.split(' ').nth(3).ok_or("bad git log --raw line")?;
+            if blob.bytes().any(|b| b != b'0') {
+                found.push((path.to_string(), blob.to_string()));
+            }
+        }
+        Ok(found)
+    }
+
     /// Refs under `prefix`, such as `refs/vibecheck/results/`.
     pub fn refs(&self, prefix: &str) -> Result<Vec<String>, String> {
         let out = self.line(&["for-each-ref", "--format=%(refname)", prefix])?;

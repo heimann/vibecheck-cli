@@ -1,8 +1,8 @@
 # Change evidence report
 
 Repository: https://example.com/sample/dose-calculator.git (as git reports it; self-reported)  
-Range: `510747c56316a789cb0bb25946eaf132718f3ec7..2d48e5597451c77068155f061e102cd2218e1edd`  
-Generated: 2026-11-30T08:04:14.912Z
+Range: `a00f69d394021ef5efbad47a0f3c2c3cc9b27ef5..222567639e90fbfe92e576c7269d4a4192f7fc92`  
+Generated: 2026-11-30T08:58:11.948Z
 
 ## In short
 
@@ -117,31 +117,31 @@ Author, date and message are what git records, typed by whoever committed. "Reco
 
 | Commit | Code (tree) | Author (self-reported) | Message | Evidence |
 |---|---|---|---|---|
-| `66734c28fbde` | `dfb8cc0785ca` | coding agent <agent@example.com> | Round doses to the nearest half milligram | checks passed on this exact code (1 run) |
-| `db4fd13d4163` | `dfb8cc0785ca` | coding agent <agent@example.com> | vibecheck: pass for 66734c28fbde | records only; checks passed on this exact code (1 run) |
-| `a80b6bb1c805` | `dfb8cc0785ca` | coding agent <agent@example.com> | vibecheck: ledger receipts for 66734c28fbde | records only; checks passed on this exact code (1 run) |
-| `d07f047e1aaa` | `dfb8cc0785ca` | coding agent <agent@example.com> | vibecheck: ledger receipt for 66734c28fbde91277bfa1362fc0d3484181c7166 | records only; checks passed on this exact code (1 run) |
-| `9c9a6cfe9217` | `dfb8cc0785ca` | coding agent <agent@example.com> | vibecheck review for d07f047e1aaa | records only; checks passed on this exact code (1 run) |
-| `c120ddbae3fe` | `dfb8cc0785ca` | coding agent <agent@example.com> | vibecheck: review evidence for dose-is-capped | records only; checks passed on this exact code (1 run) |
-| `4cd07a73d466` | `dfb8cc0785ca` | coding agent <agent@example.com> | vibecheck: review evidence for half-mg-rounding | records only; checks passed on this exact code (1 run) |
-| `2d48e5597451` | `dfb8cc0785ca` | coding agent <agent@example.com> | vibecheck: ledger receipts for review 3 | records only; checks passed on this exact code (1 run) |
+| `4fd53135be6f` | `dfb8cc0785ca` | coding agent <agent@example.com> | Round doses to the nearest half milligram | checks passed on this exact code (1 run) |
+| `5e755f5972ee` | `dfb8cc0785ca` | coding agent <agent@example.com> | vibecheck: pass for 4fd53135be6f | records only; checks passed on this exact code (1 run) |
+| `6026ca7ec3f4` | `dfb8cc0785ca` | coding agent <agent@example.com> | vibecheck: ledger receipt for 4fd53135be6f | records only; checks passed on this exact code (1 run) |
+| `e7a29a76a54c` | `dfb8cc0785ca` | coding agent <agent@example.com> | vibecheck: ledger receipts for 4fd53135be6f | records only; checks passed on this exact code (1 run) |
+| `1aa1caa9f645` | `dfb8cc0785ca` | coding agent <agent@example.com> | vibecheck review for e7a29a76a54c | records only; checks passed on this exact code (1 run) |
+| `ea4cdeb30816` | `dfb8cc0785ca` | coding agent <agent@example.com> | vibecheck: review evidence for dose-is-capped | records only; checks passed on this exact code (1 run) |
+| `537a08a51d20` | `dfb8cc0785ca` | coding agent <agent@example.com> | vibecheck: review evidence for half-mg-rounding | records only; checks passed on this exact code (1 run) |
+| `222567639e90` | `dfb8cc0785ca` | coding agent <agent@example.com> | vibecheck: ledger receipts for review 3 | records only; checks passed on this exact code (1 run) |
 
 ### Runs counted
 
 | Record | Code (tree) | Result | Checks | Finished | Signer | Ledger |
 |---|---|---|---|---|---|---|
-| `102f96f9b3f2` | `dfb8cc0785ca` | pass | tests ok, compile ok | 2026-11-30T08:04:00.815Z | `f79869022d3c` (pinned key) | countersigned by `e9613292d200` at 2026-11-30T08:04:01.211Z (checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed); not re-run |
+| `bc5fc7e46cf5` | `dfb8cc0785ca` | pass | tests ok, compile ok | 2026-11-30T08:57:57.859Z | `788fa228a632` (pinned key) | countersigned by `e9613292d200` at 2026-11-30T08:57:58.250Z (checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed); not re-run |
 
 ## Each claim
 
 Claim states come from the gate's own claim graph at each run's exact code, with every evidence record checked by the same checker the gate uses. Trust is shown beside each record and never rounded up.
 
-### Run `102f96f9b3f2`
+### Run `bc5fc7e46cf5`
 
 | Claim | State | Counted evidence | Still missing |
 |---|---|---|---|
-| dose-is-capped | broken | review broken - (countersigned) | evidence about this change: it touched code this claim depends on and only the claim's existing test cases ran, which says nothing about the new code (old_cases_only); add a test case that covers the change, or other evidence at this code; evidence that a test passes on this code (checked), at least self-signed; a fix: review evidence (.vibecheck/evidence/dose-is-capped/a8a9600c462188ee319f2655109caa0bd0eadfc92ec1585770f57a2918cadaf5/record.json) says it does not hold |
-| half-mg-rounding | broken | review broken - (countersigned) | a fix: review evidence (.vibecheck/evidence/half-mg-rounding/0fa68805889da28a7bd2fbff0c3a1796a1f401c11df089026d86669a5674b53b/record.json) says it does not hold |
+| dose-is-capped | broken | review broken - (countersigned) | evidence about this change: it touched code this claim depends on and only the claim's existing test cases ran, which says nothing about the new code (old_cases_only); add a test case that covers the change, or other evidence at this code; evidence that a test passes on this code (checked), at least self-signed; a fix: review evidence (.vibecheck/evidence/dose-is-capped/17acbb172167f7b46b1666231145118c3c5e0af85e0fbcf73fdd29bdc57222e5/record.json) says it does not hold |
+| half-mg-rounding | broken | review broken - (countersigned) | a fix: review evidence (.vibecheck/evidence/half-mg-rounding/c66621aff4ed926b34bfbd99cf906a844eb2d2504cfd85d9c03df0befe935b4b/record.json) says it does not hold |
 
 6 evidence records found at the head, 6 check out.
 
@@ -152,7 +152,7 @@ None.
 
 ## What this evidence does not show
 
-- Who ran the checks, for every run no pinned ledger re-ran and agreed on. The signing key sits on the machine the agent uses, so anything with that key could have signed these records, and the agent chose what the checks are. Of the 1 counted run, 1 (102f96f9b3f2) a pinned ledger countersigned without re-running: that shows when it received each one and that it has not changed since, not who ran it.
+- Who ran the checks, for every run no pinned ledger re-ran and agreed on. The signing key sits on the machine the agent uses, so anything with that key could have signed these records, and the agent chose what the checks are. Of the 1 counted run, 1 (bc5fc7e46cf5) a pinned ledger countersigned without re-running: that shows when it received each one and that it has not changed since, not who ran it.
 - That any person reviewed or approved any change. vibecheck does not record approvals; take them from the code host.
 - That the checks are meaningful. A test that asserts nothing still passes, and a check's kind label is whatever the repo wrote.
 - That each change does what it was meant to. At most, that a claim's test failed before the change and passes after; the agent wrote both the sentence and the test.
@@ -160,6 +160,6 @@ None.
 - That this code was deployed. The pack has no deploy records.
 - That the range is complete. Only commits in base..head are examined, and a pack can be withheld or made again; only a ledger would prevent that.
 - Times, author names, commit messages, the repo URL and agent session ids, which are self-reported.
-- That the change kept these claims: dose-is-capped in run 102f96f9b3f2. Each one's test still passes, but the change touched code the claim depends on, so the pass covers only the cases the test already had (old cases only), and no other evidence at that code (such as a review) makes up for it. They count as not shown for the change.
-- That these claims hold: dose-is-capped, half-mg-rounding in run 102f96f9b3f2. A valid evidence record at that code says they do not, which outweighs any passing run.
+- That the change kept these claims: dose-is-capped in run bc5fc7e46cf5. Each one's test still passes, but the change touched code the claim depends on, so the pass covers only the cases the test already had (old cases only), and no other evidence at that code (such as a review) makes up for it. They count as not shown for the change.
+- That these claims hold: dose-is-capped, half-mg-rounding in run bc5fc7e46cf5. A valid evidence record at that code says they do not, which outweighs any passing run.
 

@@ -141,6 +141,14 @@ pub fn build(input: &PackInput<'_>, key: &SigningKey) -> Result<Pack, String> {
         if let Some((bytes, Ok(_))) = &e.receipt {
             pack.add(format!("{dir}/{RECEIPT_FILE}"), bytes.clone())?;
         }
+        // Every other receipt for this run, such as re-runs that could not
+        // run before a retry answered, so the reader sees them too.
+        for (bytes, _) in &e.attempts {
+            pack.add(
+                format!("{dir}/attempts/{}.json", sha256_hex(bytes)),
+                bytes.clone(),
+            )?;
+        }
         let Checked::Accepted { bundle, .. } = &e.verdict else {
             continue;
         };
@@ -299,6 +307,7 @@ pub fn commits_json(c: &Collected) -> Value {
                 "countersigned_by": e.countersigned().map(|r| r.ledger_key_id.clone()),
                 "ledger_checked": e.countersigned().map(|r| r.ledger_checked.clone()),
                 "rerun": e.countersigned().and_then(|r| r.rerun.as_ref()).map(|(outcome, why)| json!({"outcome": outcome, "reason": why})),
+                "failed_rerun_attempts": e.failed_attempts(),
                 "found_at": e.sources,
             })),
             Checked::Rejected { .. } => None,

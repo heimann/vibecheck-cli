@@ -1,8 +1,8 @@
 # Change evidence report
 
 Repository: https://example.com/sample/dose-calculator.git (as git reports it; self-reported)  
-Range: `89d2349db1e6d915cc4ead7171810616ba710669..d9f72a22440c9ac2753c61dc7254ab5ac20391f7`  
-Generated: 2026-11-30T08:04:16.417Z
+Range: `3fdd0ea6417fad2ff8b1e3b6bcfda6a051a53cc8..9c9eb1701a38dd49cc59687d230e2cd54324fe86`  
+Generated: 2026-11-30T08:58:13.351Z
 
 ## In short
 
@@ -117,22 +117,22 @@ Author, date and message are what git records, typed by whoever committed. "Reco
 
 | Commit | Code (tree) | Author (self-reported) | Message | Evidence |
 |---|---|---|---|---|
-| `859a9a7873dc` | `4ace3b6338a7` | coding agent <agent@example.com> | Cover a small maximum in the cap test | checks passed on this exact code (1 run) |
-| `b08078e2b1c3` | `4ace3b6338a7` | coding agent <agent@example.com> | vibecheck: pass for 859a9a7873dc | records only; checks passed on this exact code (1 run) |
-| `0c43997c4e79` | `4ace3b6338a7` | coding agent <agent@example.com> | vibecheck: ledger receipts for 859a9a7873dc | records only; checks passed on this exact code (1 run) |
-| `d9f72a22440c` | `4ace3b6338a7` | coding agent <agent@example.com> | vibecheck: ledger receipt for 859a9a7873dc70a523bd59d06d873a4df1d94788 | records only; checks passed on this exact code (1 run) |
+| `2adf4eb4817c` | `4ace3b6338a7` | coding agent <agent@example.com> | Cover a small maximum in the cap test | checks passed on this exact code (1 run) |
+| `5705bc439b1d` | `4ace3b6338a7` | coding agent <agent@example.com> | vibecheck: pass for 2adf4eb4817c | records only; checks passed on this exact code (1 run) |
+| `b07266381ef0` | `4ace3b6338a7` | coding agent <agent@example.com> | vibecheck: ledger receipt for 2adf4eb4817c | records only; checks passed on this exact code (1 run) |
+| `9c9eb1701a38` | `4ace3b6338a7` | coding agent <agent@example.com> | vibecheck: ledger receipts for 2adf4eb4817c | records only; checks passed on this exact code (1 run) |
 
 ### Runs counted
 
 | Record | Code (tree) | Result | Checks | Finished | Signer | Ledger |
 |---|---|---|---|---|---|---|
-| `da253a2f7f98` | `4ace3b6338a7` | pass | tests ok, compile ok | 2026-11-30T08:04:12.785Z | `f79869022d3c` (pinned key) | countersigned by `e9613292d200` at 2026-11-30T08:04:13.306Z (checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed); not re-run |
+| `1f6866cc850e` | `4ace3b6338a7` | pass | tests ok, compile ok | 2026-11-30T08:58:09.802Z | `788fa228a632` (pinned key) | countersigned by `e9613292d200` at 2026-11-30T08:58:10.318Z (checked: canonical_form, producer_signature, outcome_recomputed, logs_hashed); not re-run |
 
 ## Each claim
 
 Claim states come from the gate's own claim graph at each run's exact code, with every evidence record checked by the same checker the gate uses. Trust is shown beside each record and never rounded up.
 
-### Run `da253a2f7f98`
+### Run `1f6866cc850e`
 
 | Claim | State | Counted evidence | Still missing |
 |---|---|---|---|
@@ -149,7 +149,7 @@ None.
 
 ## What this evidence does not show
 
-- Who ran the checks, for every run no pinned ledger re-ran and agreed on. The signing key sits on the machine the agent uses, so anything with that key could have signed these records, and the agent chose what the checks are. Of the 1 counted run, 1 (da253a2f7f98) a pinned ledger countersigned without re-running: that shows when it received each one and that it has not changed since, not who ran it.
+- Who ran the checks, for every run no pinned ledger re-ran and agreed on. The signing key sits on the machine the agent uses, so anything with that key could have signed these records, and the agent chose what the checks are. Of the 1 counted run, 1 (1f6866cc850e) a pinned ledger countersigned without re-running: that shows when it received each one and that it has not changed since, not who ran it.
 - That any person reviewed or approved any change. vibecheck does not record approvals; take them from the code host.
 - That the checks are meaningful. A test that asserts nothing still passes, and a check's kind label is whatever the repo wrote.
 - That each change does what it was meant to. At most, that a claim's test failed before the change and passes after; the agent wrote both the sentence and the test.
@@ -157,5 +157,5 @@ None.
 - That this code was deployed. The pack has no deploy records.
 - That the range is complete. Only commits in base..head are examined, and a pack can be withheld or made again; only a ledger would prevent that.
 - Times, author names, commit messages, the repo URL and agent session ids, which are self-reported.
-- Anything about checks that did not run because none of the files they list changed: docs in run da253a2f7f98. They count for nothing; the pack re-checks that each skip followed the rule (the check config did not change and no changed file matches the check's list), but the list is the repo's guess at what the check depends on.
+- Anything about checks that did not run because none of the files they list changed: docs in run 1f6866cc850e. They count for nothing; the pack re-checks that each skip followed the rule (the check config did not change and no changed file matches the check's list), but the list is the repo's guess at what the check depends on.
 

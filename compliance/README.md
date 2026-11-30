@@ -18,7 +18,13 @@ keys allowed to have produced evidence. `--key` (default
 keys: a run counts as countersigned only with a valid `receipt.json` beside the bundle
 from one of them. `vibecheck submit` saves that receipt in the working copy
 and does not commit it, so the export also reads it there, but only for a
-bundle the repository holds: nothing in the working copy adds a run. A receipt shows what the ledger received
+bundle the repository holds: nothing in the working copy adds a run.
+A ledger retries a re-run that could not run, and each new receipt replaces
+`receipt.json`; the export also reads the earlier versions from git history.
+The receipt that decides a run is, in order: a pinned re-run that disagreed
+(the run counts as failed), one that agreed, one that could not run, a plain
+countersignature. Every other receipt goes in the pack under the run's
+`attempts/`, and the report names how many re-runs could not run first. A receipt shows what the ledger received
 and when; it never counts as someone else running the checks.
 
 Per-claim evidence records under `.vibecheck/evidence/` at the head (the test

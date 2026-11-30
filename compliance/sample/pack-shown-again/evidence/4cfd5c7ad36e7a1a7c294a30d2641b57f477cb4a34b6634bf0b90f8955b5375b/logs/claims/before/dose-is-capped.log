@@ -1,0 +1,16 @@
+test_caps_at_maximum (test_cap.CapTest.test_caps_at_maximum) ... ok
+test_rejects_a_negative_maximum (test_cap.CapTest.test_rejects_a_negative_maximum) ... FAIL
+
+======================================================================
+FAIL: test_rejects_a_negative_maximum (test_cap.CapTest.test_rejects_a_negative_maximum)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp.OHeggZ8iHP/home/.cache/vibecheck/worktrees/vibecheck-c18fb09bb206-14533215d093a424-base/test_cap.py", line 11, in test_rejects_a_negative_maximum
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+FAILED (failures=1)
