@@ -274,7 +274,7 @@ fn keep_server_key(w: &World, url: &str, statement: Option<&Value>) -> Result<St
     let short = key.key_id.get(..12).unwrap_or_default().to_string();
     if known.iter().any(|k| k.key_id == key.key_id) {
         return Ok(format!(
-            "ok: the team server's key ({short}) was already trusted here\n"
+            "the team server's key ({short}) was already trusted here\n"
         ));
     }
     let mut text = before;
@@ -288,7 +288,7 @@ fn keep_server_key(w: &World, url: &str, statement: Option<&Value>) -> Result<St
     w.fs.write_atomic(&file, text.as_bytes(), false)
         .map_err(internal)?;
     Ok(format!(
-        "ok: trusting the team server's key ({short}) for its countersignatures, saved to {}\n",
+        "trusting the team server's key ({short}) for its countersignatures, saved to {}\n",
         file.display()
     ))
 }
@@ -313,10 +313,10 @@ fn logout(w: &World, args: &ServerArgs) -> Result<Exit, Stop> {
         )
     });
     save(w, &all)?;
-    let mut out = format!("ok: removed the saved login for {url}\n");
+    let mut out = format!("removed the saved login for {url}\n");
     match answer {
-        Ok((200 | 204, _)) => out.push_str("ok: the server revoked the token\n"),
-        Ok((401, _)) => out.push_str("ok: the server no longer accepted the token\n"),
+        Ok((200 | 204, _)) => out.push_str("the team server revoked the token\n"),
+        Ok((401, _)) => out.push_str("the team server no longer accepted the token\n"),
         Ok((status, body)) => out.push_str(&format!(
             "warning: the server did not revoke the token (HTTP {status}: {})\n",
             reason(&body)
@@ -404,7 +404,7 @@ fn team_add(w: &World, args: &TeamAddArgs) -> Result<Exit, Stop> {
         }
         if let Some(role) = json_of(&body)?["members"][&login]["role"].as_str() {
             return Ok(pass(format!(
-                "ok: @{login} is already in team {team} on {url}, as {role}; nothing changed\n"
+                "@{login} is already in team {team} on {url}, as {role}; nothing changed\n"
             )));
         }
         let target = format!("{url}/v1/teams/{team}/members/{login}");
@@ -418,7 +418,7 @@ fn team_add(w: &World, args: &TeamAddArgs) -> Result<Exit, Stop> {
             ));
         }
         Ok(pass(format!(
-            "ok: added @{login} to team {team} on {url} as a member; they join by running \
+            "added @{login} to team {team} on {url} as a member; they join by running \
              `vibecheck login --server {url} --team {team}`\n"
         )))
     })
@@ -451,7 +451,7 @@ fn watch(w: &World, args: &WatchArgs) -> Result<Exit, Stop> {
             n => format!("{n} minutes"),
         };
         Ok(pass(format!(
-            "ok: watching {app} ({}) every {every}: the team server checks {app_url} \
+            "watching {app} ({}) every {every}: the team server checks {app_url} \
              against the claims on {}, and accepts only the key {RUNTIME_KEYS_FILE} lists there now\n",
             args.environment, args.git_ref
         )))
