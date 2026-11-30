@@ -142,7 +142,11 @@ pub fn run(w: &World, args: &ClaimsArgs) -> Exit {
     let stdout = if args.json {
         format!("{}\n", report.json)
     } else {
-        format!("{}{}", why.unwrap_or_default(), text(&report.json))
+        format!(
+            "{}{}",
+            why.unwrap_or_default(),
+            text(&report.json, args.gate)
+        )
     };
     let code = if args.gate && !report.ready {
         EXIT_FAIL

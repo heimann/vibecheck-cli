@@ -136,9 +136,15 @@ fn read_claims(
 ) -> Vec<Defined> {
     match claims_file_at(repo, head, file) {
         Ok(Some(c)) if !c.is_empty() => c,
-        Ok(_) => {
+        Ok(Some(_)) => {
             reasons.push(format!(
-                "there is no {file} with a claim in it, so nothing is claimed"
+                "{file} has no claims yet; a change ships once it has one that holds"
+            ));
+            Vec::new()
+        }
+        Ok(None) => {
+            reasons.push(format!(
+                "there is no {file} yet; a change ships once it has a claim that holds"
             ));
             Vec::new()
         }
@@ -355,26 +361,9 @@ fn record_flags(found: &Found, base: Option<&Base>) -> Vec<String> {
     flags
 }
 
-/// The report in plain words, for people.
-pub fn text(v: &Value) -> String {
-    let g = &v["gate"];
-    let mut out = format!(
-        "{} at {}\n",
-        if g["ready"] == true {
-            "READY"
-        } else {
-            "NOT READY"
-        },
-        v["commit"].as_str().unwrap_or_default()
-    );
-    out.push_str(&format!(
-        "claims from: {}\n",
-        v["claims_file"].as_str().unwrap_or(CLAIMS_FILE)
-    ));
-    out.push_str(&format!(
-        "run bundle for this exact code: {}\n",
-        g["run_bundle"].as_str().unwrap_or_default()
-    ));
+/// One line per claim with its state, and the records behind it.
+fn claim_lines(v: &Value) -> String {
+    let mut out = String::new();
     for c in v["claims"].as_array().into_iter().flatten() {
         let labels: Vec<String> = c["strengths"]
             .as_array()
@@ -396,12 +385,55 @@ pub fn text(v: &Value) -> String {
         ));
         if !labels.is_empty() {
             out.push_str(&format!(
-                "                  evidence: {}\n",
+                "                  records: {}\n",
                 labels.join(", ")
             ));
         }
     }
-    let reasons = g["reasons"].as_array().cloned().unwrap_or_default();
+    out
+}
+
+/// The report in plain words, for people. `gate` heads it with READY or
+/// NOT READY; `vibecheck claims` lists the claims and decides nothing.
+pub fn text(v: &Value, gate: bool) -> String {
+    let g = &v["gate"];
+    let commit = v["commit"].as_str().unwrap_or_default();
+    let claims = v["claims"].as_array().map_or(0, Vec::len);
+    let mut out = String::new();
+    if gate {
+        out.push_str(&format!(
+            "{} at {}\n",
+            if g["ready"] == true {
+                "READY"
+            } else {
+                "NOT READY"
+            },
+            commit.get(..12).unwrap_or(commit)
+        ));
+    } else if claims == 0 {
+        return "No claims yet. Add one with your next change.\n".to_string();
+    }
+    let file = v["claims_file"].as_str().unwrap_or(CLAIMS_FILE);
+    if file != CLAIMS_FILE {
+        out.push_str(&format!("claims from: {file}\n"));
+    }
+    if gate {
+        out.push_str(&format!(
+            "last run of this code: {}\n",
+            match g["run_bundle"].as_str().unwrap_or_default() {
+                "pass" => "PASSED",
+                "fail" => "FAILED",
+                "missing" => "NOT RUN",
+                other => other,
+            }
+        ));
+    }
+    out.push_str(&claim_lines(v));
+    let reasons = if gate {
+        g["reasons"].as_array().cloned().unwrap_or_default()
+    } else {
+        Vec::new()
+    };
     if !reasons.is_empty() {
         out.push_str("why not ready:\n");
     }
@@ -411,9 +443,8 @@ pub fn text(v: &Value) -> String {
     for f in v["flags"].as_array().into_iter().flatten() {
         out.push_str(&format!("flag: {}\n", f.as_str().unwrap_or_default()));
     }
-    out.push_str(
-        "not proven: that each claim's evidence checks what its sentence says; \
-         that the run bundle's signer is who you think, unless keys are pinned\n",
-    );
+    if claims > 0 {
+        out.push_str("not proven: that each claim's test checks what its sentence says\n");
+    }
     out
 }

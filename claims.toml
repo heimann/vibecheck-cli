@@ -2037,3 +2037,18 @@ run = "cargo test -p vibecheck --test claim_submit_plain --locked"
 files = ["crates/vibecheck/tests/claim_submit_plain.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+[[claim]]
+id = "claims-lists-and-gate-decides"
+says = "vibecheck claims lists the claims and, with none, says so in one line without READY or NOT READY; vibecheck gate heads its answer with READY or NOT READY and a short commit id, and says when claims.toml exists but has no claims yet."
+depends_on = ["gate/core/src/report.rs", "crates/vibecheck/src/claims_cmd.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_claims_vs_gate --locked"
+files = ["crates/vibecheck/tests/claim_claims_vs_gate.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# claims and gate text are reworded; the JSON report is unchanged except one reason line.
+[claim.compare]
+declared = ["messages", "error_text"]
