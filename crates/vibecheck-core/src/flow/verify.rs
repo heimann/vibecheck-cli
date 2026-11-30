@@ -209,13 +209,18 @@ fn plan(w: &World, args: &VerifyArgs) -> Result<Plan, Stop> {
             ))
         })?;
     let tree = w.git.tree_of(&repo, &head).map_err(internal)?;
-    let dirty = !args.jj && !w.git.status(&repo, true).map_err(internal)?.is_empty();
+    let status = if args.jj {
+        Vec::new()
+    } else {
+        w.git.status(&repo, true).map_err(internal)?
+    };
+    let dirty = !status.is_empty();
     if dirty && !args.allow_dirty {
-        return Err(Stop::Dirty(
+        return Err(Stop::Dirty(format!(
             "the working tree has uncommitted or untracked changes; commit them, or pass --allow-dirty \
-             (the bundle is then marked dirty and validate rejects it)"
-                .into(),
-        ));
+             (the bundle is then marked dirty and validate rejects it):\n{}",
+            changed_paths(&status)
+        )));
     }
     let suffix = random_suffix(w)?;
     let out_dir = out_dir(args, &cwd, &repo, &head)?;
@@ -922,6 +927,18 @@ fn skip_unchanged(w: &World, config: Config, change: &Change) -> Result<Selected
         },
         skipped,
     })
+}
+
+/// The first few lines of `git status --porcelain`, so a refusal names them.
+fn changed_paths(status: &[u8]) -> String {
+    const SHOWN: usize = 10;
+    let text = String::from_utf8_lossy(status);
+    let lines: Vec<&str> = text.split(['\n', '\0']).filter(|l| !l.is_empty()).collect();
+    let mut out: Vec<String> = lines.iter().take(SHOWN).map(|l| format!("  {l}")).collect();
+    if lines.len() > SHOWN {
+        out.push(format!("  ... and {} more", lines.len() - SHOWN));
+    }
+    out.join("\n")
 }
 
 /// What ran in the new code's worktree.
