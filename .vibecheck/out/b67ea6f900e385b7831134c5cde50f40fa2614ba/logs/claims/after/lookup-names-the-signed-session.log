@@ -1,0 +1,10 @@
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b67ea6f900e3-0e7e7ae67246ee33/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.91s
+     Running tests/claim_lookup_signed_session.rs (target/debug/build/vibecheck/b4c0afd803553b3d/out/claim_lookup_signed_session-b4c0afd803553b3d)
+
+running 1 test
+test a_lookup_names_the_signed_in_session_and_whether_it_checked_out ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+

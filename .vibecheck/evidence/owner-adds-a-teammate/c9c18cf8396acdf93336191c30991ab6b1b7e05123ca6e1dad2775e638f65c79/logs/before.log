@@ -1,0 +1,66 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b67ea6f900e3-0e7e7ae67246ee33-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b67ea6f900e3-0e7e7ae67246ee33-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b67ea6f900e3-0e7e7ae67246ee33-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b67ea6f900e3-0e7e7ae67246ee33-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b67ea6f900e3-0e7e7ae67246ee33-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b67ea6f900e3-0e7e7ae67246ee33-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b67ea6f900e3-0e7e7ae67246ee33-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b67ea6f900e3-0e7e7ae67246ee33-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-b67ea6f900e3-0e7e7ae67246ee33-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.34s
+     Running tests/claim_team_add.rs (target/debug/build/vibecheck/f98002ccc71cd5d6/out/claim_team_add-f98002ccc71cd5d6)
+
+running 1 test
+test an_owner_adds_a_teammate_and_anyone_else_is_refused ... FAILED
+
+failures:
+
+---- an_owner_adds_a_teammate_and_anyone_else_is_refused stdout ----
+
+thread 'an_owner_adds_a_teammate_and_anyone_else_is_refused' (3450663) panicked at crates/vibecheck/tests/claim_team_add.rs:137:5:
+CLAIM-FAILED: the team's owner could not add a teammate (exit 2, role None):
+
+--- stderr ---
+vibecheck: lookup: unexpected argument "add"
+usage:
+  vibecheck [--rerun] [--json] [verify flags]   check what you're on (skips the run if it is already proven)
+  vibecheck <commit|jj change|branch> [--base <ref>] [--json] [--offline] [--ledger <url> [--ledger-team <team>]]
+  vibecheck explain <commit|jj change|branch> [--claim <id>] [--json] [--offline]
+  vibecheck covers <path>... [--at <commit>] [--json]   which claims depend on these files
+  vibecheck logs <commit|jj change|branch> <check> [--tail <n>]
+  vibecheck history [<branch>] [--since YYYY-MM-DD] [--limit <n>] [--json] [--offline]
+  vibecheck init
+  vibecheck --version
+  vibecheck verify [--base <ref>] [--head <ref>] [--out <dir>] [--session <id>] [--keep-worktree] [--allow-dirty]
+                   [--nothing-to-show <why>]
+  vibecheck show <bundle|commit|branch> [--markdown]
+  vibecheck validate <bundle> [--commit <ref>] [--trusted-key <file>]...
+  vibecheck claims [<commit>] [--base <ref>] [--claims <file>] [--ledger-key <file>]... [--json]   every claim's state, from the evidence in the repo
+  vibecheck gate [<commit>] [--base <ref>] [--claims <file>] [--require self-signed|countersigned|re-run] [--ledger-key <file>]... [--json]
+                   exit 0 only if a passing run bundle covers this exact code and every claim holds
+  vibecheck evidence add <record.json|dir> [--claims <file>]   check a record another tool made, then commit it beside the code
+  vibecheck evidence retire <dir> --reason <why>             move a committed record to .vibecheck/retired/ and commit; flagged for a person
+  vibecheck submit <bundle> --ledger <url> [--ledger-key <file>]... [--wait <secs>]
+                   (token from $VIBECHECK_LEDGER_TOKEN, else from vibecheck login)
+  vibecheck login --server <url> [--team <team> [--create-team]]   sign in, in a browser
+  vibecheck login --server <url> --team <team> --github-actions|--github-token
+                   an agent signs in with no human step; gets a token for one team that can only submit and read
+  vibecheck logout [--server <url>]
+  vibecheck whoami [--server <url>]
+  vibecheck token create <label> [--days <n>] [--read-only] [--server <url>]   an agent token for your team
+  vibecheck adopt [--replay <n>] [--replay-commit <sha>]... [--need <n>] [--runs <n>] [--repo <owner/name>] [--main <branch>]
+                  [--matrix <key=value>]... [--gate [--vibecheck-rev <commit>]] [--no-github] [--json]
+                   from CI to vibecheck: read .github/workflows, write the checks, compare both, say what can switch off
+  vibecheck review [--base <ref>] [--head <ref>] [--session <id>] [--max-mutants <n>]
+                   [--reading <file>] [--packet] [--out <dir>] [--keep-worktree]
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    an_owner_adds_a_teammate_and_anyone_else_is_refused
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_team_add`

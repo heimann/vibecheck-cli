@@ -1,0 +1,8 @@
+claims at b67ea6f900e3, base 503b65cfc83f
+  kept     collection-opens: checked (needs shown)
+  kept     offline-edit-kept: checked, shown_broadly (needs shown_broadly)
+           8723 generated cases (self-reported by the test)
+  kept     own-items-only: checked, shown_broadly (needs shown_broadly)
+           500 generated cases (self-reported by the test)
+  kept     real-click-opens-collection: checked (needs checked)
+logs: /tmp/vibecheck-claims/b67ea6f900e3
