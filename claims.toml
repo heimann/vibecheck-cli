@@ -1594,3 +1594,15 @@ run = "cargo test -p vibecheck --test claim_ledger_key_file --locked"
 files = ["crates/vibecheck/tests/claim_ledger_key_file.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "adopt-reads-toolchain-versions-from-version-files"
+says = "A setup action that reads its version from a file, such as erlef/setup-beam with version-file: .tool-versions, pins that version as one written in the workflow does: a run that recorded another version of the tool is not compared, so a job is never called safe to switch off from runs on another toolchain."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked a_version_file_setup_names_the_toolchain_a_run_must_record"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

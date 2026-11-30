@@ -168,22 +168,18 @@ fn remembered_matrix(config: Option<&str>) -> Vec<(String, String)> {
         .collect()
 }
 
-fn action_on_disk(w: &World, repo: &Path, dir: &str) -> Option<String> {
-    ["action.yml", "action.yaml"].iter().find_map(|f| {
-        w.fs.read(&repo.join(dir).join(f), MAX_WORKFLOW_BYTES)
-            .ok()
-            .and_then(|b| String::from_utf8(b).ok())
-    })
+fn action_on_disk(w: &World, repo: &Path, path: &str) -> Option<String> {
+    w.fs.read(&repo.join(path), MAX_WORKFLOW_BYTES)
+        .ok()
+        .and_then(|b| String::from_utf8(b).ok())
 }
 
-fn action_at(w: &World, repo: &Path, commit: &str, dir: &str) -> Option<String> {
-    ["action.yml", "action.yaml"].iter().find_map(|f| {
-        w.git
-            .read_file_at(repo, commit, &format!("{dir}/{f}"), MAX_WORKFLOW_BYTES)
-            .ok()
-            .flatten()
-            .and_then(|b| String::from_utf8(b).ok())
-    })
+fn action_at(w: &World, repo: &Path, commit: &str, path: &str) -> Option<String> {
+    w.git
+        .read_file_at(repo, commit, path, MAX_WORKFLOW_BYTES)
+        .ok()
+        .flatten()
+        .and_then(|b| String::from_utf8(b).ok())
 }
 
 fn read_text(w: &World, path: &Path, max: u64) -> Result<Option<String>, Stop> {

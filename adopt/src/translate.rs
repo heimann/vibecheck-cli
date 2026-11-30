@@ -117,6 +117,8 @@ impl JobPlan {
 }
 
 /// Reads a local action's `action.yml` (or `.yaml`) by its directory.
+/// Reads a file of the repo, by its repo-relative path, at the code being
+/// planned: local actions and the version files setup actions name.
 pub type ActionSource<'a> = &'a dyn Fn(&str) -> Option<String>;
 
 const MERGE_EVENTS: &[&str] = &["push", "pull_request", "merge_group"];
@@ -203,6 +205,8 @@ struct Scope<'a> {
     inputs: Vec<(String, String)>,
     /// The matrix combination vibecheck runs.
     combo: &'a [(String, String)],
+    /// The repo's files at the code being planned.
+    files: ActionSource<'a>,
 }
 
 /// The matrix combination vibecheck runs: `prefer`'s values where they are
@@ -328,6 +332,7 @@ fn plan_steps(
             env: env.clone(),
             inputs: Vec::new(),
             combo,
+            files: actions,
         };
         overlay(&mut scope.env, &s.env);
         if let Some(path) = s.uses.as_deref().filter(|u| u.starts_with("./")) {
@@ -380,6 +385,7 @@ fn plan_job(w: &Workflow, j: &Job, actions: ActionSource, prefer: &[(String, Str
         env: Vec::new(),
         inputs: Vec::new(),
         combo: &combo,
+        files: actions,
     };
     let template = j.name.clone().filter(|n| n.contains("${{"));
     let display = match &template {
@@ -436,7 +442,10 @@ fn composite(
         }]
     };
     let dir = path.trim_start_matches("./").trim_end_matches('/');
-    let Some(src) = actions(dir) else {
+    let Some(src) = ["action.yml", "action.yaml"]
+        .iter()
+        .find_map(|f| actions(&format!("{dir}/{f}")))
+    else {
         return untranslated(format!("cannot read the local action {path}"));
     };
     let action = match crate::workflow::read_action(&src) {
@@ -467,6 +476,7 @@ fn composite(
             env: scope.env.clone(),
             inputs: inputs.clone(),
             combo: scope.combo,
+            files: scope.files,
         };
         overlay(&mut sc.env, &inner.env);
         let (fate, notes) = step_fate(&sc, inner, &Defaults::default());
@@ -789,7 +799,9 @@ fn toolchain_fate(
         .iter()
         .find(|(k, _)| k == input)
         .map(|(_, v)| v.clone());
-    let pinned = pinned.and_then(|v| fill(sc, &v).ok());
+    let pinned = pinned
+        .and_then(|v| fill(sc, &v).ok())
+        .or_else(|| version_from_file(sc, s, name));
     let major = pinned
         .as_deref()
         .map(|v| v.trim_end_matches(".x").trim_end_matches(".*").to_string());
@@ -803,6 +815,53 @@ fn toolchain_fate(
     Fate::Machine(format!(
         "{name} installs{what} on CI's machine; vibecheck uses this machine's"
     ))
+}
+
+/// Setup actions that read their version from a file: the input naming
+/// it, and the tool's name in a `.tool-versions` file.
+const VERSION_FILES: &[(&str, &str, &str)] = &[
+    ("erlef/setup-beam", "version-file", "elixir"),
+    ("actions/setup-node", "node-version-file", "nodejs"),
+    ("actions/setup-python", "python-version-file", "python"),
+    ("actions/setup-go", "go-version-file", "golang"),
+];
+
+/// The version a setup action reads from the file it names, such as
+/// `elixir 1.20.5-otp-29` in `.tool-versions` or `go 1.22` in `go.mod`;
+/// `None` when the file can't be read here or names no plain version.
+fn version_from_file(sc: &Scope, s: &CiStep, name: &str) -> Option<String> {
+    let (_, input, tool) = VERSION_FILES.iter().find(|v| v.0 == name)?;
+    let path = s.with.iter().find(|(k, _)| k == input).map(|(_, v)| v)?;
+    let path = fill(sc, path).ok()?;
+    let path = path.trim().trim_start_matches("./");
+    if path.is_empty() || path.starts_with('/') || path.split('/').any(|c| c == "..") {
+        return None;
+    }
+    let text = (sc.files)(path)?;
+    let lines = || {
+        text.lines()
+            .map(|l| l.split('#').next().unwrap_or("").trim())
+            .filter(|l| !l.is_empty())
+    };
+    let file = path.rsplit('/').next().unwrap_or(path);
+    let raw = match file {
+        ".tool-versions" => lines().find_map(|l| {
+            let mut w = l.split_whitespace();
+            (w.next() == Some(*tool)).then(|| w.next()).flatten()
+        })?,
+        // setup-go prefers a `toolchain` line, which names another version.
+        "go.mod" if lines().any(|l| l.starts_with("toolchain ")) => return None,
+        "go.mod" => lines().find_map(|l| l.strip_prefix("go "))?,
+        ".nvmrc" | ".node-version" | ".python-version" => lines().next()?,
+        _ => return None,
+    };
+    let v: String = raw
+        .trim()
+        .trim_start_matches('v')
+        .chars()
+        .take_while(|c| c.is_ascii_digit() || *c == '.')
+        .collect();
+    is_plain_version(&v).then_some(v)
 }
 
 fn command_action_fate(
@@ -1503,6 +1562,55 @@ mod tests {
     }
 
     #[test]
+    fn a_version_file_becomes_a_version_check_only_when_it_names_one() {
+        let checks = |action: &str, input: &str, file: &str, text: &str| -> Vec<String> {
+            let src = format!(
+                "on: push\njobs:\n  t:\n    steps:\n      - uses: {action}@v5\n        with:\n          {input}: {file}\n"
+            );
+            let w = read(".github/workflows/ci.yml", &src).unwrap();
+            let files = |p: &str| (p == file).then(|| text.to_string());
+            plan(&[w], &files, &[])[0]
+                .translated()
+                .map(|(_, t)| t.command.clone())
+                .collect()
+        };
+        let go = checks(
+            "actions/setup-go",
+            "go-version-file",
+            "go.mod",
+            "module x\n\ngo 1.22\n",
+        );
+        let pinned_toolchain = checks(
+            "actions/setup-go",
+            "go-version-file",
+            "go.mod",
+            "module x\ngo 1.21\ntoolchain go1.22.3\n",
+        );
+        let nvm = checks(
+            "actions/setup-node",
+            "node-version-file",
+            ".nvmrc",
+            "v20.11.1\n",
+        );
+        let outside = checks(
+            "actions/setup-node",
+            "node-version-file",
+            "../.nvmrc",
+            "20\n",
+        );
+        assert!(
+            go.len() == 1 && go[0].contains("CI uses go 1.22\""),
+            "{go:?}"
+        );
+        assert!(pinned_toolchain.is_empty(), "{pinned_toolchain:?}");
+        assert!(
+            nvm.len() == 1 && nvm[0].contains("CI uses node 20.11.1\""),
+            "{nvm:?}"
+        );
+        assert!(outside.is_empty(), "{outside:?}");
+    }
+
+    #[test]
     fn steps_get_the_fate_they_deserve() {
         let src = "on: [push]\nenv:\n  MIX_ENV: test\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n\
             \x20     - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: '24'\n\
@@ -1605,7 +1713,7 @@ mod tests {
                       inputs:\n  mix-env:\n    required: true\n";
         let p = plan(
             &[w],
-            &|dir| (dir == ".github/actions/setup").then(|| action.to_string()),
+            &|p| (p == ".github/actions/setup/action.yml").then(|| action.to_string()),
             &[],
         );
         let s = &p[0].steps;

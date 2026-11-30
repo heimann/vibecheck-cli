@@ -1098,19 +1098,28 @@ fn a_failure_both_caught_counts_in_a_job_that_starts_services() {
     );
 }
 
-/// CI pins node 22 and failed once; this repo's own vibecheck.toml checks
-/// no node version, and its runs record the `node` on PATH, here a fake
-/// that says `version`.
-fn replays_with_recorded_node(name: &str, version: &str) -> String {
+/// CI pins a toolchain with `setup` and failed once; this repo's own
+/// vibecheck.toml checks no version, and its runs record the `tool` on
+/// PATH, here a fake that prints `says`. `files` are added to the repo.
+fn replays_with_recorded(
+    name: &str,
+    setup: &str,
+    tool: &str,
+    says: &str,
+    files: &[(&str, &str)],
+) -> String {
     let r = Repo::new(name);
     let pinned = WORKFLOW.replace(
         "actions/cache@v4\n        with:\n          path: deps",
-        "actions/setup-node@v4\n        with:\n          node-version: 22",
+        setup,
     );
     r.write(".github/workflows/ci.yml", &pinned);
-    let node = r.root.join("bin/node");
-    std::fs::write(&node, format!("#!/bin/sh\necho {version}\n")).unwrap();
-    std::fs::set_permissions(&node, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    for (f, text) in files {
+        r.write(f, text);
+    }
+    let fake = r.root.join("bin").join(tool);
+    std::fs::write(&fake, format!("#!/bin/sh\necho '{says}'\n")).unwrap();
+    std::fs::set_permissions(&fake, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
     r.write(
         "vibecheck.toml",
         "version = 0\n\n[env]\npass = [\"PATH\", \"HOME\"]\n\n[[check]]\nid = \"tests\"\nkind = \"test\"\nrun = \"MODE=strict ./check.sh\"\nrequired = true\n",
@@ -1122,6 +1131,16 @@ fn replays_with_recorded_node(name: &str, version: &str) -> String {
     let bad = r.commit("broken\n");
     r.ci_said(&[(&bad, "failure"), (&good, "success")]);
     r.vc(&["adopt", "--replay", "5", "--need", "2"]).1
+}
+
+fn replays_with_recorded_node(name: &str, version: &str) -> String {
+    replays_with_recorded(
+        name,
+        "actions/setup-node@v4\n        with:\n          node-version: 22",
+        "node",
+        version,
+        &[],
+    )
 }
 
 #[test]
@@ -1136,6 +1155,29 @@ fn a_recorded_toolchain_version_decides_whether_a_failure_counts() {
             && other.contains("(none of them a failure both caught)"),
         "CLAIM-FAILED: the toolchain version a run recorded did not decide whether its failure counts:\n\
          --- node 22 ---\n{same}\n--- node 20 ---\n{other}"
+    );
+}
+
+#[test]
+fn a_version_file_setup_names_the_toolchain_a_run_must_record() {
+    // As links does: setup-beam reads the version from .tool-versions.
+    let run = |name: &str, says: &str| {
+        replays_with_recorded(
+            name,
+            "erlef/setup-beam@v1\n        with:\n          version-file: .tool-versions\n          version-type: strict",
+            "elixir",
+            says,
+            &[(".tool-versions", "erlang 29.1.2\nelixir 1.20.5-otp-29\n")],
+        )
+    };
+    let same = run("beam-same", "Elixir 1.20.5 (compiled with Erlang/OTP 29)");
+    let other = run("beam-other", "Elixir 1.18.3 (compiled with Erlang/OTP 27)");
+    assert!(
+        line_for(&same, "Unit tests").contains("[+] SAFE TO SWITCH OFF")
+            && line_for(&other, "Unit tests").contains("[~] NOT YET")
+            && other.contains("vibecheck's run there used elixir 1.18.3, and this job uses elixir 1.20.5"),
+        "CLAIM-FAILED: the Elixir version CI read from .tool-versions did not decide whether a run counts:\n\
+         --- elixir 1.20 ---\n{same}\n--- elixir 1.18 ---\n{other}"
     );
 }
 
