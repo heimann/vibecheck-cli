@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use vibecheck_core::claims::{self as defs, CLAIMS_FILE};
+use vibecheck_core::keys::{decode_signing_key, SIGNING_KEY_FILE};
 use vibecheck_runtime::claims::{ClaimsFile, KEYS_FILE, LEGACY_FILE};
 use vibecheck_runtime::judge::{self, PRODUCTION};
 use vibecheck_runtime::limits::{
@@ -136,6 +137,7 @@ fn records(a: &Args, evidence: &[(String, Vec<u8>)]) -> Result<(i32, String), St
     let sources = sources(&claims, evidence);
     let mut out = render::text(&report);
     let now = now_ms()?;
+    let key = signing_key()?;
     for result in &report.claims {
         let d = defined
             .iter()
@@ -149,7 +151,7 @@ fn records(a: &Args, evidence: &[(String, Vec<u8>)]) -> Result<(i32, String), St
             environment: env,
             tool: concat!("vibecheck-runtime ", env!("CARGO_PKG_VERSION")),
         };
-        match record::build(d, result, &subject, &sources, now) {
+        match record::build(d, result, &subject, &sources, now, &key) {
             Ok(bytes) => {
                 let dir = out_dir.join(&result.id).join(record::record_sha256(&bytes));
                 write_record(&dir, &bytes, &sources, evidence)?;
@@ -159,6 +161,23 @@ fn records(a: &Args, evidence: &[(String, Vec<u8>)]) -> Result<(i32, String), St
         }
     }
     Ok((i32::from(!report.clean()), out))
+}
+
+/// This machine's vibecheck key, the one `vibecheck verify` signs with.
+fn signing_key() -> Result<ed25519_dalek::SigningKey, String> {
+    let dir = match std::env::var_os("XDG_CONFIG_HOME") {
+        Some(x) if !x.is_empty() => PathBuf::from(x).join("vibecheck"),
+        _ => PathBuf::from(std::env::var_os("HOME").ok_or("HOME is not set")?)
+            .join(".config/vibecheck"),
+    };
+    let path = dir.join(SIGNING_KEY_FILE);
+    let text = std::fs::read_to_string(&path).map_err(|e| {
+        format!(
+            "cannot read {} ({e}); run `vibecheck init` first",
+            path.display()
+        )
+    })?;
+    decode_signing_key(&text)
 }
 
 fn sources(claims: &ClaimsFile, evidence: &[(String, Vec<u8>)]) -> Vec<Source> {

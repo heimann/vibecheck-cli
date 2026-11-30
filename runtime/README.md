@@ -34,8 +34,10 @@ uncommitted changes, and writes one `vibecheck/evidence/v1` record of kind
 `runtime` per claim: `holds`, `broken` (any violation, under any wording),
 or `inconclusive` (too few checks as worded, or a probe never reported),
 into `<dir>/<claim id>/<record sha256>/`, with the app's signed files beside
-it as logs. A claim with nothing observed at that commit gets no record. Records are
-unsigned, for `vibecheck evidence add` to sign. The body adds
+it as logs. A claim with nothing observed at that commit gets no record. Each
+record is signed with this machine's vibecheck key (the one `vibecheck verify`
+uses; run `vibecheck init` first), so `vibecheck evidence add <dir>` can check
+and commit it beside the code. The body adds
 `environment`, `min_observations`, `observed_as_worded`, `probes` and
 `sources` to the contract's runtime body (contract 3).
 
@@ -45,6 +47,10 @@ the counts, `min_observations` and outcome must follow from them.
 
 Exit 0 when nothing is contradicted and every file is accepted, 1 otherwise,
 2 for usage or a bad claims file.
+
+Adding `[claim.runtime]` to an existing claim changes its definition: verify
+flags "its runtime settings changed" for a person, and the claim's earlier
+test evidence no longer counts, so its test must be shown again.
 
 A repo with no `runtime-keys.toml` is still read from the earlier
 `runtime-claims.toml` (the same keys, plus `[[claim]] id, probes, min_checks,

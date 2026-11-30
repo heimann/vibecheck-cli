@@ -1523,6 +1523,7 @@ timeout_secs = 900
 # as agreeing with CI. This claim is stricter: only what the checks ran, and
 # every old case still holds (a tool that gives no version is left out, and
 # lookups show what was recorded).
+
 [[claim]]
 id = "runs-record-the-tool-versions-the-checks-ran"
 says = "A run's bundle records the version of each common toolchain (elixir, erlang, node, python3, go, rustc) its checks were seen running, from the executable that ran, never from vibecheck's own PATH; a tool no check ran, one seen in more than one version, or one whose version can't be read is left out, and lookups show what was recorded."
@@ -1565,6 +1566,7 @@ timeout_secs = 900
 # Replaces adopt-uses-recorded-toolchain-versions: its test put a fake tool on vibecheck's PATH that no check ran, which a run no longer
 # records. Its test now runs the tool in the check with the other version left on vibecheck's PATH, so every old case holds and it
 # fails on code that records vibecheck's own PATH.
+
 [[claim]]
 id = "adopt-uses-the-toolchain-versions-checks-ran"
 says = "Where CI pins a toolchain version and vibecheck's run has no check of it, the version the run's signed record gives for that tool decides: the same version lets its failure count as one both caught, another version leaves the run not compared, and a tool the record leaves out stays not compared; the version counted is the one the run's checks ran, never one vibecheck's own PATH offers."
@@ -1604,6 +1606,7 @@ timeout_secs = 900
 # Replaces adopt-reads-toolchain-versions-from-version-files: its test relied on the same fake. Its test now runs the tool in the check with
 # the other version left on vibecheck's PATH, so every old case holds and it
 # fails on code that records vibecheck's own PATH.
+
 [[claim]]
 id = "adopt-reads-version-files-against-what-checks-ran"
 says = "A setup action that reads its version from a file, such as erlef/setup-beam with version-file: .tool-versions, pins that version as one written in the workflow does: a run that recorded another version of the tool is not compared, so a job is never called safe to switch off from runs on another toolchain; the version counted is the one the run's checks ran, never one vibecheck's own PATH offers."
@@ -1631,6 +1634,7 @@ timeout_secs = 900
 # Asked for by adopt: records made from 47e550f2 up to 74f3282a hold tool
 # versions from vibecheck's own PATH, written as tools like the fixed ones
 # after them, so no record written as tools can be trusted.
+
 [[claim]]
 id = "old-path-tool-versions-are-not-given-out"
 says = "A run record's tool versions come only from its tools_ran field, the versions seen in the checks; a record written with the older tools field, which from 47e550f2 up to 74f3282a held vibecheck's own PATH, still reads but gives out no versions, and new records write tools_ran only."
@@ -1646,6 +1650,7 @@ timeout_secs = 900
 # Asked for by the ledger thread after the demo's real run: a claim shown
 # before the ledger could re-run records keeps a countersigned "shown" record,
 # and later runs that leave the claim alone earn only "checked (re-run)".
+
 [[claim]]
 id = "gate-says-how-to-reach-re-run"
 says = "When vibecheck gate asks for a trust level the claim's evidence only reaches lower down, its missing line says what that evidence is and how to raise it; for shown evidence it says that waiting will not help and to show the claim again with vibecheck verify --base <a commit from before the claim existed>, then submit that run with --wait to a pinned ledger that re-runs evidence."
@@ -1667,5 +1672,17 @@ required_strength = "shown"
 [claim.test]
 run = "cargo test -p vibecheck-audit --test saved_run_receipts --locked"
 files = ["compliance/tests/saved_run_receipts.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "runtime-records-pass-core-checker"
+says = "A runtime record vibecheck-runtime records writes is signed with this machine's vibecheck key and accepted by the core's shared evidence checker, so vibecheck evidence add can store it beside the code."
+depends_on = ["runtime/src", "crates/vibecheck-core/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-runtime --test records_core --locked"
+files = ["runtime/tests/records_core.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900

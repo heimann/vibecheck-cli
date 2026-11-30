@@ -317,6 +317,7 @@ fn build(r: &Report, env: &str) -> Result<Value, String> {
         &subject(env),
         &[],
         1_800_000_000_000,
+        &SigningKey::from_bytes(&[7; 32]),
     )
     .map(|b| serde_json::from_slice(&b).unwrap())
 }
@@ -382,6 +383,7 @@ fn record_with_log(file: &[u8], env: &str) -> (Value, Vec<(String, Vec<u8>)>) {
         &subject(env),
         &[source],
         1_800_000_000_000,
+        &SigningKey::from_bytes(&[7; 32]),
     )
     .unwrap();
     (

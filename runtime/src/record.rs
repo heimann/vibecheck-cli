@@ -7,6 +7,7 @@ use serde_json::{json, Value};
 use vibecheck_core::bundle::canonical_bytes;
 use vibecheck_core::claims::Claim as Defined;
 use vibecheck_core::digest::sha256_hex;
+use vibecheck_core::keys::{encode_public_key, key_id, sign};
 use vibecheck_core::time::rfc3339_utc;
 
 use crate::judge::{ClaimResult, Standing};
@@ -30,15 +31,16 @@ pub struct Source {
     pub key_id: String,
 }
 
-/// The record's canonical file bytes, or why none is written. Too few
-/// checks, or a silent probe, is `inconclusive`; nothing observed at the
-/// commit writes no record.
+/// The record's canonical file bytes, signed by `key`, or why none is
+/// written. Too few checks, or a silent probe, is `inconclusive`; nothing
+/// observed at the commit writes no record.
 pub fn build(
     defined: &Defined,
     result: &ClaimResult,
     subject: &Subject,
     sources: &[Source],
     produced_at_ms: u64,
+    key: &ed25519_dalek::SigningKey,
 ) -> Result<Vec<u8>, String> {
     let seen = result
         .environments
@@ -54,7 +56,7 @@ pub fn build(
         return Err("claims.toml words the claim differently from the runtime claims".into());
     }
     let time = |ms| rfc3339_utc(ms).ok_or_else(|| format!("time {ms} out of range"));
-    let record = json!({
+    let mut record = json!({
         "schema": SCHEMA,
         "kind": "runtime",
         "claim": {"id": defined.id, "claim_sha256": defined.sha256()?, "says": defined.says},
@@ -81,6 +83,14 @@ pub fn build(
         },
         "logs": sources.iter().map(|s| json!({"path": s.log_path, "sha256": s.sha256})).collect::<Vec<_>>(),
         "not_proven": not_proven(result, subject.environment)
+    });
+    let unsigned = canonical_bytes(&record)?;
+    let public = key.verifying_key();
+    record["signature"] = json!({
+        "alg": "ed25519",
+        "key_id": key_id(&public),
+        "public_key": encode_public_key(&public).trim_end(),
+        "sig": sign(key, &unsigned),
     });
     let mut bytes = canonical_bytes(&record)?;
     bytes.push(b'\n');
