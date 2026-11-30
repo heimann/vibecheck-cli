@@ -1378,6 +1378,7 @@ timeout_secs = 900
 # looked for the base's full 40-character hash, which the run no longer prints
 # (Recording oddness list, O5). This one asks for the same three cases and
 # that the run names the base it compared with, by its short id.
+
 [[claim]]
 id = "plain-vibecheck-finds-the-base-and-names-it"
 says = "Plain vibecheck with no --base compares against the first of main, origin/main, origin/HEAD, master and origin/master that is not the change itself, says which, and its result names that base as what the change was compared with; when there is none it refuses with how to pass --base, and never compares a change with itself. Uncommitted changes are still refused first."
@@ -1912,6 +1913,9 @@ files = ["crates/vibecheck/tests/claim_team_add.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
+# Asked for by the recording review (I26, G12): each person pinned the team
+# server's key with curl, and typed --require re-run --ledger-key on every gate.
+
 [[claim]]
 id = "help-and-first-errors-are-plain"
 says = "vibecheck help (and --help, -h) prints a short list of the first commands and exits 0, with every option under vibecheck help all; a usage error names the problem in a line and points to vibecheck help instead of printing every option; an unknown name, a first commit with nothing to compare with, and signing out or asking who you are while signed out each read as one plain sentence, and logout while signed out is not an error."
@@ -1976,3 +1980,15 @@ timeout_secs = 900
 # adopt's summary is shorter and reworded; the --json report still lists not_proven.
 [claim.compare]
 declared = ["messages", "files_written"]
+
+[[claim]]
+id = "login-trusts-the-team-server-and-gate-asks-for-re-run"
+says = "vibecheck login saves the team server's public key to the shared ledger_keys file, but not a key that did not sign the login's session; and on a machine signed in to a team server, plain vibecheck gate reads that file and requires re-run, saying so, so it is not ready until the team server re-ran the run, while --require still picks the level."
+depends_on = ["crates/vibecheck-core/src/flow/login.rs", "crates/vibecheck/src/claims_cmd.rs", "crates/vibecheck/src/main.rs", "crates/vibecheck-core/src/flow/submit.rs", "gate/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_login_trusts_server --locked"
+files = ["crates/vibecheck/tests/claim_login_trusts_server.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

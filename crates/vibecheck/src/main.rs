@@ -152,7 +152,7 @@ fn run(command: &Command) -> Exit {
         Command::Submit(a) => flow::submit::run(&world, a),
         Command::EvidenceAdd(a) => flow::evidence_add::run(&world, a),
         Command::EvidenceRetire(a) => flow::evidence_retire::run(&world, a),
-        Command::Claims(a) => claims_cmd::run(a),
+        Command::Claims(a) => claims_cmd::run(&world, a),
         Command::Adopt(a) => vibecheck_adopt::run::run(&world, &adopt_host::RealHost, a),
         Command::Review(a) => vibecheck_reviewer::review::run(&world, a),
         Command::Login(a) => flow::login::run_login(&world, a),
@@ -500,7 +500,7 @@ fn parse_claims(rest: &[String], gate: bool) -> Result<claims_cmd::ClaimsArgs, S
         gate,
         rev: "HEAD".into(),
         base: None,
-        require: "self-signed".into(),
+        require: None,
         ledger_key_files: Vec::new(),
         json: false,
         claims_file: CLAIMS_FILE.into(),
@@ -512,7 +512,7 @@ fn parse_claims(rest: &[String], gate: bool) -> Result<claims_cmd::ClaimsArgs, S
             "--json" => a.json = true,
             "--base" => a.base = Some(take_value(&mut it, arg)?.into()),
             "--claims" => a.claims_file = claims_path(take_value(&mut it, arg)?)?,
-            "--require" if gate => a.require = take_value(&mut it, arg)?.into(),
+            "--require" if gate => a.require = Some(take_value(&mut it, arg)?.into()),
             // A reader names the ledger keys it pins, so `claims` can count
             // the ledger's own probe records too; never read from the repo.
             "--ledger-key" => {

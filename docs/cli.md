@@ -115,6 +115,14 @@ saves it as `receipt.json` beside the record and commits the receipts, so
 `claims` and `gate` count those records as countersigned. A record the team server
 refuses stays self-signed and is reported; it does not change the exit code.
 
+`vibecheck login` saves the team server's public key to
+`~/.config/vibecheck/ledger_keys`, so its countersignatures count with no
+step by hand. It takes the key on trust from the server it signed in to,
+and refuses one that did not sign the login's session. While signed in,
+`claims` and `gate` read that file when no `--ledger-key` is given, and
+plain `vibecheck gate` requires re-run (the team server ran the checks
+itself) and says so; `--require` still picks the level.
+
 ## Claims
 
     [[claim]]

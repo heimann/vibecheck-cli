@@ -26,13 +26,15 @@ use crate::flow::{
     EXIT_PASS,
 };
 use crate::keys::{
-    decode_signing_key, encode_public_key, encode_signing_key, signing_key_from_seed,
+    decode_public_key, decode_signing_key, encode_public_key, encode_signing_key,
+    parse_trusted_keys, signing_key_from_seed,
 };
 use crate::limits::{
     LEDGER_TIMEOUT_SECS, LOGIN_POLL_SECS, MAX_CREDENTIALS_BYTES, MAX_ID_TOKEN_BYTES,
-    MAX_LOGIN_RESPONSE_BYTES, MAX_LOGIN_WAIT_SECS, MAX_SAVED_LOGINS, MAX_TOKEN_BYTES,
-    MAX_TOKEN_DAYS,
+    MAX_KEY_FILE_BYTES, MAX_LOGIN_RESPONSE_BYTES, MAX_LOGIN_WAIT_SECS, MAX_SAVED_LOGINS,
+    MAX_TOKEN_BYTES, MAX_TOKEN_DAYS,
 };
+use crate::receipt::LEDGER_KEYS_FILE;
 use crate::session::{self, Statement};
 use crate::traits::{RunRequest, World};
 
@@ -196,7 +198,79 @@ fn login(w: &World, args: &LoginArgs) -> Result<Exit, Stop> {
     if let Some(key) = &session_key {
         out.push_str(&keep_session(w, key, statement.as_ref(), &saved)?);
     }
+    out.push_str(&keep_server_key(w, &url, statement.as_ref())?);
     Ok(pass(out))
+}
+
+/// Saves the team server's public key to the shared `ledger_keys` file, so
+/// its countersignatures count for `submit`, `gate` and lookups with no step
+/// by hand. The key is taken on trust from the server just signed in to, as
+/// the login itself is; an agent login's session statement must be signed
+/// by the same key, or nothing is saved. A failure never undoes the login.
+fn keep_server_key(w: &World, url: &str, statement: Option<&Value>) -> Result<String, Stop> {
+    let got = with_work(w, None, |s| {
+        call(w, s, "key", "GET", &format!("{url}/v1/key"), None)
+    })?;
+    let key = match got {
+        (200, body) => json_of(&body).and_then(|v| {
+            let text = text(&v, "public_key", 256)?;
+            let key = decode_public_key(&text).map_err(Stop::Internal)?;
+            if v["key_id"].as_str() != Some(key.key_id.as_str()) {
+                return Err(Stop::Internal(
+                    "its key_id is not the SHA-256 of its public key".into(),
+                ));
+            }
+            Ok(key)
+        }),
+        (status, _) => Err(Stop::Internal(format!("it answered HTTP {status}"))),
+    };
+    let key = match key {
+        Ok(k) => k,
+        Err(e) => {
+            return Ok(format!(
+                "warning: the team server's key was not saved ({}); its countersignatures \
+                 will not count here until it is\n",
+                e.message()
+            ))
+        }
+    };
+    if let Some(ledger) = statement.and_then(|st| st["ledger_id"].as_str()) {
+        if ledger != key.key_id {
+            return Ok(
+                "warning: the team server's key was not saved: it is not the key that signed \
+                 this login's session\n"
+                    .into(),
+            );
+        }
+    }
+    let file = config_dir(w)?.join(LEDGER_KEYS_FILE);
+    let before = if w.fs.exists(&file).map_err(internal)? {
+        read_text(w, &file, MAX_KEY_FILE_BYTES)?
+    } else {
+        String::new()
+    };
+    let known =
+        parse_trusted_keys(&before).map_err(|e| Stop::Usage(format!("{}: {e}", file.display())))?;
+    let short = key.key_id.get(..12).unwrap_or_default().to_string();
+    if known.iter().any(|k| k.key_id == key.key_id) {
+        return Ok(format!(
+            "ok: the team server's key ({short}) was already trusted here\n"
+        ));
+    }
+    let mut text = before;
+    if !text.is_empty() && !text.ends_with('\n') {
+        text.push('\n');
+    }
+    text.push_str(&format!("# team server {url}\n"));
+    text.push_str(encode_public_key(&key.key).trim_end());
+    text.push('\n');
+    w.fs.create_dir_all(&config_dir(w)?).map_err(internal)?;
+    w.fs.write_atomic(&file, text.as_bytes(), false)
+        .map_err(internal)?;
+    Ok(format!(
+        "ok: trusting the team server's key ({short}) for its countersignatures, saved to {}\n",
+        file.display()
+    ))
 }
 
 fn logout(w: &World, args: &ServerArgs) -> Result<Exit, Stop> {

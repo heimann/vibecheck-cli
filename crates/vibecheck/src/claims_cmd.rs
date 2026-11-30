@@ -3,9 +3,12 @@
 
 use std::path::PathBuf;
 
-use vibecheck_core::flow::{Exit, EXIT_FAIL, EXIT_PASS, EXIT_USAGE};
+use vibecheck_core::flow::login;
+use vibecheck_core::flow::{config_dir, Exit, EXIT_FAIL, EXIT_PASS, EXIT_USAGE};
 use vibecheck_core::keys::{encode_public_key, parse_trusted_keys};
 use vibecheck_core::limits::MAX_KEY_FILE_BYTES;
+use vibecheck_core::receipt::LEDGER_KEYS_FILE;
+use vibecheck_core::traits::World;
 use vibecheck_gate::os::GitRepo;
 use vibecheck_gate_core::load::Cache;
 use vibecheck_gate_core::policy;
@@ -17,8 +20,9 @@ pub struct ClaimsArgs {
     pub gate: bool,
     pub rev: String,
     pub base: Option<String>,
-    /// The lowest trust a counted record may have.
-    pub require: String,
+    /// The lowest trust a counted record may have; `None` lets `gate` pick
+    /// it from this machine's login (`settled`).
+    pub require: Option<String>,
     pub ledger_key_files: Vec<PathBuf>,
     pub json: bool,
     /// The claims file, as a path from the repo root.
@@ -37,7 +41,7 @@ fn fail(code: i32, m: &str) -> Exit {
 /// at the trust asked for, with ledger keys only from files the reader names.
 /// Each file is read as the shared ledger_keys file is: one key per line,
 /// blank lines and `#` lines skipped, anything else an error naming it.
-fn local_policy(args: &ClaimsArgs) -> Result<policy::Policy, String> {
+fn local_policy(args: &ClaimsArgs, require: &str) -> Result<policy::Policy, String> {
     let mut keys = Vec::new();
     for f in &args.ledger_key_files {
         let name = f.display();
@@ -61,22 +65,57 @@ fn local_policy(args: &ClaimsArgs) -> Result<policy::Policy, String> {
                 .map(|k| format!("{:?}", encode_public_key(&k.key).trim_end())),
         );
     }
-    if args.require != "self-signed" && keys.is_empty() {
+    if require != "self-signed" && keys.is_empty() {
         return Err(format!(
-            "--require {} needs at least one --ledger-key <file>; keys are never read from the repo",
-            args.require
+            "--require {require} needs at least one --ledger-key <file>; keys are never read from the repo"
         ));
     }
     let toml = format!(
-        "version = 0\nserial = 0\ntrust = {:?}\nledger_keys = [{}]\n",
-        args.require,
+        "version = 0\nserial = 0\ntrust = {require:?}\nledger_keys = [{}]\n",
         keys.join(", ")
     );
     policy::parse(toml.as_bytes())
 }
 
-pub fn run(args: &ClaimsArgs) -> Exit {
-    let policy = match local_policy(args) {
+/// Fills in what the reader did not name, from this machine only, never
+/// the repo, and only when it is signed in to a team server: with no
+/// `--ledger-key`, the shared ledger_keys file that `vibecheck login` saves
+/// the team server's key to; with no `--require`, `gate` then requires
+/// re-run, the strictest level a team server gives. Signed out, nothing is
+/// filled in: self-signed, with only the keys named. Returns the level and,
+/// for a level picked here, the line that says why.
+fn settled(w: &World, args: &mut ClaimsArgs) -> Result<(String, Option<String>), String> {
+    let logins = login::load(w).map_err(|e| e.message().to_string())?;
+    let Some((url, saved)) = logins.iter().next() else {
+        return Ok((args.require.clone().unwrap_or("self-signed".into()), None));
+    };
+    let shared = config_dir(w)
+        .map_err(|e| e.message().to_string())?
+        .join(LEDGER_KEYS_FILE);
+    if args.ledger_key_files.is_empty() && shared.exists() {
+        args.ledger_key_files.push(shared);
+    }
+    match &args.require {
+        Some(r) => Ok((r.clone(), None)),
+        None if args.gate && !args.ledger_key_files.is_empty() => Ok((
+            "re-run".into(),
+            Some(format!(
+                "requiring re-run: signed in to team {} on {url}; --require changes it\n",
+                saved.team
+            )),
+        )),
+        None => Ok(("self-signed".into(), None)),
+    }
+}
+
+pub fn run(w: &World, args: &ClaimsArgs) -> Exit {
+    let mut args = args.clone();
+    let (require, why) = match settled(w, &mut args) {
+        Ok(s) => s,
+        Err(e) => return fail(EXIT_USAGE, &e),
+    };
+    let args = &args;
+    let policy = match local_policy(args, &require) {
         Ok(p) => p,
         Err(e) => return fail(EXIT_USAGE, &e),
     };
@@ -103,7 +142,7 @@ pub fn run(args: &ClaimsArgs) -> Exit {
     let stdout = if args.json {
         format!("{}\n", report.json)
     } else {
-        text(&report.json)
+        format!("{}{}", why.unwrap_or_default(), text(&report.json))
     };
     let code = if args.gate && !report.ready {
         EXIT_FAIL
