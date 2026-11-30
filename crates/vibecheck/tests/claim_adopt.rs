@@ -1098,14 +1098,42 @@ fn a_failure_both_caught_counts_in_a_job_that_starts_services() {
     );
 }
 
+/// A real executable (a script would show as its shell) that prints `says`
+/// when asked its version and otherwise runs for a second, so a check that
+/// runs it is seen running it.
+fn fake_toolchain(at: &Path, says: &str) {
+    std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+    let src = at.with_extension("rs");
+    std::fs::write(
+        &src,
+        format!(
+            "fn main() {{ if std::env::args().any(|a| a == \"--version\" || a == \"version\") {{ println!({says:?}); }} else {{ std::thread::sleep(std::time::Duration::from_secs(1)); }} }}\n"
+        ),
+    )
+    .unwrap();
+    let ok = Command::new("rustc")
+        .args(["-o", at.to_str().unwrap(), src.to_str().unwrap()])
+        .status()
+        .unwrap()
+        .success();
+    assert!(
+        ok,
+        "rustc could not build the fake toolchain {}",
+        at.display()
+    );
+}
+
 /// CI pins a toolchain with `setup` and failed once; this repo's own
-/// vibecheck.toml checks no version, and its runs record the `tool` on
-/// PATH, here a fake that prints `says`. `files` are added to the repo.
+/// vibecheck.toml checks no version. vibecheck's own PATH has a `tool` that
+/// says `outer` and that no check runs; the check runs its own copy, `ran`,
+/// from a directory of its own. For `elixir`, `ran` is the version a fake
+/// BEAM's install files give. `files` are added to the repo.
 fn replays_with_recorded(
     name: &str,
     setup: &str,
     tool: &str,
-    says: &str,
+    outer: &str,
+    ran: &str,
     files: &[(&str, &str)],
 ) -> String {
     let r = Repo::new(name);
@@ -1118,11 +1146,38 @@ fn replays_with_recorded(
         r.write(f, text);
     }
     let fake = r.root.join("bin").join(tool);
-    std::fs::write(&fake, format!("#!/bin/sh\necho '{says}'\n")).unwrap();
+    std::fs::write(&fake, format!("#!/bin/sh\necho '{outer}'\n")).unwrap();
     std::fs::set_permissions(&fake, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    let own = r.root.join("own");
+    let invoke = if tool == "elixir" {
+        let erl = own.join("erl");
+        let lib = own.join("elixir/lib");
+        std::fs::create_dir_all(erl.join("releases/29")).unwrap();
+        std::fs::create_dir_all(lib.join("elixir/ebin")).unwrap();
+        std::fs::write(erl.join("releases/start_erl.data"), "15.0 29\n").unwrap();
+        std::fs::write(erl.join("releases/29/OTP_VERSION"), "29.1.2\n").unwrap();
+        std::fs::write(
+            lib.join("elixir/ebin/elixir.app"),
+            format!("{{application,elixir,[{{vsn,\"{ran}\"}}]}}.\n"),
+        )
+        .unwrap();
+        fake_toolchain(&own.join("beam.smp"), "unused");
+        format!(
+            "{} -root {} -elixir_root {}",
+            own.join("beam.smp").display(),
+            erl.display(),
+            lib.display()
+        )
+    } else {
+        fake_toolchain(&own.join(tool), ran);
+        format!("PATH={}:$PATH {tool}", own.display())
+    };
     r.write(
         "vibecheck.toml",
-        "version = 0\n\n[env]\npass = [\"PATH\", \"HOME\"]\n\n[[check]]\nid = \"tests\"\nkind = \"test\"\nrun = \"MODE=strict ./check.sh\"\nrequired = true\n",
+        &format!(
+            "version = 0\n\n[env]\npass = [\"PATH\", \"HOME\"]\n\n[[check]]\nid = \"tests\"\nkind = \"test\"\nrun = {:?}\nrequired = true\n",
+            format!("{invoke} && MODE=strict ./check.sh")
+        ),
     );
     let _ = r.vc(&["adopt", "--no-github"]);
     r.git(&["add", "-A"]);
@@ -1133,50 +1188,61 @@ fn replays_with_recorded(
     r.vc(&["adopt", "--replay", "5", "--need", "2"]).1
 }
 
-fn replays_with_recorded_node(name: &str, version: &str) -> String {
+fn replays_with_recorded_node(name: &str, outer: &str, ran: &str) -> String {
     replays_with_recorded(
         name,
         "actions/setup-node@v4\n        with:\n          node-version: 22",
         "node",
-        version,
+        outer,
+        ran,
         &[],
     )
 }
 
 #[test]
-fn a_recorded_toolchain_version_decides_whether_a_failure_counts() {
-    let same = replays_with_recorded_node("node-same", "v22.4.0");
-    let other = replays_with_recorded_node("node-other", "v20.1.0");
+fn the_toolchain_version_a_run_ran_decides_whether_a_failure_counts() {
+    // Each time vibecheck's own PATH offers the other version, which no check runs.
+    let same = replays_with_recorded_node("node-same", "v20.1.0", "v22.4.0");
+    let other = replays_with_recorded_node("node-other", "v22.4.0", "v20.1.0");
     assert!(
         line_for(&same, "Unit tests").contains("[+] SAFE TO SWITCH OFF")
             && same.contains("2 runs agree (1 of them a failure both caught)")
             && line_for(&other, "Unit tests").contains("[~] NOT YET")
             && other.contains("vibecheck's run there used node 20.1.0, and this job uses node 22")
             && other.contains("(none of them a failure both caught)"),
-        "CLAIM-FAILED: the toolchain version a run recorded did not decide whether its failure counts:\n\
+        "CLAIM-FAILED: the toolchain version a run's checks ran did not decide whether its failure counts:\n\
          --- node 22 ---\n{same}\n--- node 20 ---\n{other}"
     );
 }
 
 #[test]
-fn a_version_file_setup_names_the_toolchain_a_run_must_record() {
+fn a_version_file_setup_names_the_toolchain_a_run_must_have_ran() {
     // As links does: setup-beam reads the version from .tool-versions.
-    let run = |name: &str, says: &str| {
+    let run = |name: &str, outer: &str, ran: &str| {
         replays_with_recorded(
             name,
             "erlef/setup-beam@v1\n        with:\n          version-file: .tool-versions\n          version-type: strict",
             "elixir",
-            says,
+            outer,
+            ran,
             &[(".tool-versions", "erlang 29.1.2\nelixir 1.20.5-otp-29\n")],
         )
     };
-    let same = run("beam-same", "Elixir 1.20.5 (compiled with Erlang/OTP 29)");
-    let other = run("beam-other", "Elixir 1.18.3 (compiled with Erlang/OTP 27)");
+    let same = run(
+        "beam-same",
+        "Elixir 1.18.3 (compiled with Erlang/OTP 27)",
+        "1.20.5",
+    );
+    let other = run(
+        "beam-other",
+        "Elixir 1.20.5 (compiled with Erlang/OTP 29)",
+        "1.18.3",
+    );
     assert!(
         line_for(&same, "Unit tests").contains("[+] SAFE TO SWITCH OFF")
             && line_for(&other, "Unit tests").contains("[~] NOT YET")
             && other.contains("vibecheck's run there used elixir 1.18.3, and this job uses elixir 1.20.5"),
-        "CLAIM-FAILED: the Elixir version CI read from .tool-versions did not decide whether a run counts:\n\
+        "CLAIM-FAILED: the Elixir version CI read from .tool-versions did not decide by what the run's checks ran:\n\
          --- elixir 1.20 ---\n{same}\n--- elixir 1.18 ---\n{other}"
     );
 }

@@ -1562,14 +1562,17 @@ files = ["crates/vibecheck/tests/review_unjudged_named.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
+# Replaces adopt-uses-recorded-toolchain-versions: its test put a fake tool on vibecheck's PATH that no check ran, which a run no longer
+# records. Its test now runs the tool in the check with the other version left on vibecheck's PATH, so every old case holds and it
+# fails on code that records vibecheck's own PATH.
 [[claim]]
-id = "adopt-uses-recorded-toolchain-versions"
-says = "Where CI pins a toolchain version and vibecheck's run has no check of it, the version the run's signed record gives for that tool decides: the same version lets its failure count as one both caught, another version leaves the run not compared, and a tool the record leaves out stays not compared."
-depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+id = "adopt-uses-the-toolchain-versions-checks-ran"
+says = "Where CI pins a toolchain version and vibecheck's run has no check of it, the version the run's signed record gives for that tool decides: the same version lets its failure count as one both caught, another version leaves the run not compared, and a tool the record leaves out stays not compared; the version counted is the one the run's checks ran, never one vibecheck's own PATH offers."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock", "crates/vibecheck-core/src/**"]
 required_strength = "shown"
 
 [claim.test]
-run = "cargo test -p vibecheck --test claim_adopt --locked a_recorded_toolchain_version_decides_whether_a_failure_counts"
+run = "cargo test -p vibecheck --test claim_adopt --locked the_toolchain_version_a_run_ran_decides_whether_a_failure_counts"
 files = ["crates/vibecheck/tests/claim_adopt.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
@@ -1598,14 +1601,17 @@ files = ["crates/vibecheck/tests/claim_ledger_key_file.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
+# Replaces adopt-reads-toolchain-versions-from-version-files: its test relied on the same fake. Its test now runs the tool in the check with
+# the other version left on vibecheck's PATH, so every old case holds and it
+# fails on code that records vibecheck's own PATH.
 [[claim]]
-id = "adopt-reads-toolchain-versions-from-version-files"
-says = "A setup action that reads its version from a file, such as erlef/setup-beam with version-file: .tool-versions, pins that version as one written in the workflow does: a run that recorded another version of the tool is not compared, so a job is never called safe to switch off from runs on another toolchain."
-depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+id = "adopt-reads-version-files-against-what-checks-ran"
+says = "A setup action that reads its version from a file, such as erlef/setup-beam with version-file: .tool-versions, pins that version as one written in the workflow does: a run that recorded another version of the tool is not compared, so a job is never called safe to switch off from runs on another toolchain; the version counted is the one the run's checks ran, never one vibecheck's own PATH offers."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock", "crates/vibecheck-core/src/**"]
 required_strength = "shown"
 
 [claim.test]
-run = "cargo test -p vibecheck --test claim_adopt --locked a_version_file_setup_names_the_toolchain_a_run_must_record"
+run = "cargo test -p vibecheck --test claim_adopt --locked a_version_file_setup_names_the_toolchain_a_run_must_have_ran"
 files = ["crates/vibecheck/tests/claim_adopt.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
