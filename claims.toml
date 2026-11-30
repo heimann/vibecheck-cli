@@ -1657,3 +1657,15 @@ run = "cargo test -p vibecheck --test claim_gate_rerun_hint --locked"
 files = ["crates/vibecheck/tests/claim_gate_rerun_hint.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "audit-pack-reads-saved-run-receipts"
+says = "An audit pack carries the ledger receipt vibecheck submit saved beside a run's bundle in .vibecheck/out/ but did not commit, for a bundle the repository holds, so a run the ledger countersigned or re-ran is counted as such; a bundle found only in the working copy adds no run. The pack's own checker counts the receipt offline."
+depends_on = ["compliance/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-audit --test saved_run_receipts --locked"
+files = ["compliance/tests/saved_run_receipts.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

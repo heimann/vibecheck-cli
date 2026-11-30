@@ -13,6 +13,7 @@ use vibecheck_core::validate::{check_bundle, parse_strict};
 
 use crate::git::{CommitInfo, Repo};
 use crate::limits::{MAX_BUNDLES, MAX_COMMITS, MAX_PACK_BYTES};
+use vibecheck_core::limits::{MAX_BUNDLE_BYTES, MAX_RECEIPT_BYTES};
 
 /// Where committed bundles live at the head commit.
 pub const OUT_DIR: &str = ".vibecheck/out";
@@ -135,7 +136,8 @@ pub fn collect(
 ) -> Result<Collected, String> {
     let mut found = committed_bundles(repo, head)?;
     found.extend(results_refs(repo)?);
-    let evidence = check_all(found, trust, ledger_keys)?;
+    let mut evidence = check_all(found, trust, ledger_keys)?;
+    attach_saved_receipts(repo, &mut evidence, ledger_keys)?;
     let ids = repo.range(base, head)?;
     if ids.len() > MAX_COMMITS {
         return Err(format!(
@@ -296,23 +298,13 @@ fn check_all(
     let mut by_hash: BTreeMap<String, Evidence> = BTreeMap::new();
     for f in found {
         let sha256 = sha256_hex(&f.bundle_bytes);
-        let found_receipt = f.files.get(RECEIPT_FILE).cloned().map(|bytes| {
-            let checked = if ledger_keys.is_empty() {
-                receipt::check_unpinned(&bytes, &f.bundle_bytes)
-            } else {
-                receipt::check_unpinned(&bytes, &f.bundle_bytes).and_then(|unpinned| {
-                    receipt::check(&bytes, &f.bundle_bytes, ledger_keys).or(Ok(unpinned))
-                })
-            };
-            (bytes, checked)
-        });
+        let found_receipt = f
+            .files
+            .get(RECEIPT_FILE)
+            .map(|bytes| checked_receipt(bytes, &f.bundle_bytes, ledger_keys));
         if let Some(e) = by_hash.get_mut(&sha256) {
             e.sources.push(f.source);
-            // A valid receipt from a pinned key, found anywhere, wins.
-            if e.countersigned().is_none() && found_receipt.as_ref().is_some_and(|(_, r)| r.is_ok())
-            {
-                e.receipt = found_receipt;
-            }
+            offer_receipt(e, found_receipt);
             continue;
         }
         if by_hash.len() == MAX_BUNDLES {
@@ -332,6 +324,90 @@ fn check_all(
         );
     }
     Ok(by_hash.into_values().collect())
+}
+
+type FoundReceipt = (Vec<u8>, Result<Receipt, String>);
+
+fn checked_receipt(bytes: &[u8], bundle: &[u8], ledger_keys: &[TrustedKey]) -> FoundReceipt {
+    let unpinned = receipt::check_unpinned(bytes, bundle);
+    let checked = if ledger_keys.is_empty() {
+        unpinned
+    } else {
+        unpinned.and_then(|u| receipt::check(bytes, bundle, ledger_keys).or(Ok(u)))
+    };
+    (bytes.to_vec(), checked)
+}
+
+/// How much a receipt says, on the safe side: a pinned re-run that
+/// disagreed outranks one that agreed, which outranks a plain
+/// countersignature, which outranks an unpinned or broken receipt.
+fn receipt_rank(r: Option<&FoundReceipt>) -> u8 {
+    match r {
+        Some((_, Ok(r))) if r.pinned => match r.rerun.as_ref().map(|(o, _)| o.as_str()) {
+            Some("disagrees") => 4,
+            Some(_) => 3,
+            None => 2,
+        },
+        Some((_, Ok(_))) => 1,
+        _ => 0,
+    }
+}
+
+/// Keeps whichever receipt for this bundle says the most, by `receipt_rank`.
+fn offer_receipt(e: &mut Evidence, found: Option<FoundReceipt>) {
+    if receipt_rank(found.as_ref()) > receipt_rank(e.receipt.as_ref()) {
+        e.receipt = found;
+    }
+}
+
+/// `vibecheck submit` saves each run's receipt as
+/// `.vibecheck/out/<dir>/receipt.json` beside the bundle in the working copy
+/// and does not commit it. A receipt proves itself (the ledger's signature
+/// over this exact bundle's hash), so one found there is offered to the
+/// bundle it names, but only to a bundle already found in the repository:
+/// nothing in the working copy adds or changes a run.
+fn attach_saved_receipts(
+    repo: &Repo,
+    evidence: &mut [Evidence],
+    ledger_keys: &[TrustedKey],
+) -> Result<(), String> {
+    let out = repo.root.join(OUT_DIR);
+    let Ok(dirs) = std::fs::read_dir(&out) else {
+        return Ok(());
+    };
+    for (i, entry) in dirs.enumerate() {
+        if i == MAX_BUNDLES {
+            return Err(format!("more than {MAX_BUNDLES} directories in {OUT_DIR}"));
+        }
+        let dir = entry.map_err(|e| format!("{}: {e}", out.display()))?.path();
+        let (Some(bundle), Some(bytes)) = (
+            read_bounded(&dir.join(BUNDLE_FILE), MAX_BUNDLE_BYTES)?,
+            read_bounded(&dir.join(RECEIPT_FILE), MAX_RECEIPT_BYTES)?,
+        ) else {
+            continue;
+        };
+        let sha256 = sha256_hex(&bundle);
+        if let Some(e) = evidence.iter_mut().find(|e| e.sha256 == sha256) {
+            offer_receipt(e, Some(checked_receipt(&bytes, &bundle, ledger_keys)));
+        }
+    }
+    Ok(())
+}
+
+/// The file's bytes, or `None` when it is not a regular file.
+fn read_bounded(path: &std::path::Path, max: u64) -> Result<Option<Vec<u8>>, String> {
+    let Ok(meta) = std::fs::symlink_metadata(path) else {
+        return Ok(None);
+    };
+    if !meta.is_file() {
+        return Ok(None);
+    }
+    if meta.len() > max {
+        return Err(format!("{} is larger than {max} bytes", path.display()));
+    }
+    std::fs::read(path)
+        .map(Some)
+        .map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// The same checks as `vibecheck validate`, except the tree: a bundle is
