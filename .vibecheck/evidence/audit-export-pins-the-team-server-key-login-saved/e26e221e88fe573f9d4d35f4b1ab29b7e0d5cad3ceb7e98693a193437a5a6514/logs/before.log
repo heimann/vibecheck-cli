@@ -1,0 +1,32 @@
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3ac490afa565-6eb66fc020468307-base/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.40s
+     Running tests/claim_audit_saved_ledger_key.rs (target/debug/build/vibecheck-audit/77141e074006f78a/out/claim_audit_saved_ledger_key-77141e074006f78a)
+
+running 1 test
+test export_pins_the_saved_team_server_key ... FAILED
+
+failures:
+
+---- export_pins_the_saved_team_server_key stdout ----
+
+thread 'export_pins_the_saved_team_server_key' (426336) panicked at compliance/tests/claim_audit_saved_ledger_key.rs:17:5:
+CLAIM-FAILED: export does not say it pinned the saved team server key:
+Wrote the audit pack /tmp/vibecheck-saved-ledger-key-426335/pack: 0 of 1 commits have a passed record.
+  no  every change has a passed record for its exact code
+  yes every change kept the checks in vibecheck.toml as they were
+  no  every record is signed by a signing key you pinned
+  no  a team server whose key you pinned countersigned every record
+  no  that team server re-ran every record's checks itself
+  no  a named person's approval of each change is recorded
+  no  every change is shown by a claim (its test failed on the code before and passes now), no claim is broken, and no kept claim is backed only by its old cases unless a review clears it
+Check it offline: python3 /tmp/vibecheck-saved-ledger-key-426335/pack/verify.py /tmp/vibecheck-saved-ledger-key-426335/pack
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    export_pins_the_saved_team_server_key
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+error: test failed, to rerun pass `-p vibecheck-audit --test claim_audit_saved_ledger_key`

@@ -1,0 +1,73 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3ac490afa565-6eb66fc020468307-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3ac490afa565-6eb66fc020468307-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3ac490afa565-6eb66fc020468307-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3ac490afa565-6eb66fc020468307-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3ac490afa565-6eb66fc020468307-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3ac490afa565-6eb66fc020468307-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3ac490afa565-6eb66fc020468307-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3ac490afa565-6eb66fc020468307-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-3ac490afa565-6eb66fc020468307-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.58s
+     Running tests/claim_gate_plain_why.rs (target/debug/build/vibecheck/d244ca795dc763bc/out/claim_gate_plain_why-d244ca795dc763bc)
+
+running 2 tests
+test a_broken_claim_reads_plainly_with_what_to_do ... FAILED
+test a_reworded_claim_says_how_to_show_it_again ... FAILED
+
+failures:
+
+---- a_broken_claim_reads_plainly_with_what_to_do stdout ----
+
+thread 'a_broken_claim_reads_plainly_with_what_to_do' (425792) panicked at crates/vibecheck/tests/claim_gate_plain_why.rs:107:5:
+CLAIM-FAILED: the gate does not say plainly what is broken and what to do:
+NOT READY at 20ecda4d39ef
+change: 33f94b1 "Faster discount"
+last run of this code: FAILED
+  broken          big: Orders of 100 or more get 10 off, and a negative total is refused.
+why not ready:
+  - no valid passing run bundle for this tree (.vibecheck/out/33f94b139253199aa39baa991bcee5927cf2fcef/attestation.json: its result is fail)
+  - claim big is broken; needs evidence that its test failed on the old code and passes on the new (shown), at least self-signed; a fix: test evidence (.vibecheck/evidence/big/6ea9b35c4c6bf754ab16f6cc716b94a97aa45cb174ae2fe8c58826c7b0f228df/record.json) says it does not hold
+not proven: that each claim's test checks what its sentence says
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_reworded_claim_says_how_to_show_it_again stdout ----
+VERIFY:
+vibecheck: PASSED, no new claim
+  057bbdb56421 compared with 5fee331b3ab5: 1 files, +1 -1
+  t            ok                0.0s  required  logs/t.log
+  [+] HOLDS  CHECKED / SELF-SIGNED claim big: Orders of 100 or more get ten off, and a negative total is refused.
+  no new claim: rewords the claim
+  [!] FLAG: claim big: reworded from "Orders of 100 or more get 10 off, and a negative total is refused."; a person should look at this
+not proven:
+  - that each claim's test checks what its sentence says (the same agent wrote both)
+  - that the change really has nothing to show (the reason is not checked)
+  - that the change does what it was meant to do
+not proven by any run: vibecheck explain lists it
+vibecheck: checking 057bbdb56421 on a clean copy in /tmp/vibecheck-why-reworded-425791/.cache/vibecheck/worktrees/vibecheck-057bbdb56421-3003b621f8b29d2d
+vibecheck: running t: true
+vibecheck: running big: python3 -m unittest -q test_big
+vibecheck: record committed as 935e3f7e2c04
+
+
+thread 'a_reworded_claim_says_how_to_show_it_again' (425793) panicked at crates/vibecheck/tests/claim_gate_plain_why.rs:159:5:
+CLAIM-FAILED: the gate does not say how to show the reworded claim again:
+NOT READY at 935e3f7e2c04
+change: 057bbdb "Reword the claim"
+last run of this code: PASSED
+  weak            big: Orders of 100 or more get ten off, and a negative total is refused.
+                  records: checked (self-signed)
+why not ready:
+  - claim big is weak; still needs evidence that its test failed on the old code and passes on the new (shown), at least self-signed
+flag: claim big's definition changed
+not proven: that each claim's test checks what its sentence says
+
+
+
+failures:
+    a_broken_claim_reads_plainly_with_what_to_do
+    a_reworded_claim_says_how_to_show_it_again
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_gate_plain_why`
