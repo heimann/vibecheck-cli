@@ -1,0 +1,10 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a41a2128fe82-d12c8b9012c4ba84/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.42s
+     Running tests/shown_again.rs (target/debug/build/vibecheck-audit/0357cb58c68aaa82/out/shown_again-0357cb58c68aaa82)
+
+running 1 test
+test a_kept_claim_shown_again_is_not_old_cases_only ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.51s
+

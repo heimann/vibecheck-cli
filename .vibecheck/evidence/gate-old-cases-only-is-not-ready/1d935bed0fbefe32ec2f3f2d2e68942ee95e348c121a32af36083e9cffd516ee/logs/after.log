@@ -1,0 +1,13 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a41a2128fe82-d12c8b9012c4ba84/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a41a2128fe82-d12c8b9012c4ba84/gate/cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.31s
+     Running tests/old_cases_only.rs (target/debug/build/vibecheck-gate/ca4df636fa37c6c3/out/old_cases_only-ca4df636fa37c6c3)
+
+running 1 test
+test a_claim_holding_for_old_cases_only_is_not_ready ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+

@@ -1,0 +1,9 @@
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a41a2128fe82-d12c8b9012c4ba84/gate/cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.68s
+     Running tests/retired_records.rs (target/debug/build/vibecheck-gate/4601b93eaad4a914/out/retired_records-4601b93eaad4a914)
+
+running 1 test
+test a_record_leaves_the_evidence_folder_only_by_retiring_it_with_approval ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+

@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a41a2128fe82-d12c8b9012c4ba84/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.20s
+     Running tests/claim_records.rs (target/debug/build/vibecheck/0ab33611288106fc/out/claim_records-0ab33611288106fc)
+
+running 1 test
+test verify_commits_a_checked_record_for_each_claim_it_ran ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.47s
+

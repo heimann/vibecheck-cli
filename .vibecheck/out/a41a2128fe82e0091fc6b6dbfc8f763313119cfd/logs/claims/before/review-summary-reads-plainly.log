@@ -1,0 +1,60 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a41a2128fe82-d12c8b9012c4ba84-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a41a2128fe82-d12c8b9012c4ba84-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a41a2128fe82-d12c8b9012c4ba84-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a41a2128fe82-d12c8b9012c4ba84-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a41a2128fe82-d12c8b9012c4ba84-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a41a2128fe82-d12c8b9012c4ba84-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a41a2128fe82-d12c8b9012c4ba84-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a41a2128fe82-d12c8b9012c4ba84-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a41a2128fe82-d12c8b9012c4ba84-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.45s
+     Running tests/review_summary_wording.rs (target/debug/build/vibecheck/070e530cb0609e76/out/review_summary_wording-070e530cb0609e76)
+
+running 1 test
+test the_review_summary_reads_plainly ... FAILED
+
+failures:
+
+---- the_review_summary_reads_plainly stdout ----
+
+thread 'the_review_summary_reads_plainly' (125245) panicked at crates/vibecheck/tests/review_summary_wording.rs:120:5:
+CLAIM-FAILED: the blocked review's summary gets these wrong: ["big: not judged, because this change edited its test\n", "one of them the BLOCKS line above", ": none", " open)", "(exit "]
+vibecheck review of d797c3f "change"
+BLOCKS: big: the test from before this change fails on it (exit 1), and the change also edited that test, which hides the failure. (and 8 more below)
+  big: this change edited its test, so not judged (with the edited test: the tests caught 2 of 10 breaks): none
+findings: 11 (11 open)
+ ! The test for "Orders of 100 or more get 10 off, and a negative total is refused." still passed after the reviewer line 2 of price.py: took `if total >= 100:` and changed it to `if False:` (drop-branch).
+ ! The test for "Orders of 100 or more get 10 off, and a negative total is refused." still passed after the reviewer line 3 of price.py: took `return total - 10` and changed it to `return None` (return-value).
+ ! The test for "Orders of 100 or more get 10 off, and a negative total is refused." still passed after the reviewer line 3 of price.py: took `return total - 10` and changed it to `return total + 10` (arithmetic).
+ ! The test for "Orders of 100 or more get 10 off, and a negative total is refused." still passed after the reviewer line 3 of price.py: took `return total - 10` and changed it to `return total - 11` (number).
+ ! The test for "Orders of 100 or more get 10 off, and a negative total is refused." still passed after the reviewer line 2 of price.py: took `if total >= 100:` and changed it to `if total > 100:` (boundary).
+ ! The test for "Orders of 100 or more get 10 off, and a negative total is refused." still passed after the reviewer line 3 of price.py: took `return total - 10` and changed it to `return total - 9` (number).
+ ! The test for "Orders of 100 or more get 10 off, and a negative total is refused." still passed after the reviewer line 2 of price.py: took `if total >= 100:` and changed it to `if total >= 101:` (number).
+ ! The test for "Orders of 100 or more get 10 off, and a negative total is refused." still passed after the reviewer line 2 of price.py: took `if total >= 100:` and changed it to `if total >= 99:` (number).
+   This change edited the test of big (test_big.py) but kept its sentence, so the reviewer gives it no "reviewed" from the edited test. The test as it was at the base does not pass on this change.
+   This change removed 2 lines from price.py, which a claim depends on. Breaks go only into added lines, so only the test from before covers what was removed.
+report: /tmp/vibecheck-wording-bad-125244/repo/.vibecheck/review/4bf23d6ed6a0d54f66c098acbbeaf09c3ae7038b/report.json
+vibecheck review: reviewing 4bf23d6ed6a0 on a clean copy in /tmp/vibecheck-wording-bad-125244/.cache/vibecheck/worktrees/vibecheck-review-4bf23d6ed6a0-9eedffb863399ab6
+vibecheck review: big: running its test as committed
+vibecheck review: big: this change edited its test; running the test as it was at the base
+vibecheck review: big: break 1, line 2 of price.py: a branch removed
+vibecheck review: big: break 2, line 3 of price.py: a return value changed
+vibecheck review: big: break 3, line 2 of price.py: a branch always taken
+vibecheck review: big: break 4, line 3 of price.py: arithmetic changed
+vibecheck review: big: break 5, line 2 of price.py: a comparison flipped
+vibecheck review: big: break 6, line 3 of price.py: number
+vibecheck review: big: break 7, line 2 of price.py: a boundary moved by one
+vibecheck review: big: break 8, line 3 of price.py: number
+vibecheck review: big: break 9, line 2 of price.py: number
+vibecheck review: big: break 10, line 2 of price.py: number
+vibecheck review: committed as 0d7ccc35355e
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_review_summary_reads_plainly
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.79s
+
+error: test failed, to rerun pass `-p vibecheck --test review_summary_wording`
