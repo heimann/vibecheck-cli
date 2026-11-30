@@ -1,0 +1,14 @@
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-12a0dff72ec6-808b58fe45d8a8e9/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.70s
+     Running tests/claim_plain_help.rs (target/debug/build/vibecheck/d5a3fdb1a940e623/out/claim_plain_help-d5a3fdb1a940e623)
+
+running 5 tests
+test a_usage_error_says_what_is_wrong_without_the_whole_option_list ... ok
+test an_unknown_name_reads_as_a_sentence ... ok
+test help_is_short_succeeds_and_points_to_every_option ... ok
+test signed_out_logout_is_not_an_error_and_whoami_says_how_to_sign_in ... ok
+test a_first_commit_on_main_says_there_is_nothing_to_compare_with_yet ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+

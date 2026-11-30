@@ -1,0 +1,11 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-12a0dff72ec6-808b58fe45d8a8e9/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.66s
+     Running tests/claim_probe.rs (target/debug/build/vibecheck/3b891c14cc2561dc/out/claim_probe-3b891c14cc2561dc)
+
+running 3 tests
+test probed_never_stands_in_for_shown ... ok
+test a_ledger_signed_probe_counts_and_a_failed_check_breaks ... ok
+test probes_not_signed_by_the_ledger_or_showing_nothing_never_count ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.06s
+

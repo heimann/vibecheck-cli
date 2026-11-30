@@ -1,0 +1,49 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-12a0dff72ec6-808b58fe45d8a8e9-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-12a0dff72ec6-808b58fe45d8a8e9-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-12a0dff72ec6-808b58fe45d8a8e9-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-12a0dff72ec6-808b58fe45d8a8e9-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-12a0dff72ec6-808b58fe45d8a8e9-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-12a0dff72ec6-808b58fe45d8a8e9-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-12a0dff72ec6-808b58fe45d8a8e9-base/gate/cli)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-12a0dff72ec6-808b58fe45d8a8e9-base/reviewer)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-12a0dff72ec6-808b58fe45d8a8e9-base/adopt)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.59s
+     Running tests/claim_login_trusts_server.rs (target/debug/build/vibecheck/1082c41dc25b8fa2/out/claim_login_trusts_server-1082c41dc25b8fa2)
+
+running 2 tests
+test login_trusts_the_team_server_and_plain_gate_asks_for_its_re_run ... FAILED
+test a_server_key_that_did_not_sign_the_session_is_not_trusted ... FAILED
+
+failures:
+
+---- login_trusts_the_team_server_and_plain_gate_asks_for_its_re_run stdout ----
+
+thread 'login_trusts_the_team_server_and_plain_gate_asks_for_its_re_run' (3635939) panicked at crates/vibecheck/tests/claim_login_trusts_server.rs:176:5:
+CLAIM-FAILED: login did not save the team server's key (exit 0):
+ok: signed in to http://127.0.0.1:34753: @octo on team acme (agent token t1, can read, submit, expires 2999-01-01T00:00:00.000Z)
+ok: saved to /tmp/vibecheck-claim-login-trust-3635937/home/.config/vibecheck/credentials.json
+ok: session s_0123 until 2999-01-01T00:00:00.000Z; records made now carry it
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_server_key_that_did_not_sign_the_session_is_not_trusted stdout ----
+
+thread 'a_server_key_that_did_not_sign_the_session_is_not_trusted' (3635938) panicked at crates/vibecheck/tests/claim_login_trusts_server.rs:222:5:
+CLAIM-FAILED: login trusted a key that did not sign its session (exit 0):
+ok: signed in to http://127.0.0.1:35147: @octo on team acme (agent token t1, can read, submit, expires 2999-01-01T00:00:00.000Z)
+ok: saved to /tmp/vibecheck-claim-login-trust-mismatch-3635937/home/.config/vibecheck/credentials.json
+ok: session s_0123 until 2999-01-01T00:00:00.000Z; records made now carry it
+
+--- stderr ---
+
+
+
+failures:
+    a_server_key_that_did_not_sign_the_session_is_not_trusted
+    login_trusts_the_team_server_and_plain_gate_asks_for_its_re_run
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_login_trusts_server`
