@@ -534,7 +534,7 @@ fn run_lines(run: &Run, state: State) -> String {
             })
             .collect();
         out.push_str(&format!(
-            "  tools:   {} (on the checks' PATH)\n",
+            "  tools:   {} (seen running in the checks)\n",
             seen.join(" · ")
         ));
     }

@@ -14,7 +14,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use vibecheck_core::limits::MAX_GIT_OUTPUT_BYTES;
 use vibecheck_core::traits::{
     Clock, CommitInfo, Fallible, FileSystem, Git, Jj, JjCommit, Job, ProcessRunner, RunOutcome,
-    RunRequest,
+    RunRequest, SeenProcess,
 };
 
 fn err(context: &str, path: &Path, e: std::io::Error) -> String {
@@ -766,6 +766,78 @@ struct Running {
 pub struct RealRunner {
     running: RefCell<Vec<Running>>,
     next_job: RefCell<Job>,
+    seen: RefCell<Seen>,
+}
+
+/// What ran in commands' process groups, read from /proc while they run.
+#[derive(Default)]
+struct Seen {
+    processes: std::collections::BTreeSet<SeenProcess>,
+    polls: u64,
+}
+
+/// Every this many polls (about 200 ms), the process groups are looked at.
+const LOOK_EVERY: u64 = 10;
+const MAX_SEEN: usize = 512;
+const MAX_SEEN_ARGS: usize = 64;
+const MAX_SEEN_ARG_BYTES: usize = 4096;
+
+impl Seen {
+    /// Notes the executable and arguments of each process whose group is one
+    /// of `groups`. Linux only: without /proc nothing is seen.
+    fn look(&mut self, groups: &[u32]) {
+        self.polls += 1;
+        if self.polls % LOOK_EVERY != 1 || groups.is_empty() {
+            return;
+        }
+        let Ok(dir) = fs::read_dir("/proc") else {
+            return;
+        };
+        for entry in dir.flatten().take(65_536) {
+            if self.processes.len() >= MAX_SEEN {
+                return;
+            }
+            let name = entry.file_name();
+            let Some(pid) = name
+                .to_str()
+                .filter(|n| n.bytes().all(|b| b.is_ascii_digit()))
+            else {
+                continue;
+            };
+            let Ok(stat) = fs::read_to_string(format!("/proc/{pid}/stat")) else {
+                continue;
+            };
+            // Fields after the command name, which is in parentheses: state, ppid, pgrp.
+            let Some(rest) = stat.rsplit_once(')').map(|(_, r)| r) else {
+                continue;
+            };
+            let Some(pgrp) = rest
+                .split_whitespace()
+                .nth(2)
+                .and_then(|g| g.parse::<u32>().ok())
+            else {
+                continue;
+            };
+            if !groups.contains(&pgrp) {
+                continue;
+            }
+            let Ok(exe) = fs::read_link(format!("/proc/{pid}/exe")) else {
+                continue;
+            };
+            let Ok(cmdline) = fs::read(format!("/proc/{pid}/cmdline")) else {
+                continue;
+            };
+            let args = cmdline
+                .split(|b| *b == 0)
+                .filter(|a| !a.is_empty())
+                .take(MAX_SEEN_ARGS)
+                .map(|a| {
+                    String::from_utf8_lossy(&a[..a.len().min(MAX_SEEN_ARG_BYTES)]).into_owned()
+                })
+                .collect();
+            self.processes.insert(SeenProcess { exe, args });
+        }
+    }
 }
 
 const POLL: Duration = Duration::from_millis(20);
@@ -855,7 +927,7 @@ impl RealRunner {
 impl ProcessRunner for RealRunner {
     fn run(&self, request: &RunRequest) -> Fallible<RunOutcome> {
         let mut child = spawn(request)?;
-        let outcome = supervise(&mut child, request);
+        let outcome = supervise(&mut child, request, &self.seen);
         // Whatever the check left running in its process group goes too.
         kill_group(&child);
         outcome
@@ -895,6 +967,8 @@ impl ProcessRunner for RealRunner {
                 self.stop_all();
                 return Err("interrupted".into());
             }
+            let groups: Vec<u32> = self.running.borrow().iter().map(|r| r.child.id()).collect();
+            self.seen.borrow_mut().look(&groups);
             let len = self.running.borrow().len();
             for at in 0..len {
                 let ended = {
@@ -964,17 +1038,28 @@ impl ProcessRunner for RealRunner {
     fn stderr_line(&self, line: &str) {
         eprintln!("{line}");
     }
+
+    fn take_seen(&self) -> Vec<SeenProcess> {
+        let mut seen = self.seen.borrow_mut();
+        seen.polls = 0;
+        std::mem::take(&mut seen.processes).into_iter().collect()
+    }
 }
 
 /// Waits for the child, killing it at the timeout or the log bound. The loop
 /// is bounded by the timeout: at most `timeout / POLL` iterations plus one.
-fn supervise(child: &mut Child, request: &RunRequest) -> Fallible<RunOutcome> {
+fn supervise(
+    child: &mut Child,
+    request: &RunRequest,
+    seen: &RefCell<Seen>,
+) -> Fallible<RunOutcome> {
     let start = Instant::now();
     let limit = Duration::from_millis(request.timeout_ms);
     let max_polls = request.timeout_ms / 20 + 2;
     let mut timed_out = false;
     let mut log_limit_exceeded = false;
     for _ in 0..max_polls {
+        seen.borrow_mut().look(&[child.id()]);
         if let Some(status) = child
             .try_wait()
             .map_err(|e| format!("cannot wait for check: {e}"))?

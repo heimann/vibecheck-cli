@@ -181,6 +181,20 @@ pub trait ProcessRunner {
     fn env_vars(&self) -> Vec<(String, String)>;
     /// Progress output for the person or agent watching.
     fn stderr_line(&self, line: &str);
+    /// The programs seen running in started commands' process groups since
+    /// the last call, each once, and forgets them. Sampled while commands
+    /// run, so a short-lived one can be missed; a runner that cannot look
+    /// sees nothing.
+    fn take_seen(&self) -> Vec<SeenProcess> {
+        Vec::new()
+    }
+}
+
+/// One program a command ran: its executable file and its arguments.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct SeenProcess {
+    pub exe: PathBuf,
+    pub args: Vec<String>,
 }
 
 /// The traits together, so flows take one argument.

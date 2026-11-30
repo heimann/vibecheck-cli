@@ -1,6 +1,6 @@
 //! `vibecheck verify`: run the checks in a clean worktree and write a signed bundle.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
@@ -38,7 +38,7 @@ use crate::limits::{
 };
 use crate::screen::{banner, screen, Style};
 use crate::time::rfc3339_utc;
-use crate::traits::{Job, RunOutcome, RunRequest, World};
+use crate::traits::{Job, RunOutcome, RunRequest, SeenProcess, World};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VerifyArgs {
@@ -964,12 +964,14 @@ fn run_head(
 ) -> Result<HeadRun, Stop> {
     let cmp = &pp.cmp;
     let setup = run_steps(w, plan, &config.setup, worktree, env)?;
-    let tools = tool_versions(w, plan, worktree, env);
+    // Setup may install or run other versions; only the checks' count.
+    drop(w.proc.take_seen());
     let checks = if config.parallel > 1 {
         run_together(w, plan, &config.checks, config.parallel, worktree, env)?
     } else {
         run_steps(w, plan, &config.checks, worktree, env)?
     };
+    let tools = tool_versions(w, plan, worktree, env, &w.proc.take_seen());
     let steps: Vec<Step> = cmp
         .new
         .iter()
@@ -1009,49 +1011,160 @@ fn run_head(
     })
 }
 
-/// Asks each common toolchain on the checks' PATH for its version, in the
-/// worktree with the checks' environment, so version managers that read the
-/// checkout (mise, asdf, rustup) answer as they do for the checks. A tool
-/// that is missing, or does not answer, is left out: nothing is guessed.
-const TOOL_PROBE: &str = r#"have() { command -v "$1" >/dev/null 2>&1; }
-if have elixir; then
-  v=$(elixir --version 2>/dev/null)
-  printf 'elixir\t%s\n' "$(printf '%s\n' "$v" | grep -m1 '^Elixir ')"
-  printf 'erlang\t%s\n' "$(printf '%s\n' "$v" | grep -m1 '^Erlang/OTP ' | cut -d' ' -f1-2)"
-elif have erl; then
-  printf 'erlang\t%s\n' "$(erl -noshell -eval 'io:format("Erlang/OTP ~s~n", [erlang:system_info(otp_release)]), halt().' 2>/dev/null | head -n1)"
-fi
-have node && printf 'node\t%s\n' "$(node --version 2>/dev/null | head -n1)"
-have python3 && printf 'python3\t%s\n' "$(python3 --version 2>&1 | head -n1)"
-have go && printf 'go\t%s\n' "$(go version 2>/dev/null | head -n1)"
-have rustc && printf 'rustc\t%s\n' "$(rustc --version 2>/dev/null | head -n1)"
-exit 0
-"#;
-
+/// The version of each common toolchain the checks were seen running, from
+/// the programs themselves: Erlang and Elixir from the files of the install
+/// the running VM names, the others by asking the exact executable that ran.
+/// A tool seen in more than one version, or whose version cannot be read, is
+/// left out, as is every tool no check was seen running: nothing is guessed
+/// from what vibecheck's own PATH would give.
 fn tool_versions(
     w: &World,
     plan: &Plan,
     worktree: &Path,
     env: &[(String, String)],
+    seen: &[SeenProcess],
 ) -> BTreeMap<String, String> {
-    let log = PathBuf::from(format!("{}.tools", plan.staging.display()));
+    let mut found: BTreeMap<&'static str, BTreeSet<Option<String>>> = BTreeMap::new();
+    let mut asked: BTreeMap<PathBuf, Option<String>> = BTreeMap::new();
+    for p in seen {
+        let base = p
+            .exe
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or_default();
+        if base == "beam.smp" || base == "beam" {
+            found
+                .entry("erlang")
+                .or_default()
+                .insert(erlang_version(w, &p.args));
+            if let Some(ebin) = elixir_ebin(&p.args) {
+                found
+                    .entry("elixir")
+                    .or_default()
+                    .insert(elixir_version(w, &ebin));
+            }
+        } else if let Some((tool, flag)) = asked_tool(base) {
+            if asked.len() >= MAX_TOOLS && !asked.contains_key(&p.exe) {
+                found.entry(tool).or_default().insert(None);
+                continue;
+            }
+            let n = asked.len();
+            let version = asked
+                .entry(p.exe.clone())
+                .or_insert_with(|| ask_version(w, plan, worktree, env, &p.exe, flag, n))
+                .clone();
+            found.entry(tool).or_default().insert(version);
+        }
+    }
+    let mut tools = BTreeMap::new();
+    for (tool, versions) in found {
+        match versions.iter().collect::<Vec<_>>().as_slice() {
+            [Some(v)] if tools.len() < MAX_TOOLS => {
+                tools.insert(tool.to_string(), v.clone());
+            }
+            [Some(_)] => {}
+            _ => w.proc.stderr_line(&format!(
+                "vibecheck: the checks ran {tool}, but not one version vibecheck could read; it is not recorded"
+            )),
+        }
+    }
+    tools
+}
+
+/// Executables asked for their version, and how.
+fn asked_tool(base: &str) -> Option<(&'static str, &'static str)> {
+    match base {
+        "node" => Some(("node", "--version")),
+        "go" => Some(("go", "version")),
+        "rustc" => Some(("rustc", "--version")),
+        b if b == "python3"
+            || b == "python"
+            || b.strip_prefix("python3.")
+                .is_some_and(|v| v.bytes().all(|c| c.is_ascii_digit())) =>
+        {
+            Some(("python3", "--version"))
+        }
+        _ => None,
+    }
+}
+
+fn arg_after<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
+    args.iter()
+        .position(|a| a == flag)
+        .and_then(|i| args.get(i + 1))
+        .map(String::as_str)
+}
+
+/// The Elixir code a BEAM runs, from `-elixir_root <lib>` or a `-pa` path
+/// ending in elixir/ebin; absolute paths only.
+fn elixir_ebin(args: &[String]) -> Option<PathBuf> {
+    let from_root =
+        arg_after(args, "-elixir_root").map(|r| Path::new(r).join("elixir").join("ebin"));
+    let from_pa = args
+        .windows(2)
+        .find(|w| w[0] == "-pa" && w[1].trim_end_matches('/').ends_with("/elixir/ebin"))
+        .map(|w| PathBuf::from(&w[1]));
+    from_root.or(from_pa).filter(|p| p.is_absolute())
+}
+
+/// "Elixir <vsn>" from the elixir application file the VM loads.
+fn elixir_version(w: &World, ebin: &Path) -> Option<String> {
+    let app = w.fs.read(&ebin.join("elixir.app"), 64 * 1024).ok()?;
+    let text = String::from_utf8_lossy(&app);
+    let rest = text.split_once("{vsn,\"")?.1;
+    let vsn = rest.split_once('"')?.0;
+    tool_version_ok(vsn).then(|| format!("Elixir {vsn}"))
+}
+
+/// "Erlang/OTP <version>" from the install the VM names with `-root`.
+fn erlang_version(w: &World, args: &[String]) -> Option<String> {
+    let root = Path::new(arg_after(args, "-root")?);
+    if !root.is_absolute() {
+        return None;
+    }
+    let releases = root.join("releases");
+    let data = w.fs.read(&releases.join("start_erl.data"), 4096).ok()?;
+    let data = String::from_utf8_lossy(&data);
+    let release = data.split_whitespace().nth(1)?;
+    if !release.bytes().all(|c| c.is_ascii_digit()) || release.is_empty() {
+        return None;
+    }
+    let full =
+        w.fs.read(&releases.join(release).join("OTP_VERSION"), 4096)
+            .ok()
+            .map(|b| String::from_utf8_lossy(&b).trim().to_string())
+            .filter(|v| v.starts_with(release) && tool_version_ok(v));
+    Some(format!("Erlang/OTP {}", full.as_deref().unwrap_or(release)))
+}
+
+/// Asks one executable that ran for its version, by its own path, in the
+/// worktree with the checks' environment; its first output line, or none.
+fn ask_version(
+    w: &World,
+    plan: &Plan,
+    worktree: &Path,
+    env: &[(String, String)],
+    exe: &Path,
+    flag: &str,
+    n: usize,
+) -> Option<String> {
+    let exe = exe.to_str()?;
+    let log = PathBuf::from(format!("{}.tool-{n}", plan.staging.display()));
     let request = RunRequest {
-        command: TOOL_PROBE.to_string(),
+        command: format!("'{}' {flag} 2>&1", exe.replace('\'', r"'\''")),
         cwd: worktree.to_path_buf(),
         env: env.to_vec(),
         inherit_env: false,
         log_path: log.clone(),
-        timeout_ms: 60_000,
+        timeout_ms: 20_000,
         log_limit_bytes: 64 * 1024,
     };
     let ran = w.proc.run(&request);
     let text = w.fs.read(&log, 64 * 1024).unwrap_or_default();
     if w.fs.remove_file(&log).is_err() {
-        w.proc.stderr_line(
-            "vibecheck: could not remove the toolchain versions file beside the bundle",
-        );
+        w.proc
+            .stderr_line("vibecheck: could not remove a toolchain version file beside the bundle");
     }
-    let mut tools = BTreeMap::new();
     if !matches!(
         ran,
         Ok(RunOutcome {
@@ -1061,29 +1174,16 @@ fn tool_versions(
             ..
         })
     ) {
-        w.proc.stderr_line(
-            "vibecheck: could not ask the toolchains for their versions; none are recorded",
-        );
-        return tools;
+        return None;
     }
-    for line in String::from_utf8_lossy(&text).lines() {
-        let Some((name, version)) = line.split_once('\t') else {
-            continue;
-        };
-        let version = version.trim();
-        if TOOL_NAMES.contains(&name)
-            && !version.is_empty()
-            && version.len() <= MAX_TOOL_VERSION_BYTES
-            && !version.chars().any(char::is_control)
-            && tools.len() < MAX_TOOLS
-        {
-            tools.insert(name.to_string(), version.to_string());
-        }
-    }
-    tools
+    let text = String::from_utf8_lossy(&text);
+    let line = text.lines().map(str::trim).find(|l| !l.is_empty())?;
+    tool_version_ok(line).then(|| line.to_string())
 }
 
-const TOOL_NAMES: [&str; 6] = ["elixir", "erlang", "node", "python3", "go", "rustc"];
+fn tool_version_ok(v: &str) -> bool {
+    !v.is_empty() && v.len() <= MAX_TOOL_VERSION_BYTES && !v.chars().any(char::is_control)
+}
 
 /// For each kept claim whose test this change edited, the base's version
 /// of its test files run on the new code, then the new files put back. A

@@ -83,11 +83,12 @@ pub struct Environment {
     pub env_passed: Vec<String>,
     pub caches_shared: Vec<String>,
     pub config_sha256: String,
-    /// The first version line of each common toolchain found on the checks'
-    /// PATH, asked in the worktree with the checks' environment after setup
-    /// (`elixir`, `erlang`, `node`, `python3`, `go`, `rustc`). A tool not
-    /// found is not listed. It says what that PATH gave, not that every
-    /// check used it. Left out when empty, so older bundles read the same.
+    /// The version of each common toolchain (`elixir`, `erlang`, `node`,
+    /// `python3`, `go`, `rustc`) the checks were seen running: Erlang and
+    /// Elixir read from the install the running VM names, the others asked of
+    /// the exact executable that ran. A tool no check was seen running, seen
+    /// in more than one version, or whose version could not be read, is not
+    /// listed. Left out when empty, so older bundles read the same.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub tools: BTreeMap<String, String>,
 }

@@ -1517,18 +1517,21 @@ files = ["crates/vibecheck/tests/claim_ledger_confirms_run.rs", "crates/vibechec
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
-# Asked for by adopt: CI pins toolchain versions, and a vibecheck failure
-# can only be compared with CI's when the run says which version it used.
-
+# Replaces runs-record-tool-versions, which recorded what vibecheck's own
+# PATH gave: links' checks ran Elixir 1.20.4 through mise exec while the
+# record said 1.20.5, and a signed wrong version can make adopt count a run
+# as agreeing with CI. This claim is stricter: only what the checks ran, and
+# every old case still holds (a tool that gives no version is left out, and
+# lookups show what was recorded).
 [[claim]]
-id = "runs-record-tool-versions"
-says = "Each run's bundle records the version line of each common toolchain (elixir, erlang, node, python3, go, rustc) found on the checks' PATH, asked in the worktree with the checks' environment after setup; a tool that gives no version is left out, and lookups show what was recorded."
+id = "runs-record-the-tool-versions-the-checks-ran"
+says = "A run's bundle records the version of each common toolchain (elixir, erlang, node, python3, go, rustc) its checks were seen running, from the executable that ran, never from vibecheck's own PATH; a tool no check ran, one seen in more than one version, or one whose version can't be read is left out, and lookups show what was recorded."
 depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
 required_strength = "shown"
 
 [claim.test]
-run = "cargo test -p vibecheck --test claim_tools --locked"
-files = ["crates/vibecheck/tests/claim_tools.rs"]
+run = "cargo test -p vibecheck --test claim_tools_ran --locked"
+files = ["crates/vibecheck/tests/claim_tools_ran.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
