@@ -280,11 +280,9 @@ impl EvidenceKind {
     /// The headline, in plain words.
     pub fn headline(self) -> &'static str {
         match self {
-            EvidenceKind::Shown => "change shown, nothing else broke",
-            EvidenceKind::NotShown => "nothing else broke, change not shown",
-            EvidenceKind::NotSetUp => {
-                "nothing else broke; no claims.toml, so the change is not shown"
-            }
+            EvidenceKind::Shown => "change shown",
+            EvidenceKind::NotShown => "no new claim",
+            EvidenceKind::NotSetUp => "no claims.toml yet",
         }
     }
 }

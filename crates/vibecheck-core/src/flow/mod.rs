@@ -24,7 +24,7 @@ use crate::digest::hex;
 use ed25519_dalek::SigningKey;
 
 use crate::keys::{
-    decode_public_key, decode_signing_key, encode_public_key, encode_signing_key, key_id,
+    decode_public_key, decode_signing_key, encode_public_key, encode_signing_key,
     parse_trusted_keys, signing_key_from_seed, Trust, PUBLIC_KEY_FILE, SIGNING_KEY_FILE,
     TRUSTED_KEYS_FILE,
 };
@@ -179,10 +179,8 @@ pub fn ensure_signing_key(w: &World) -> Result<(SigningKey, Option<String>), Sto
         .map_err(internal)?;
     let note = created.then(|| {
         format!(
-            "created signing key {} (key id {}); bundles carry its public key, so other \
-             machines need no setup\n",
-            private.display(),
-            key_id(&public)
+            "made a signing key for this machine: {}\n",
+            private.display()
         )
     });
     Ok((key, note))

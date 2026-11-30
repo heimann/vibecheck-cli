@@ -793,10 +793,7 @@ fn a_claim_is_shown_only_when_its_test_fails_on_the_old_code() {
     );
     let (code, text) = s.vc(&s.repo(), "home", &["verify"]);
     assert_eq!(code, 0, "{text}");
-    assert!(
-        text.contains("PASS: change shown, nothing else broke"),
-        "{text}"
-    );
+    assert!(text.contains("PASSED, change shown"), "{text}");
     assert!(text.contains("AssertionError: no link in row"), "{text}");
     let bundle = bundle_dir(&s);
     let (code, out) = s.vc(&s.repo(), "home", &["validate", bundle.to_str().unwrap()]);
@@ -869,7 +866,7 @@ fn no_new_claim_fails_unless_a_reason_is_given_and_kept_claims_are_rechecked() {
         &["verify", "--nothing-to-show", "docs only"],
     );
     assert_eq!(code, 0, "{text}");
-    assert!(text.contains("change not shown"), "{text}");
+    assert!(text.contains("PASSED, no new claim"), "{text}");
     // The claim depends on the whole tree, so a change anywhere is code its
     // test may not cover.
     assert!(
@@ -929,7 +926,7 @@ fn lookups_say_proven_only_for_evidence_that_checks_out() {
     let (code, text) = s.vc(&s.repo(), "home", &[]);
     assert_eq!(code, 0, "{text}");
     assert!(
-        text.contains("PROVEN HERE") && text.contains("already proven"),
+        text.contains("[+] PASSED") && text.contains("Already passed"),
         "{text}"
     );
 

@@ -66,7 +66,7 @@ keys go green. That still trusts each machine that holds one of those keys.
 
 ## The server check (paid)
 
-The vibecheck server is a ledger. `vibecheck submit` sends it a run. It checks
+The team server keeps every record. `vibecheck submit` sends it a run. It checks
 the signature, recomputes the result from the logs, and countersigns the run
 with its own key, which no agent holds. It keeps every run in a log that can
 only be added to.
@@ -90,7 +90,7 @@ token.
 
 If the check can't reach the server, the check goes **red**, not skipped. The
 job log says "Could not reach the vibecheck server", and the job's summary shows
-what the free check alone says (PROVEN HERE when the run itself is fine), so an
+what the free check alone says (PASSED when the run itself is fine), so an
 outage isn't mistaken for a bad run.
 
 It stays red on purpose. GitHub treats a skipped check as passing when the check
@@ -126,7 +126,7 @@ close that, and it isn't turned on yet.
 ## Details
 
 - It runs `vibecheck <commit> --offline` (and `--ledger <url>` when set), which
-  exits 0 only for PROVEN HERE (and COUNTERSIGNED). See [the CLI](cli.md).
+  exits 0 only for PASSED (and COUNTERSIGNED). See [the CLI](cli.md).
 - vibecheck records a run in a commit on top of the code it ran on. On a push,
   the workflow also marks that code's commit green, so the check shows on the
   commit people look at. That uses the `statuses: write` permission.

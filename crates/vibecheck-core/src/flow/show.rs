@@ -1,6 +1,6 @@
 //! `vibecheck show`: a human-readable or Markdown summary of a bundle.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use crate::bundle::{
     failed_before, holds, succeeded, Attestation, ClaimsRecord, KeptRecord, StepRecord, Verdict,
@@ -52,7 +52,15 @@ fn show(w: &World, args: &ShowArgs) -> Result<String, Stop> {
         Err(e) => format!("NOT VALID: {e}"),
     };
     Ok(if args.markdown {
-        markdown(&bundle, &signature, &file)
+        markdown(
+            &bundle,
+            &signature,
+            &format!(
+                "vibecheck validate {} --commit {}",
+                file.display(),
+                crate::flow::evidence::short(&bundle.subject.head_commit)
+            ),
+        )
     } else {
         screen(args.style, "VIBECHECK", &summary(&bundle, Some(&signature)))
     })
@@ -86,10 +94,10 @@ pub fn headline(b: &Attestation) -> String {
                 // Never the clean "nothing else broke" while a claim's pass
                 // covers only its old cases.
                 Some(e) if !old.is_empty() => format!(
-                    "PASS: {}; but {}, so this change is not proven to keep {}: {}",
+                    "PASSED, {}; but {}, so this change is not proven to keep {}: {}",
                     match e {
                         crate::bundle::EvidenceKind::Shown => "change shown",
-                        _ => "change not shown",
+                        _ => "no new claim",
                     },
                     if old.len() == 1 {
                         "1 claim holds only for its old cases".to_string()
@@ -99,12 +107,12 @@ pub fn headline(b: &Attestation) -> String {
                     if old.len() == 1 { "it" } else { "them" },
                     old.join(", ")
                 ),
-                Some(e) => format!("PASS: {}", e.headline()),
-                None => "PASS".into(),
+                Some(e) => format!("PASSED, {}", e.headline()),
+                None => "PASSED".into(),
             }
         }
-        (_, Verdict::Pass) => "PASS".into(),
-        (_, Verdict::Fail) => "FAIL".into(),
+        (_, Verdict::Pass) => "PASSED".into(),
+        (_, Verdict::Fail) => "FAILED".into(),
     }
 }
 
@@ -114,9 +122,6 @@ pub fn claims_text(b: &Attestation) -> String {
         return String::new();
     };
     let mut out = String::new();
-    if !c.set_up {
-        out.push_str("  claims: no claims.toml, so nothing about the change itself is shown\n");
-    }
     for n in &c.new {
         let shown = failed_before(c, n) && succeeded(&n.after);
         out.push_str(&format!(
@@ -154,9 +159,7 @@ pub fn claims_text(b: &Attestation) -> String {
     }
     if c.new.is_empty() {
         match &c.reason {
-            Some(r) => out.push_str(&format!(
-                "  no new claim; reason given (self-reported): {r}\n"
-            )),
+            Some(r) => out.push_str(&format!("  no new claim: {r}\n")),
             None if c.set_up => out.push_str(
                 "  no new claim and no reason: add a claim, or pass --nothing-to-show \"<why>\"\n",
             ),
@@ -242,14 +245,14 @@ fn kept_text(c: &ClaimsRecord, k: &KeptRecord) -> String {
 
 pub fn summary(b: &Attestation, signature: Option<&str>) -> String {
     let mut out = format!("vibecheck: {}\n", headline(b));
-    out.push_str(&format!(
-        "  head {} (tree {})\n  base {}\n",
-        b.subject.head_commit, b.subject.tree_hash, b.subject.base_commit
-    ));
     let c = &b.change;
     out.push_str(&format!(
-        "  change: {} files, +{} -{}",
-        c.files_changed, c.insertions, c.deletions
+        "  {} compared with {}: {} files, +{} -{}",
+        crate::flow::evidence::short(&b.subject.head_commit),
+        crate::flow::evidence::short(&b.subject.base_commit),
+        c.files_changed,
+        c.insertions,
+        c.deletions
     ));
     out.push_str(if c.config_changed {
         "; vibecheck.toml CHANGED, review it\n"
@@ -302,9 +305,9 @@ pub fn signer_line(key_id: &str, signer: Signer) -> String {
 /// Principle 4: the bundle's own limits, stated every time it is shown.
 pub fn not_proven(b: &Attestation) -> String {
     let mut lines = vec![
-        "that the checks are meaningful (a test that asserts nothing still passes)".to_string(),
-        "that the bundle was not forged by something with access to the signing key".to_string(),
-        "that the environment was hermetic (global toolchain, network, and shared caches can differ from CI)".to_string(),
+        "that the tests test anything (one that asserts nothing still passes)".to_string(),
+        "that nobody holding this machine's signing key forged the record".to_string(),
+        "that this machine matches CI (tools, network and caches can differ)".to_string(),
     ];
     if !b.environment.caches_shared.is_empty() {
         lines.push(format!(
@@ -315,7 +318,7 @@ pub fn not_proven(b: &Attestation) -> String {
     lines.extend(crate::flow::global_settings::not_proven_line(
         &b.environment.global_settings_changed,
     ));
-    lines.push("the repo URL and the agent session id, which are self-reported".to_string());
+    lines.push("who ran it: the run says so itself".to_string());
     if b.change.config_changed {
         lines.push("that the change to vibecheck.toml did not weaken the checks".to_string());
     }
@@ -348,7 +351,7 @@ pub fn not_proven(b: &Attestation) -> String {
         }
         if c.reason.is_some() {
             lines.push(
-                "that the change really has nothing to show (the reason is self-reported)"
+                "that the change really has nothing to show (the reason is not checked)"
                     .to_string(),
             );
         }
@@ -363,13 +366,12 @@ pub fn not_proven(b: &Attestation) -> String {
     out
 }
 
-fn markdown(b: &Attestation, signature: &str, file: &Path) -> String {
-    let mut out = format!("### vibecheck: {}\n\n", headline(b).to_lowercase());
+pub fn markdown(b: &Attestation, signature: &str, check_it: &str) -> String {
+    let mut out = format!("### vibecheck: {}\n\n", headline(b));
     out.push_str(&format!(
-        "Head `{}`, tree `{}`, base `{}`. {} files changed, +{} -{}.\n\n",
-        b.subject.head_commit,
-        b.subject.tree_hash,
-        b.subject.base_commit,
+        "`{}` compared with `{}`. {} files changed, +{} -{}.\n\n",
+        crate::flow::evidence::short(&b.subject.head_commit),
+        crate::flow::evidence::short(&b.subject.base_commit),
         b.change.files_changed,
         b.change.insertions,
         b.change.deletions
@@ -401,19 +403,12 @@ fn markdown(b: &Attestation, signature: &str, file: &Path) -> String {
     if !claims.is_empty() {
         out.push_str(&format!("\n```text\n{claims}```\n"));
     }
-    out.push_str(&format!(
-        "\nSignature: {signature}. Key `{}`.\n\n",
-        b.signature.key_id
-    ));
+    out.push_str(&format!("\nSignature: {signature}.\n\n"));
     out.push_str(
         &not_proven(b)
             .replace("  - ", "- ")
             .replace("not proven:", "Not proven:"),
     );
-    out.push_str(&format!(
-        "\nCheck it: `vibecheck validate {} --commit {}`\n",
-        file.display(),
-        b.subject.head_commit
-    ));
+    out.push_str(&format!("\nCheck it: `{check_it}`\n"));
     out
 }

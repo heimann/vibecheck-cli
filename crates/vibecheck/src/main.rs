@@ -326,6 +326,7 @@ fn parse_lookup(rest: &[String], what: &str) -> Result<LookupArgs, String> {
         claim: None,
         ledger: None,
         ledger_team: None,
+        markdown: false,
         style: style(),
     };
     let mut it = rest.iter();
@@ -335,6 +336,7 @@ fn parse_lookup(rest: &[String], what: &str) -> Result<LookupArgs, String> {
             "--claim" if what == "explain" => a.claim = Some(take_value(&mut it, arg)?.into()),
             "--json" => a.json = true,
             "--offline" => a.offline = true,
+            "--markdown" if what == "show" => a.markdown = true,
             "--ledger" if what == "lookup" => a.ledger = Some(take_value(&mut it, arg)?.into()),
             "--ledger-team" if what == "lookup" => {
                 a.ledger_team = Some(take_value(&mut it, arg)?.into())
@@ -444,12 +446,7 @@ fn parse_show_or_lookup(rest: &[String]) -> Result<Command, String> {
     let target = rest.iter().find(|a| !a.starts_with('-'));
     match target {
         Some(t) if !std::path::Path::new(t).exists() => {
-            let others: Vec<String> = rest
-                .iter()
-                .filter(|a| *a != "--markdown")
-                .cloned()
-                .collect();
-            parse_lookup(&others, "show").map(Command::Lookup)
+            parse_lookup(rest, "show").map(Command::Lookup)
         }
         _ => parse_show(rest).map(Command::Show),
     }

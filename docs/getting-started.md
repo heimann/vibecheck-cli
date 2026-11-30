@@ -39,11 +39,11 @@ By hand:
 A green check on GitHub for each commit vibecheck passed, without running
 the tests again: [the GitHub check](github.md).
 
-Later, if people outside the repo need to trust it: a ledger that
+Later, if people outside the repo need to trust it: a team server that
 countersigns each record (`vibecheck login`, `vibecheck submit`). More in
 [every command](cli.md).
 
-To bring a teammate into your team on the ledger, the team's owner (whoever
+To bring a teammate into your team on the team server, the team's owner (whoever
 made it with `vibecheck login --create-team`) runs
 
     vibecheck team add <their GitHub login>

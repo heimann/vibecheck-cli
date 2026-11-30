@@ -1374,15 +1374,19 @@ files = ["crates/vibecheck/tests/claim_explain_claim_rule.rs", "crates/vibecheck
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
+# Replaces plain-vibecheck-finds-the-base-and-never-uses-the-change, whose test
+# looked for the base's full 40-character hash, which the run no longer prints
+# (Recording oddness list, O5). This one asks for the same three cases and
+# that the run names the base it compared with, by its short id.
 [[claim]]
-id = "plain-vibecheck-finds-the-base-and-never-uses-the-change"
-says = "Plain vibecheck with no --base compares against the first of main, origin/main, origin/HEAD, master and origin/master that is not the change itself, and says which; when there is none it refuses with how to pass --base, and never compares a change with itself. Uncommitted changes are still refused first."
+id = "plain-vibecheck-finds-the-base-and-names-it"
+says = "Plain vibecheck with no --base compares against the first of main, origin/main, origin/HEAD, master and origin/master that is not the change itself, says which, and its result names that base as what the change was compared with; when there is none it refuses with how to pass --base, and never compares a change with itself. Uncommitted changes are still refused first."
 depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
 required_strength = "shown"
 
 [claim.test]
-run = "cargo test -p vibecheck --test claim_default_base --locked"
-files = ["crates/vibecheck/tests/claim_default_base.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+run = "cargo test -p vibecheck --test claim_default_base_named --locked"
+files = ["crates/vibecheck/tests/claim_default_base_named.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
@@ -1924,3 +1928,19 @@ timeout_secs = 900
 # and four messages are reworded.
 [claim.compare]
 declared = ["exit_code", "error_text", "messages"]
+
+[[claim]]
+id = "run-and-lookup-read-plainly"
+says = "A run's result reads PASSED or FAILED with short ids and its reason in plain words, with no worktree path, record path or full hashes, and says it committed a record; plain vibecheck on code that already passed says PASSED about the change the person made, not the record commit after it, without a session or location line; and vibecheck show <commit> --markdown prints the markdown block."
+depends_on = ["crates/vibecheck-core/src/**", "crates/vibecheck/src/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_plain_run --locked"
+files = ["crates/vibecheck/tests/claim_plain_run.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# The run, lookup, explain, init and markdown output is reworded and shortened.
+[claim.compare]
+declared = ["error_text", "messages"]

@@ -4,7 +4,6 @@ use std::path::Path;
 
 use crate::config::CONFIG_FILE;
 use crate::flow::{ensure_signing_key, internal, read_text, stopped, Exit, Stop, EXIT_PASS};
-use crate::keys::{encode_public_key, key_id, TRUSTED_KEYS_FILE};
 use crate::traits::World;
 
 /// The spec's example config, for Rust repos.
@@ -119,14 +118,9 @@ fn ignore_vibecheck_dir(w: &World, repo: &Path) -> Result<String, Stop> {
 /// Creates the key if needed and prints how other machines treat it.
 fn describe_key(w: &World) -> Result<String, Stop> {
     let (key, note) = ensure_signing_key(w)?;
-    let public = key.verifying_key();
     Ok(format!(
-        "{}signing key id {}\npublic key: {}\
-         bundles carry this public key, so validate needs no setup elsewhere; to make \
-         another machine accept only keys you choose, list this line in \
-         ~/.config/vibecheck/{TRUSTED_KEYS_FILE} there or pass --trusted-key <file>\n",
-        note.unwrap_or_default(),
-        key_id(&public),
-        encode_public_key(&public)
+        "{}public key, for the GitHub check and other machines: {}\n",
+        note.unwrap_or_else(|| "this machine's signing key is ready\n".to_string()),
+        crate::keys::encode_public_key(&key.verifying_key())
     ))
 }

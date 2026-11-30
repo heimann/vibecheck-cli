@@ -312,8 +312,8 @@ jobs:
           fi
           mkdir -p ~/.config/vibecheck
           printf '%s\\n' \"$KEYS\" > ~/.config/vibecheck/trusted_keys
-      # Exit 0 only for PROVEN HERE: a passing run of this exact code whose
-      # evidence re-checks here.
+      # Exit 0 only for PASSED: a passing run of this exact code whose
+      # record checks out here.
       - name: Is this exact code proven?
         run: vibecheck \"$SHA\" --offline
         env:

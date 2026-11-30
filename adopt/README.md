@@ -175,7 +175,7 @@ can compare passed or failed, CI's failures first.
 `vibecheck adopt --gate` writes `.github/workflows/vibecheck.yml`. It runs
 no tests. It installs vibecheck, trusts only the public keys in the
 repository variable `VIBECHECK_TRUSTED_KEYS`, and runs
-`vibecheck <commit> --offline`, which exits 0 only for PROVEN HERE: a
+`vibecheck <commit> --offline`, which exits 0 only for PASSED: a
 passing run of this exact code whose evidence re-checks there. Once
 `claims.toml` has a claim, it also runs `vibecheck gate`.
 

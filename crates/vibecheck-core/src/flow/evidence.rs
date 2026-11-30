@@ -65,14 +65,15 @@ impl State {
         match self {
             State::Proven => "[+]",
             State::Failed => "[X]",
-            State::Recorded | State::NotRun => "[!]",
+            State::Recorded => "[!]",
+            State::NotRun => "[ ]",
             State::CantTell => "[?]",
         }
     }
 
     pub fn headline(self) -> &'static str {
         match self {
-            State::Proven => "PROVEN HERE",
+            State::Proven => "PASSED",
             State::Failed => "FAILED",
             State::Recorded => "RECORDED, NOT CHECKED",
             State::NotRun => "NOT RUN",

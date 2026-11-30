@@ -1,4 +1,4 @@
-//! Claim `plain-vibecheck-finds-the-base-and-never-uses-the-change` (claims.toml).
+//! Claim `plain-vibecheck-finds-the-base-and-names-it` (claims.toml).
 #![allow(clippy::unwrap_used)]
 mod claims_common;
 use claims_common::Repo;
@@ -11,7 +11,9 @@ fn a_repo_whose_main_branch_is_master_compares_against_master() {
     r.commit(&[("docs.md", "how to run\n")]);
     let (code, text) = r.vc(&["--nothing-to-show", "docs only"]);
     assert!(
-        code == 0 && text.contains("comparing against master") && text.contains(base.trim()),
+        code == 0
+            && text.contains("comparing against master")
+            && text.contains(&format!("compared with {}", &base.trim()[..12])),
         "CLAIM-FAILED: plain vibecheck did not compare against master (exit {code}):\n{text}"
     );
 }

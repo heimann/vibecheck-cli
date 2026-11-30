@@ -132,16 +132,13 @@ fn wrap(line: &str, width: usize) -> Vec<String> {
 pub fn tone_of(line: &str) -> Tone {
     let t = line.trim_start();
     let starts = |p: &str| t.starts_with(p);
-    if starts("vibecheck: PASS") && t.contains("old cases") {
+    if starts("vibecheck: PASSED") && t.contains("old cases") {
         Tone::Weak
-    } else if starts("[+]") || starts("vibecheck: PASS: change shown") {
+    } else if starts("[+]") || starts("vibecheck: PASSED, change shown") {
         Tone::Holds
-    } else if starts("[X]") || starts("vibecheck: FAIL") {
+    } else if starts("[X]") || starts("vibecheck: FAILED") {
         Tone::Broken
-    } else if starts("[o]")
-        || starts("[!]")
-        || starts("vibecheck: PASS: nothing else broke, change not shown")
-    {
+    } else if starts("[o]") || starts("[!]") || starts("vibecheck: PASSED, no new claim") {
         Tone::Weak
     } else if starts("[?]") {
         Tone::CantTell
@@ -151,7 +148,7 @@ pub fn tone_of(line: &str) -> Tone {
         Tone::Unproven
     } else if starts("[-]") {
         Tone::Dim
-    } else if starts("vibecheck: PASS") {
+    } else if starts("vibecheck: PASSED") {
         Tone::Unproven
     } else if starts("not proven") || starts("- ") || starts("signature:") {
         Tone::Dim

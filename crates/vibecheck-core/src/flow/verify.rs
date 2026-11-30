@@ -126,8 +126,8 @@ fn verify(w: &World, args: &VerifyArgs) -> Result<Exit, Stop> {
     // Reported before it exists, so a crash at any later point still leaves
     // its path on record (invariant 5).
     w.proc.stderr_line(&format!(
-        "vibecheck: checking {} in {}",
-        plan.head,
+        "vibecheck: checking {} on a clean copy in {}",
+        &plan.head[..12],
         worktree.display()
     ));
     if let Err(e) = w
@@ -182,11 +182,7 @@ fn verify(w: &World, args: &VerifyArgs) -> Result<Exit, Stop> {
     };
     // Invariant 4: the exit code agrees with the bundle's result.
     assert!((code == EXIT_PASS) == (bundle.result == Verdict::Pass));
-    let text = format!(
-        "{}bundle: {}\n",
-        summary(&bundle, None),
-        plan.out_dir.join(BUNDLE_FILE).display()
-    );
+    let text = summary(&bundle, None);
     let stdout = screen(args.style, "VIBECHECK", &text);
     Ok(Exit { code, stdout })
 }
@@ -1763,11 +1759,11 @@ fn commit_proof(w: &World, plan: &Plan, bundle: &Attestation, dirs: &[PathBuf]) 
     );
     match w.git.commit_proof(&plan.repo, dirs, &message) {
         Ok(commit) => w.proc.stderr_line(&format!(
-            "vibecheck: proof committed as {}",
+            "vibecheck: record committed as {}",
             commit.get(..12).unwrap_or(&commit)
         )),
         Err(e) => w.proc.stderr_line(&format!(
-            "vibecheck: warning: proof not committed; it is only in {}: {e}",
+            "vibecheck: warning: record not committed; it is only in {}: {e}",
             plan.out_dir.display()
         )),
     }

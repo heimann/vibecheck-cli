@@ -23,9 +23,9 @@ Needs Rust 1.100.0 (see `rust-toolchain.toml`) and git.
     vibecheck adopt [--replay n] [--gate] [--json]   from your CI to vibecheck
     vibecheck verify [--base ref] [--head ref] [--out dir] [--session id]
                      [--keep-worktree] [--allow-dirty]
-    vibecheck show bundle [--markdown]
-    vibecheck validate bundle [--commit ref] [--trusted-key file]...
-    vibecheck submit bundle --ledger url [--ledger-key file]...
+    vibecheck show <record | commit> [--markdown]
+    vibecheck validate <record> [--commit ref] [--trusted-key file]...
+    vibecheck submit <record> --ledger url [--ledger-key file]...
 
 Plain `vibecheck` checks what you're on. If this exact code already has
 a passing run that re-checks here, it says so and doesn't run again
@@ -40,20 +40,20 @@ in the results refs (fetched when `[runs] full_results` is set, unless
 `--offline`). It re-checks each run the way `validate` does, and prints
 one state:
 
-    PROVEN HERE            the latest run passed, and its evidence re-checked here   exit 0
+    PASSED                 the latest run passed, and its record checks out here     exit 0
     FAILED                 the latest run on this code failed                         exit 1
     NOT RUN                no run on this exact code                                  exit 5
-    RECORDED, NOT CHECKED  only a short run record; nothing behind it was checked     exit 6
-    CAN'T TELL             evidence for this code fails its own checks                exit 7
+    RECORDED, NOT CHECKED  only a short note of a run; nothing behind it was checked exit 6
+    CAN'T TELL             a record for this code fails its own checks                exit 7
 
-Only PROVEN HERE exits 0, so `vibecheck <commit> && merge` is safe. With
-`--ledger <url>`, a PROVEN HERE run also has to be countersigned: the
-ledger must return a receipt for that run's exact bytes that checks out
+Only PASSED exits 0, so `vibecheck <commit> && merge` is safe. With
+`--ledger <url>`, a PASSED run also has to be countersigned: the
+team server must return a receipt for that run's exact bytes that checks out
 under a key in `~/.config/vibecheck/ledger_keys` (and, with
 `--ledger-team`, names that team as its sender). Otherwise it prints NOT
-COUNTERSIGNED and exits 8. A ledger it cannot reach is an error, never a
+COUNTERSIGNED and exits 8. A team server it cannot reach is an error, never a
 pass. The GitHub check uses this ([docs/github.md](github.md)). One
-bad copy of the evidence makes it CAN'T TELL, even when another copy
+bad copy of the record makes it CAN'T TELL, even when another copy
 checks out. When runs on the same code disagree, the output says so. A
 branch reports its tip. That the base moved since the run is a heads-up,
 not a failure. Every view ends with what is not proven.
@@ -73,8 +73,8 @@ and isn't committed on jj's detached HEAD.
 
 `agent/` has an MCP server and an agent skill built on these commands.
 
-`init` writes a starter `vibecheck.toml` and a signing key in
-`~/.config/vibecheck/`.
+`init` writes a starter `vibecheck.toml` and makes this machine's signing
+key in `~/.config/vibecheck/`.
 
 `adopt` moves a repo from its CI to vibecheck. It reads
 `.github/workflows/` (and `.gitlab-ci.yml` or `.circleci/config.yml`,
@@ -90,29 +90,29 @@ vibecheck's evidence instead of running the checks. See `adopt/README.md`.
 
 `verify` checks out `--head` (default `HEAD`) into a fresh worktree, runs
 the setup steps and checks from `vibecheck.toml` with a scrubbed
-environment, and writes `attestation.json` and `logs/` to
-`.vibecheck/out/<head>/`. The bundle and logs are then committed on the
+environment, and writes the record (`attestation.json`) and `logs/` to
+`.vibecheck/out/<head>/`. The record and logs are then committed on the
 current branch. `.vibecheck/` is left out of the attested tree, so that
 commit does not change it. Logs holding the value of a variable the checks
 were not given are not committed.
 
-`show` prints a bundle; `--markdown` prints a block for a PR description.
+`show` prints a record; `--markdown` prints a block for a PR description.
 
-`validate` checks a bundle's signature, its log hashes, and that it attests
+`validate` checks a record's signature, its log hashes, and that it attests
 the tree of `--commit` (default `HEAD`). It runs on any machine with the
 repo. With `--trusted-key` or a `~/.config/vibecheck/trusted_keys` file,
 only those keys and this machine's own are accepted.
 
-`submit` sends a bundle and its logs to a ledger (a separate, hosted service), checks the
+`submit` sends a record and its logs to your team server, checks the
 countersigned receipt it returns, and saves it as `receipt.json` beside the
 bundle. The write token comes from `$VIBECHECK_LEDGER_TOKEN`. The receipt
 counts only if its key is pinned with `--ledger-key` or a
 `~/.config/vibecheck/ledger_keys` file; otherwise `submit` warns. It exits
-0 for a checked receipt, 1 if the ledger refused the bundle or the receipt
+0 for a checked receipt, 1 if the team server refused the record or the receipt
 does not check out. Then it sends each evidence record the run committed for
 that exact commit and tree, with its logs, checks each receipt the same way,
 saves it as `receipt.json` beside the record and commits the receipts, so
-`claims` and `gate` count those records as countersigned. A record the ledger
+`claims` and `gate` count those records as countersigned. A record the team server
 refuses stays self-signed and is reported; it does not change the exit code.
 
 ## Claims
@@ -134,13 +134,13 @@ must pass. From then on it runs on every change.
 ## Exit status
 
     0    every required check passed
-    1    a required check failed or timed out; bundle still written
+    1    a required check failed or timed out; record still written
     2    config or usage error
     3    uncommitted changes and no --allow-dirty
     4    internal error
     130  interrupted
 
-`validate` exits 0 if it accepts the bundle, 1 if it does not.
+`validate` exits 0 if it accepts the record, 1 if it does not.
 
 ## Config
 
@@ -177,10 +177,10 @@ Unknown keys are errors.
 
 ## Limits
 
-The signing key lives on the machine that runs the checks. A bundle shows
+The signing key lives on the machine that runs the checks. A record shows
 what ran, not that it was not forged, that the tests mean anything, or that
-the environment matched CI. A ledger receipt adds that an independent
-server saw exactly that bundle at that time and checked what it lists; it
+the machine matched CI. Countersigning adds that the team server
+saw exactly that record at that time and checked what it lists; it
 still does not show the run was not forged.
 
 ## Layout

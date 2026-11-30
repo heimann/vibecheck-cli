@@ -270,11 +270,6 @@ fn init(w: &World) -> Result<Vec<String>, Stop> {
     for l in init.stdout.lines() {
         if l.starts_with("added ") {
             lines.push(l.to_string());
-        } else if let Some(id) = l.strip_prefix("signing key id ") {
-            lines.push(format!(
-                "runs here are signed with key {}",
-                &id[..id.len().min(16)]
-            ));
         }
     }
     Ok(lines)

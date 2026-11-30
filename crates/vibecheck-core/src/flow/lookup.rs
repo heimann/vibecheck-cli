@@ -37,6 +37,8 @@ pub struct LookupArgs {
     pub ledger: Option<String>,
     /// With `ledger`: the receipt must name this team as its sender.
     pub ledger_team: Option<String>,
+    /// `show <commit> --markdown`: the latest run as a block for a PR.
+    pub markdown: bool,
     pub style: Style,
 }
 
@@ -171,15 +173,36 @@ pub fn run_lookup(w: &World, args: &LookupArgs) -> Exit {
     }
 }
 
-fn lookup(w: &World, args: &LookupArgs) -> Result<Exit, Stop> {
-    let (cx, is_jj) = open(w)?;
-    let target = resolve(w, &cx, is_jj, &args.name)?;
-    let reach = if args.offline {
+fn reach(offline: bool) -> Reach {
+    if offline {
         Reach::Local
     } else {
         Reach::Fetch
+    }
+}
+
+/// `show <commit> --markdown`: the latest run as a block for a PR.
+fn markdown_block(name: &str, target: &Target, f: &Findings) -> Result<Exit, Stop> {
+    let Some(run) = f.latest() else {
+        return Err(Stop::Usage(format!(
+            "no run of {name} to show; run vibecheck on it first"
+        )));
     };
-    let f = evidence::gather(w, &cx, &target.commit, reach)?;
+    let signature = crate::flow::show::signer_text(run.signer);
+    let check_it = format!("vibecheck {}", short(&target.commit));
+    Ok(Exit {
+        code: f.state().code(),
+        stdout: crate::flow::show::markdown(&run.bundle, signature, &check_it),
+    })
+}
+
+fn lookup(w: &World, args: &LookupArgs) -> Result<Exit, Stop> {
+    let (cx, is_jj) = open(w)?;
+    let target = resolve(w, &cx, is_jj, &args.name)?;
+    let f = evidence::gather(w, &cx, &target.commit, reach(args.offline))?;
+    if args.markdown {
+        return markdown_block(&args.name, &target, &f);
+    }
     let earlier = earlier_versions(w, &cx, &target, &f)?;
     let branch = match &target.kind {
         Kind::Branch(name) => Some(branch_view(w, &cx, name, &args.base, &target, &f)?),
@@ -217,7 +240,11 @@ fn lookup(w: &World, args: &LookupArgs) -> Result<Exit, Stop> {
     if let Some(b) = &branch {
         out.push_str(&b.header);
     }
-    out.push_str(&lookup_text(&target, &f, &earlier));
+    out.push_str(&lookup_text(
+        &code_target(w, &cx, &target, &f)?,
+        &f,
+        &earlier,
+    ));
     if let Some(a) = &answer {
         let head = if a.countersigned {
             "[+] COUNTERSIGNED"
@@ -355,7 +382,7 @@ pub fn not_proven_lines(latest: Option<&Run>) -> Vec<String> {
 fn first_line(t: &Target) -> String {
     let subject: String = t.info.subject.chars().take(60).collect();
     let mut line = format!(
-        "{} \"{subject}\"  by {} (self-reported), {}\n",
+        "{} \"{subject}\"  by {}, {}\n",
         short(&t.commit),
         t.info.author,
         when(t.info.committed_unix)
@@ -405,12 +432,6 @@ fn old_cases_line(f: &Findings) -> String {
 
 pub fn lookup_text(t: &Target, f: &Findings, earlier: &[(String, State)]) -> String {
     let mut out = first_line(t);
-    if let Some(code) = f.same_code.last() {
-        out.push_str(&format!(
-            "  same code as {} (only .vibecheck/ differs)\n",
-            short(code)
-        ));
-    }
     let state = f.state();
     out.push_str(&format!(
         "{} {}: {}\n",
@@ -461,16 +482,16 @@ pub fn lookup_text(t: &Target, f: &Findings, earlier: &[(String, State)]) -> Str
         out.push_str(&format!("  note: {n}\n"));
     }
     out.push_str(&next_line(state, t));
-    out.push_str(&format!(
-        "Not proven: {}\n",
-        not_proven_lines(f.latest()).join(" · ")
-    ));
+    out.push_str("Not proven:\n");
+    for l in not_proven_lines(f.latest()) {
+        out.push_str(&format!("  - {l}\n"));
+    }
     out
 }
 
 fn meaning(state: State) -> &'static str {
     match state {
-        State::Proven => "the latest run passed, and this machine re-checked its evidence",
+        State::Proven => "the latest run of this code passed, and its record checks out here",
         State::Failed => "the latest run on this code failed",
         State::Recorded => {
             "a short record exists, but the full results aren't here, so nothing was checked"
@@ -501,7 +522,7 @@ fn run_by(run: &Run) -> String {
             )
         }
         (None, Some(s)) => format!("agent session {s} (says so itself)"),
-        (None, None) => "no session given".to_string(),
+        (None, None) => String::new(),
     }
 }
 
@@ -521,7 +542,6 @@ fn run_lines(run: &Run, state: State) -> String {
         seconds(duration_ms(b)),
         when_rfc(&b.finished_at)
     );
-    out.push_str(&format!("  run said: {}\n", headline(b)));
     for s in failing(b) {
         out.push_str(&format!("  failed: {} ({})\n", s.id, step_status(s)));
     }
@@ -539,12 +559,16 @@ fn run_lines(run: &Run, state: State) -> String {
             "check list unchanged"
         }
     ));
-    let who = run_by(run);
-    out.push_str(&format!(
-        "  run by:  {who} · signed with {} ({})\n",
-        signer_words(run.signer),
-        short(&b.signature.key_id)
-    ));
+    // The key's id only matters when it is not this machine's own.
+    let key = match run.signer {
+        Signer::Own => String::new(),
+        _ => format!(" ({})", short(&b.signature.key_id)),
+    };
+    let signed = format!("signed with {}{key}", signer_words(run.signer));
+    match run_by(run) {
+        who if who.is_empty() => out.push_str(&format!("  {signed}\n")),
+        who => out.push_str(&format!("  run by:  {who} · {signed}\n")),
+    }
     if !b.environment.tools.is_empty() {
         let seen: Vec<String> = b
             .environment
@@ -564,7 +588,8 @@ fn run_lines(run: &Run, state: State) -> String {
             seen.join(" · ")
         ));
     }
-    if state != State::CantTell {
+    // Where it was found matters when it is not this checkout's own copy.
+    if state == State::Failed || !run.source.ends_with("in this checkout") {
         out.push_str(&format!("  found in: {}\n", run.source));
     }
     out
@@ -875,12 +900,7 @@ fn explain(w: &World, args: &LookupArgs) -> Result<Exit, Stop> {
         return claim_view::explain_claim(w, &cx, is_jj, &args.name, id, args.json, args.style);
     }
     let target = resolve(w, &cx, is_jj, &args.name)?;
-    let reach = if args.offline {
-        Reach::Local
-    } else {
-        Reach::Fetch
-    };
-    let f = evidence::gather(w, &cx, &target.commit, reach)?;
+    let f = evidence::gather(w, &cx, &target.commit, reach(args.offline))?;
     let earlier = earlier_versions(w, &cx, &target, &f)?;
     let reasons = reasons(w, &cx, &target, &f, &earlier);
     let state = f.state();
@@ -890,7 +910,7 @@ fn explain(w: &World, args: &LookupArgs) -> Result<Exit, Stop> {
         v["reasons"] = Value::Array(reasons.iter().map(|r| r.json.clone()).collect());
         return Ok(json_exit(state.code(), &v));
     }
-    let mut out = first_line(&target);
+    let mut out = first_line(&code_target(w, &cx, &target, &f)?);
     out.push_str(&format!(
         "{} {}: {}\n",
         state.marker(),
@@ -900,15 +920,22 @@ fn explain(w: &World, args: &LookupArgs) -> Result<Exit, Stop> {
     if reasons.is_empty() && state == State::Failed {
         out.push_str("- the latest run failed, but it names no failing step or claim; read it with `vibecheck show`\n");
     } else if reasons.is_empty() {
-        out.push_str("Nothing failed. What is still not proven:\n");
+        out.push_str("Nothing failed.\n");
     }
     for r in &reasons {
         out.push_str(&r.text);
     }
-    if !reasons.is_empty() {
-        out.push_str("Also not proven:\n");
-    }
-    for l in not_proven_lines(f.latest()) {
+    out.push_str("Not proven:\n");
+    // A reason above already says vibecheck.toml changed.
+    let said = |l: &str| {
+        reasons
+            .iter()
+            .any(|r| l.contains("vibecheck.toml") && r.text.contains("vibecheck.toml"))
+    };
+    for l in not_proven_lines(f.latest())
+        .into_iter()
+        .filter(|l| !said(l))
+    {
         out.push_str(&format!("  - {l}\n"));
     }
     Ok(Exit {
@@ -969,10 +996,7 @@ fn reasons(
 }
 
 fn not_run_reason(t: &Target, f: &Findings, earlier: &[(String, State)]) -> Reason {
-    let mut text = format!(
-        "no run of tree {} was found: not on disk, not in any commit, not in the results refs.",
-        short(&f.tree)
-    );
+    let mut text = "no run of this code was found, here or in any commit.".to_string();
     if !earlier.is_empty() {
         text.push_str(&format!(
             " {} earlier versions of this jj change were run, but a run of other code does not count.",
@@ -1432,12 +1456,17 @@ fn check(w: &World, args: &CheckArgs) -> Result<Exit, Stop> {
     if !args.rerun && !dirty {
         let f = evidence::gather(w, &cx, &target.commit, Reach::Fetch)?;
         if f.state() == State::Proven {
+            let shown = if args.json {
+                target.clone()
+            } else {
+                code_target(w, &cx, &target, &f)?
+            };
             return Ok(report(
-                &target,
+                &shown,
                 &f,
                 args.json,
                 args.verify.style,
-                "already proven; not run again (vibecheck --rerun runs it again)",
+                "Already passed, so not run again. vibecheck --rerun runs it again.",
             ));
         }
     }
@@ -1472,14 +1501,20 @@ fn check(w: &World, args: &CheckArgs) -> Result<Exit, Stop> {
         let f = evidence::gather(w, &cx, &target.commit, Reach::Local)?;
         return Ok(report(&target, &f, true, args.verify.style, ""));
     }
-    let stdout = format!(
-        "{}Look it up from anywhere with: vibecheck {}\n",
-        exit.stdout,
-        short(&target.commit)
-    );
-    Ok(Exit {
-        code: exit.code,
-        stdout,
+    Ok(exit)
+}
+
+/// The commit a person made, when the one asked about only adds vibecheck's
+/// own records on top of it (same tree but .vibecheck/).
+fn code_target(w: &World, cx: &Context, t: &Target, f: &Findings) -> Result<Target, Stop> {
+    let Some(code) = f.same_code.last() else {
+        return Ok(t.clone());
+    };
+    let info = w.git.commit_info(&cx.repo, code).map_err(internal)?;
+    Ok(Target {
+        commit: code.clone(),
+        info,
+        ..t.clone()
     })
 }
 
