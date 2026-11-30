@@ -129,6 +129,16 @@ required = true
 timeout_secs = 300
 locks = ["target"]
 
+# The GitHub check template installs a pinned vibecheck, which refuses
+# record fields it does not know; this fails once main writes a record
+# format newer than the pin, and prints the one-line fix.
+[[check]]
+id = "github-pin"
+kind = "static-analysis"
+run = "sh scripts/github-pin-current.sh"
+required = true
+timeout_secs = 60
+
 # Claim tests on the new code, two at a time (orbs have 2 CPUs). The UI
 # sample's claims all run pnpm in examples/ui-app, so they take one at a time.
 [claims]

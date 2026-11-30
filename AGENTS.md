@@ -35,6 +35,10 @@ worst outcome.
   proved with Verus (claim `gate-decision-is-proved`); `gate/core` is pure, enforced by
   `gate/cli/tests/purity.rs`.
 
+- `github/vibecheck.yml`: the GitHub check template (`docs/github.md`). It
+  pins a vibecheck version; the `github-pin` check fails when the record
+  format moved past it, and says which commit to pin.
+
 ## Toolchain
 
 - Rust 1.100.0 (pinned in `rust-toolchain.toml`) with clippy and rustfmt.
