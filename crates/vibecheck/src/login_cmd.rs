@@ -1,6 +1,6 @@
 //! Arguments for `login`, `logout`, `whoami` and `token create`.
 
-use vibecheck_core::flow::login::{LoginArgs, Method, ServerArgs, TokenArgs};
+use vibecheck_core::flow::login::{LoginArgs, Method, ServerArgs, TeamAddArgs, TokenArgs};
 
 fn value<'a>(it: &mut std::slice::Iter<'a, String>, flag: &str) -> Result<&'a str, String> {
     it.next()
@@ -50,6 +50,34 @@ pub fn parse_server(rest: &[String], what: &str) -> Result<ServerArgs, String> {
             "--server" => a.server = Some(value(&mut it, arg)?.into()),
             other => return Err(format!("{what}: unexpected argument {other:?}")),
         }
+    }
+    Ok(a)
+}
+
+pub fn parse_team(rest: &[String]) -> Result<TeamAddArgs, String> {
+    let Some((sub, rest)) = rest.split_first() else {
+        return Err("team needs a subcommand: add".into());
+    };
+    if sub != "add" {
+        return Err(format!("team: unknown subcommand {sub:?}"));
+    }
+    let mut a = TeamAddArgs {
+        server: None,
+        login: String::new(),
+    };
+    let mut it = rest.iter();
+    while let Some(arg) = it.next() {
+        match arg.as_str() {
+            "--server" => a.server = Some(value(&mut it, arg)?.into()),
+            flag if flag.starts_with('-') => {
+                return Err(format!("team add: unexpected flag {flag:?}"))
+            }
+            login if a.login.is_empty() => a.login = login.into(),
+            other => return Err(format!("team add: unexpected argument {other:?}")),
+        }
+    }
+    if a.login.is_empty() {
+        return Err("team add needs a GitHub login, such as octocat".into());
     }
     Ok(a)
 }

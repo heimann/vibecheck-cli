@@ -49,6 +49,7 @@ const USAGE: &str = "usage:
   vibecheck logout [--server <url>]
   vibecheck whoami [--server <url>]
   vibecheck token create <label> [--days <n>] [--read-only] [--server <url>]   an agent token for your team
+  vibecheck team add <github-login> [--server <url>]   the team's owner adds a teammate as a member
   vibecheck adopt [--replay <n>] [--replay-commit <sha>]... [--need <n>] [--runs <n>] [--repo <owner/name>] [--main <branch>]
                   [--matrix <key=value>]... [--gate [--vibecheck-rev <commit>]] [--no-github] [--json]
                    from CI to vibecheck: read .github/workflows, write the checks, compare both, say what can switch off
@@ -79,6 +80,7 @@ enum Command {
     Logout(vibecheck_core::flow::login::ServerArgs),
     Whoami(vibecheck_core::flow::login::ServerArgs),
     TokenCreate(vibecheck_core::flow::login::TokenArgs),
+    TeamAdd(vibecheck_core::flow::login::TeamAddArgs),
     Version,
 }
 
@@ -140,6 +142,7 @@ fn run(command: &Command) -> Exit {
         Command::Logout(a) => flow::login::run_logout(&world, a),
         Command::Whoami(a) => flow::login::run_whoami(&world, a),
         Command::TokenCreate(a) => flow::login::run_token_create(&world, a),
+        Command::TeamAdd(a) => flow::login::run_team_add(&world, a),
         Command::Version => Exit {
             code: flow::EXIT_PASS,
             stdout: version_line(),
@@ -178,6 +181,7 @@ fn parse(args: &[String]) -> Result<Command, String> {
         "logout" => login_cmd::parse_server(rest, "logout").map(Command::Logout),
         "whoami" => login_cmd::parse_server(rest, "whoami").map(Command::Whoami),
         "token" => login_cmd::parse_token(rest).map(Command::TokenCreate),
+        "team" => login_cmd::parse_team(rest).map(Command::TeamAdd),
         "-h" | "--help" | "help" => Err("help".into()),
         _ => parse_lookup(args, "lookup").map(Command::Lookup),
     }

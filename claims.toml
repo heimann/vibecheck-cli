@@ -1892,3 +1892,18 @@ run = "cargo test -p vibecheck --test claim_adopt --locked ci_scripts_set_the_gi
 files = ["crates/vibecheck/tests/claim_adopt.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+# Asked for by the onboarding demo: owners could add teammates only by
+# copying a token into curl.
+
+[[claim]]
+id = "owner-adds-a-teammate"
+says = "vibecheck team add <login> adds a GitHub login to the saved login's team as a member and says who was added to which team; someone already in the team is left as they are, with no change sent; and when the server refuses, as it does anyone who is not the team's owner, it says REFUSED with the server's reason and exits non-zero."
+depends_on = ["crates/vibecheck-core/src/flow/login.rs", "crates/vibecheck/src/login_cmd.rs", "crates/vibecheck/src/main.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_team_add --locked"
+files = ["crates/vibecheck/tests/claim_team_add.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

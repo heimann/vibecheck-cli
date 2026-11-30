@@ -72,6 +72,13 @@ pub struct ServerArgs {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TeamAddArgs {
+    pub server: Option<String>,
+    /// A GitHub login, without `@`.
+    pub login: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TokenArgs {
     pub server: Option<String>,
     pub label: String,
@@ -105,6 +112,10 @@ pub fn run_whoami(w: &World, args: &ServerArgs) -> Exit {
 
 pub fn run_token_create(w: &World, args: &TokenArgs) -> Exit {
     finish(w, token_create(w, args))
+}
+
+pub fn run_team_add(w: &World, args: &TeamAddArgs) -> Exit {
+    finish(w, team_add(w, args))
 }
 
 fn finish(w: &World, result: Result<Exit, Stop>) -> Exit {
@@ -273,6 +284,66 @@ fn token_create(w: &World, args: &TokenArgs) -> Result<Exit, Stop> {
             Ok(pass(format!("{}\n", made.token)))
         }
         Err(exit) => Ok(exit),
+    }
+}
+
+/// Adds a GitHub login to the saved login's team as a member. The server
+/// lets only the team's owner do it. Someone already in the team is left as
+/// they are, since the same request would also change their role.
+fn team_add(w: &World, args: &TeamAddArgs) -> Result<Exit, Stop> {
+    let all = load(w)?;
+    let url = pick_server(&all, args.server.as_deref())?;
+    let login = check_login(&args.login)?;
+    let token = token_for(w, &url)?;
+    with_work(w, Some(&token), |s| {
+        let (status, body) = call(w, s, "me", "GET", &format!("{url}/v1/me"), None)?;
+        if status != 200 {
+            return Ok(refused("the token", status, &body));
+        }
+        let team = parse_token_info(&json_of(&body)?, false)?.team;
+        let (status, body) = call(w, s, "team", "GET", &format!("{url}/v1/teams/{team}"), None)?;
+        if status != 200 {
+            return Ok(refused("to show the team", status, &body));
+        }
+        if let Some(role) = json_of(&body)?["members"][&login]["role"].as_str() {
+            return Ok(pass(format!(
+                "ok: @{login} is already in team {team} on {url}, as {role}; nothing changed\n"
+            )));
+        }
+        let target = format!("{url}/v1/teams/{team}/members/{login}");
+        let request = json!({"role": "member"});
+        let (status, body) = call(w, s, "add", "PUT", &target, Some(&request))?;
+        if !(200..300).contains(&status) {
+            return Ok(refused(
+                &format!("to add @{login} to team {team}"),
+                status,
+                &body,
+            ));
+        }
+        Ok(pass(format!(
+            "ok: added @{login} to team {team} on {url} as a member; they join by running \
+             `vibecheck login --server {url} --team {team}`\n"
+        )))
+    })
+}
+
+/// A GitHub login as the server keeps it: 1 to 39 letters, digits and
+/// single hyphens, lowercase. A leading `@` is dropped.
+fn check_login(given: &str) -> Result<String, Stop> {
+    let login = given
+        .strip_prefix('@')
+        .unwrap_or(given)
+        .to_ascii_lowercase();
+    let b = login.as_bytes();
+    let ok = (1..=39).contains(&b.len())
+        && b.iter().all(|c| c.is_ascii_alphanumeric() || *c == b'-')
+        && b.first() != Some(&b'-')
+        && b.last() != Some(&b'-')
+        && !login.contains("--");
+    if ok {
+        Ok(login)
+    } else {
+        Err(Stop::Usage(format!("{given:?} is not a GitHub login")))
     }
 }
 
