@@ -1,0 +1,8 @@
+claims at f8486b78c31c, base d6a564304795
+  weak     collection-opens: checked (needs shown)
+  holds    offline-edit-kept: checked, shown_broadly (needs shown_broadly)
+           8723 generated cases (self-reported by the test)
+  holds    own-items-only: checked, shown_broadly (needs shown_broadly)
+           500 generated cases (self-reported by the test)
+  holds    real-click-opens-collection: checked (needs checked)
+logs: /tmp/vibecheck-claims/f8486b78c31c

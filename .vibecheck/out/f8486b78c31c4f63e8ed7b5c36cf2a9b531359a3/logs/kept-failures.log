@@ -1,0 +1,7 @@
+vibecheck-sim: simulation/vibecheck.sim-regressions.jsonl: 1 kept failures at d6a5643047959eaa02b2d94d3b600df7c4a8fbbb, 1 now
+vibecheck-sim: examples/health/sim/store.sim-regressions.jsonl: 1 kept failures at d6a5643047959eaa02b2d94d3b600df7c4a8fbbb, 1 now
+vibecheck-sim: examples/payments/test/properties/money_round_trip.sim-regressions.jsonl: 0 kept failures at d6a5643047959eaa02b2d94d3b600df7c4a8fbbb, 0 now
+vibecheck-sim: examples/payments/test/properties/refund_boundary.sim-regressions.jsonl: 1 kept failures at d6a5643047959eaa02b2d94d3b600df7c4a8fbbb, 1 now
+vibecheck-sim: examples/payments/test/properties/concurrent_refunds.sim-regressions.jsonl: 0 kept failures at d6a5643047959eaa02b2d94d3b600df7c4a8fbbb, 0 now
+vibecheck-sim: examples/payments/test/properties/concurrent_retries.sim-regressions.jsonl: 0 kept failures at d6a5643047959eaa02b2d94d3b600df7c4a8fbbb, 0 now
+vibecheck-sim: no kept failure was removed
