@@ -1,0 +1,10 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-429ce44110b7-c4a88eb82ade77da/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
+     Running tests/retired_records.rs (target/debug/build/vibecheck-audit/971c885e7cb9f2f5/out/retired_records-971c885e7cb9f2f5)
+
+running 1 test
+test retired_records_are_read_by_the_gates_rule ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.05s
+
