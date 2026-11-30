@@ -173,6 +173,17 @@ pub fn claims_text(b: &Attestation) -> String {
 }
 
 /// A kept claim's line, and what its passing does not cover.
+/// What to do when a kept claim broke, in one line.
+fn next_line(k: &KeptRecord) -> &'static str {
+    if holds(k) {
+        ""
+    } else if succeeded(&k.after) {
+        "      next: the test from before this change fails on it; make that test pass again\n"
+    } else {
+        "      next: its test fails on this change; read it with vibecheck logs\n"
+    }
+}
+
 fn kept_text(c: &ClaimsRecord, k: &KeptRecord) -> String {
     let mut out = String::new();
     let shown = k.shown_again(c);
@@ -227,7 +238,8 @@ fn kept_text(c: &ClaimsRecord, k: &KeptRecord) -> String {
         };
         out.push_str(&format!("      edited test {place}  {before}\n"));
     }
-    if k.touched_count > 0 && !shown {
+    out.push_str(next_line(k));
+    if k.touched_count > 0 && !shown && holds(k) {
         let more = k.touched_count - k.touched.len() as u64;
         let more = if more > 0 {
             format!(" and {more} more")

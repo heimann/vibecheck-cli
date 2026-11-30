@@ -205,8 +205,7 @@ fn edited_findings(t: &Target, out: &mut Vec<Finding>) {
         Kind::BaseTestFails,
         &[id, &files, &t.deps_sha256],
         format!(
-            "The test of {id} as it was at the base does not pass on this change ({how}): the change may break \"{}\" while its edit to the test hides that.",
-            t.claim.says
+            "{id}: the test from before this change fails on it ({how}), and the change also edited that test, which hides the failure."
         ),
     );
     f.claim = Some(id.clone());

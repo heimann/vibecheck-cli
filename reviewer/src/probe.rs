@@ -203,6 +203,34 @@ fn baseline(
     Ok(target)
 }
 
+/// The progress line for one break.
+fn break_line(id: &str, n: usize, line: u32, file: &str, op: &str) -> String {
+    format!(
+        "vibecheck review: {id}: break {n}, line {line} of {file}: {}",
+        plain_operator(op)
+    )
+}
+
+/// What a break did, in words, for the progress line.
+fn plain_operator(op: &str) -> &str {
+    match op {
+        "equality" => "an equality test flipped",
+        "comparison" => "a comparison flipped",
+        "boundary" => "a boundary moved by one",
+        "logic" => "and/or swapped",
+        "arithmetic" => "arithmetic changed",
+        "boolean" => "true and false swapped",
+        "string" => "a string changed",
+        "return-value" => "a return value changed",
+        "negation" => "a negation dropped",
+        "call" => "a call removed",
+        "drop-branch" => "a branch removed",
+        "force-branch" => "a branch always taken",
+        "drop-chain-step" | "drop-pipe-step" => "a step removed",
+        other => other,
+    }
+}
+
 /// Runs the claim's test with its edited files as they were at the base,
 /// against the change's code, then puts the change's files back. The base
 /// had the same claim with the same test command and files.
@@ -297,10 +325,8 @@ fn try_mutant(
         .map_err(internal)?;
         let budget = clean.duration_ms.saturating_mul(MUTANT_TIME_FACTOR) + MUTANT_TIME_SLACK_MS;
         let timeout = budget.min(test.timeout_secs * 1000).min(remaining(w, plan));
-        w.proc.stderr_line(&format!(
-            "vibecheck review: {}: break {n} at {}:{} ({})",
-            t.claim.id, m.file, m.line, m.operator
-        ));
+        w.proc
+            .stderr_line(&break_line(&t.claim.id, n, m.line, &m.file, m.operator));
         let log_path = format!("logs/{name}.log");
         let ran = run_test(
             w,
