@@ -1,0 +1,32 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e6b68bce209d-37d215fe62cb97ad-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e6b68bce209d-37d215fe62cb97ad-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e6b68bce209d-37d215fe62cb97ad-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e6b68bce209d-37d215fe62cb97ad-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e6b68bce209d-37d215fe62cb97ad-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e6b68bce209d-37d215fe62cb97ad-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e6b68bce209d-37d215fe62cb97ad-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e6b68bce209d-37d215fe62cb97ad-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e6b68bce209d-37d215fe62cb97ad-base/reviewer)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.77s
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e6b68bce209d-37d215fe62cb97ad-base/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.91s
+     Running tests/report_ledger_line.rs (target/debug/build/vibecheck-audit/745c101e17265b9f/out/report_ledger_line-745c101e17265b9f)
+
+running 1 test
+test the_report_names_what_the_ledger_did_for_each_run ... FAILED
+
+failures:
+
+---- the_report_names_what_the_ledger_did_for_each_run stdout ----
+
+thread 'the_report_names_what_the_ledger_did_for_each_run' (2389700) panicked at compliance/tests/report_ledger_line.rs:18:5:
+CLAIM-FAILED: the report still says no ledger re-runs checks
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_report_names_what_the_ledger_did_for_each_run
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.04s
+
+error: test failed, to rerun pass `-p vibecheck-audit --test report_ledger_line`

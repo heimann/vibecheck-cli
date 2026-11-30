@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e6b68bce209d-37d215fe62cb97ad/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.44s
+     Running tests/lookup_fail_wins.rs (target/debug/build/vibecheck/b53e342902fb86d4/out/lookup_fail_wins-b53e342902fb86d4)
+
+running 1 test
+test a_valid_failing_run_reads_as_failed_beside_a_copy_that_fails_its_checks ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
