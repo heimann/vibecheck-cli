@@ -179,9 +179,17 @@ fn send(
     w.fs.write_atomic(&out, &receipt_bytes, false)
         .map_err(internal)?;
     let mut exit = accepted(&plan.url, steps.len(), &r, &out);
-    exit.stdout.push_str(&send_records(w, plan, bundle, pinned));
+    let (said, sent) = send_records(w, plan, bundle, pinned);
+    exit.stdout.push_str(&said);
     match plan.wait_secs {
-        Some(secs) => wait_rerun(w, plan, bytes, pinned, secs, exit),
+        Some(secs) => {
+            let mut exit = wait_rerun(w, plan, bytes, pinned, secs, exit)?;
+            if exit.code == EXIT_PASS {
+                exit.stdout
+                    .push_str(&rerun_records(w, plan, bundle, &sent, pinned));
+            }
+            Ok(exit)
+        }
         None => Ok(exit),
     }
 }
@@ -189,15 +197,26 @@ fn send(
 /// Sends the evidence records this run committed, so each gets its own
 /// receipt, saves each receipt beside its record, and commits them. A record
 /// that does not go through is reported and stays self-signed; it never
-/// changes the exit code, which is about the bundle.
-fn send_records(w: &World, plan: &Plan, bundle: &Attestation, pinned: &[TrustedKey]) -> String {
+/// changes the exit code, which is about the bundle. Also returns the
+/// directories of the records that went through.
+fn send_records(
+    w: &World,
+    plan: &Plan,
+    bundle: &Attestation,
+    pinned: &[TrustedKey],
+) -> (String, Vec<PathBuf>) {
     let found =
         w.fs.current_dir()
             .and_then(|cwd| w.git.repo_root(&cwd))
             .and_then(|repo| run_records(w, &repo, bundle).map(|dirs| (repo, dirs)));
     let (repo, dirs) = match found {
         Ok(found) => found,
-        Err(e) => return format!("warning: evidence records not sent: {e}\n"),
+        Err(e) => {
+            return (
+                format!("warning: evidence records not sent: {e}\n"),
+                Vec::new(),
+            )
+        }
     };
     let mut out = String::new();
     let mut saved = Vec::new();
@@ -227,7 +246,93 @@ fn send_records(w: &World, plan: &Plan, bundle: &Attestation, pinned: &[TrustedK
             )),
         }
     }
+    (out, saved)
+}
+
+/// After the ledger's re-run of the bundle agreed: asks for each sent
+/// record's own re-run receipt and, when it checks out under a pinned key and
+/// says re_ran, saves it as the record's receipt.json and commits it. The
+/// gate counts a record as re-run only by its own receipt. A record the
+/// ledger did not re-run keeps the receipt it has; nothing here changes the
+/// exit code.
+fn rerun_records(
+    w: &World,
+    plan: &Plan,
+    bundle: &Attestation,
+    dirs: &[PathBuf],
+    pinned: &[TrustedKey],
+) -> String {
+    let repo = match w.fs.current_dir().and_then(|cwd| w.git.repo_root(&cwd)) {
+        Ok(repo) => repo,
+        Err(e) => return format!("warning: record re-run receipts not fetched: {e}\n"),
+    };
+    let mut out = String::new();
+    let mut saved = Vec::new();
+    for (i, dir) in dirs.iter().enumerate() {
+        let name = dir.strip_prefix(&repo).unwrap_or(dir).display().to_string();
+        match rerun_record(w, plan, dir, i, pinned) {
+            Ok(()) => {
+                out.push_str(&format!(
+                    "ok: record {name}: re-run by the ledger, which got the same result\n"
+                ));
+                saved.push(dir.clone());
+            }
+            Err(e) => out.push_str(&format!(
+                "note: record {name} is not re-run, it keeps its receipt: {e}\n"
+            )),
+        }
+    }
+    if !saved.is_empty() {
+        let head = bundle.subject.head_commit.get(..12).unwrap_or_default();
+        let message = format!("vibecheck: ledger re-run receipts for {head}");
+        match w.git.commit_proof(&repo, &saved, &message) {
+            Ok(c) => out.push_str(&format!(
+                "ok: {} record re-run receipts committed as {}\n",
+                saved.len(),
+                c.get(..12).unwrap_or(&c)
+            )),
+            Err(e) => out.push_str(&format!(
+                "warning: record re-run receipts saved but not committed: {e}\n"
+            )),
+        }
+    }
     out
+}
+
+fn rerun_record(
+    w: &World,
+    plan: &Plan,
+    dir: &Path,
+    n: usize,
+    pinned: &[TrustedKey],
+) -> Result<(), String> {
+    let raw = read_raw(w, &dir.join(RECORD_FILE), dir)?;
+    let target = format!(
+        "{}/v1/records/{}/rerun?wait=0",
+        plan.url,
+        sha256_hex(&raw.bytes)
+    );
+    let (status, body) = request(
+        w,
+        plan,
+        &format!("rr{n}"),
+        "GET",
+        None,
+        &target,
+        LEDGER_TIMEOUT_SECS,
+    )
+    .map_err(|e| e.message().to_string())?;
+    if status != 200 {
+        return Err(format!("the ledger has no re-run of it (HTTP {status})"));
+    }
+    let receipt_bytes = canonical_file(&body).map_err(|e| e.message().to_string())?;
+    let r = receipt::check(&receipt_bytes, &raw.bytes, pinned)
+        .map_err(|e| format!("its re-run receipt does not check out: {e}"))?;
+    if !r.re_ran() {
+        return Err("its re-run receipt does not say re_ran".into());
+    }
+    w.fs.write_atomic(&dir.join(RECEIPT_FILE), &receipt_bytes, false)
+        .map_err(|e| e.to_string())
 }
 
 /// The committed records about the bundle's exact commit and tree, for the

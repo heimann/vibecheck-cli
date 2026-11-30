@@ -1606,3 +1606,15 @@ run = "cargo test -p vibecheck --test claim_adopt --locked a_version_file_setup_
 files = ["crates/vibecheck/tests/claim_adopt.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "submit-saves-record-rerun-receipts"
+says = "When vibecheck submit --wait sees the ledger's re-run of the bundle agree, it asks the ledger for each sent evidence record's own re-run receipt and saves and commits it only when it checks out under a pinned ledger key and lists re_ran, so the gate's --require re-run is met by those records. A record the ledger did not re-run itself keeps its countersigned receipt, and the gate does not count it as re-run on the bundle's re-run alone."
+depends_on = ["crates/**", "gate/core/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_submit_record_reruns --locked"
+files = ["crates/vibecheck/tests/claim_submit_record_reruns.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
