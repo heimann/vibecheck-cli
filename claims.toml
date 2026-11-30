@@ -917,15 +917,20 @@ files = ["crates/vibecheck/tests/claim_claims_path.rs", "crates/vibecheck/tests/
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
+# Replaces submit-sends-the-run-evidence-records, whose test pinned submit's
+# old line "countersigned by pinned ledger key <64 hex>" (Recording oddness
+# list, G6). Same cases, same test, expecting the plain line
+# "1 claim record countersigned." instead.
+
 [[claim]]
-id = "submit-sends-the-run-evidence-records"
+id = "submit-sends-the-run-evidence-records-plainly"
 says = "After the ledger accepts a bundle, vibecheck submit also sends each evidence record the run committed for that exact commit and tree, with its logs, checks each receipt against the pinned ledger keys, saves it as receipt.json beside its record and commits the receipts, so the gate counts those records as countersigned. A record the ledger refuses stays self-signed and is reported."
 depends_on = ["crates/**", "gate/core/src/**", "Cargo.toml", "Cargo.lock"]
 required_strength = "shown"
 
 [claim.test]
-run = "cargo test -p vibecheck --test claim_submit_records --locked"
-files = ["crates/vibecheck/tests/claim_submit_records.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+run = "cargo test -p vibecheck --test claim_submit_records_plain --locked"
+files = ["crates/vibecheck/tests/claim_submit_records_plain.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
@@ -2005,5 +2010,21 @@ required_strength = "shown"
 [claim.test]
 run = "cargo test -p vibecheck --test claim_watch --locked"
 files = ["crates/vibecheck/tests/claim_watch.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# Asked for by the recording review (G5, I29, I30, G6, G7): submit made four
+# commits, needed a path built from a hash and the URL again, and printed 14
+# lines of internal labels and full hashes.
+
+[[claim]]
+id = "plain-submit-makes-one-commit-for-the-change"
+says = "Plain vibecheck submit, on a machine signed in to a team server, sends the run of the change at HEAD (vibecheck's own commits skipped) to that server, waits for its re-run, says in at most five plain lines with no full hashes whether the re-run agreed and on PASSED or FAILED, and commits every receipt it saved, the run's and its claim records', in one commit named for the change."
+depends_on = ["crates/vibecheck-core/src/flow/submit.rs", "crates/vibecheck-core/src/flow/login.rs", "crates/vibecheck/src/main.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_submit_plain --locked"
+files = ["crates/vibecheck/tests/claim_submit_plain.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900

@@ -12,6 +12,7 @@ use serde_json::Value;
 use crate::bundle::{canonical_bytes, Attestation, Verdict, BUNDLE_FILE};
 use crate::digest::sha256_hex;
 use crate::evidence::{check, RECORD_FILE};
+use crate::flow::evidence::OUT_DIR;
 use crate::flow::evidence_add::read_raw;
 use crate::flow::http::{self, base_url};
 use crate::flow::login;
@@ -29,13 +30,19 @@ use crate::traits::World;
 use crate::validate::check_authentic;
 
 pub const TOKEN_VAR: &str = "VIBECHECK_LEDGER_TOKEN";
+/// How long plain `vibecheck submit` waits for the team server's re-run.
+pub const DEFAULT_WAIT_SECS: u64 = 1800;
+/// How far back from HEAD plain `submit` looks past vibecheck's own commits.
+const MAX_OWN_COMMITS: usize = 50;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SubmitArgs {
-    /// `attestation.json` or the directory holding it.
-    pub bundle: PathBuf,
-    /// Base URL of the ledger, such as `http://localhost:4100`.
-    pub ledger: String,
+    /// `attestation.json` or the directory holding it; default the run of
+    /// the change at HEAD (vibecheck's own commits skipped).
+    pub bundle: Option<PathBuf>,
+    /// Base URL of the team server; default the one this machine is signed
+    /// in to, and then submit waits for its re-run.
+    pub ledger: Option<String>,
     pub ledger_key_files: Vec<PathBuf>,
     /// Wait this long for the ledger to re-run the bundle itself; then exit
     /// 0 only if its re-run agreed.
@@ -78,11 +85,20 @@ struct Plan {
 }
 
 fn submit(w: &World, args: &SubmitArgs) -> Result<Exit, Stop> {
-    let url = base_url(&args.ledger, "--ledger")?;
+    let (url, wait_secs) = match &args.ledger {
+        Some(given) => (base_url(given, "--ledger")?, args.wait_secs),
+        None => (
+            login::signed_in_server(w)?,
+            Some(args.wait_secs.unwrap_or(DEFAULT_WAIT_SECS)),
+        ),
+    };
     let token = login::token_for(w, &url)?;
     let pinned = load_ledger_keys(w, &args.ledger_key_files)?;
     let cwd = w.fs.current_dir().map_err(internal)?;
-    let file = bundle_file(&absolute(&cwd, &args.bundle)?);
+    let file = match &args.bundle {
+        Some(b) => bundle_file(&absolute(&cwd, b)?),
+        None => change_run(w, &cwd)?,
+    };
     let dir = file
         .parent()
         .ok_or_else(|| Stop::Usage("bad bundle path".into()))?
@@ -97,7 +113,7 @@ fn submit(w: &World, args: &SubmitArgs) -> Result<Exit, Stop> {
     w.fs.create_dir_all(&work).map_err(internal)?;
     let plan = Plan {
         url,
-        wait_secs: args.wait_secs,
+        wait_secs,
         header: work.join("header"),
         dir,
         work,
@@ -117,6 +133,29 @@ fn submit(w: &World, args: &SubmitArgs) -> Result<Exit, Stop> {
         ));
     }
     result
+}
+
+/// The run of the change at HEAD: the newest first-parent commit that is not
+/// one of vibecheck's own (whose subjects start `vibecheck:`).
+fn change_run(w: &World, cwd: &Path) -> Result<PathBuf, Stop> {
+    let repo = w.git.repo_root(cwd).map_err(Stop::Usage)?;
+    let log = w
+        .git
+        .log_first_parent(&repo, "HEAD", None, MAX_OWN_COMMITS)
+        .map_err(internal)?;
+    let change = log
+        .iter()
+        .find(|c| !c.subject.starts_with("vibecheck:"))
+        .ok_or_else(|| Stop::Usage("no change to send: pass the run's directory".into()))?;
+    let file = repo.join(OUT_DIR).join(&change.id).join(BUNDLE_FILE);
+    if !w.fs.exists(&file).map_err(internal)? {
+        return Err(Stop::Usage(format!(
+            "no run of {} \"{}\" here yet: run vibecheck first",
+            change.id.get(..7).unwrap_or_default(),
+            change.subject
+        )));
+    }
+    Ok(file)
 }
 
 fn bundle_file(path: &Path) -> PathBuf {
@@ -163,7 +202,7 @@ fn send(
         LEDGER_TIMEOUT_SECS,
     )?;
     if status != 200 && status != 201 {
-        return Ok(rejected("the bundle", status, &body));
+        return Ok(rejected("the run", status, &body));
     }
     let receipt_bytes = canonical_file(&body)?;
     let checked = check_receipt(&receipt_bytes, bytes, pinned);
@@ -171,54 +210,58 @@ fn send(
         Ok(r) => r,
         Err(e) => {
             return Ok(fail(format!(
-                "INVALID: the ledger's receipt does not check out: {e}\n"
+                "INVALID: the team server's signature does not check out: {e}\n"
             )))
         }
     };
     let out = plan.dir.join(RECEIPT_FILE);
     w.fs.write_atomic(&out, &receipt_bytes, false)
         .map_err(internal)?;
-    let mut exit = accepted(&plan.url, steps.len(), &r, &out);
-    exit.stdout
-        .push_str(&commit_run_receipt(w, plan, bundle, "ledger receipt"));
+    let mut exit = accepted(&plan.url, &r, plan.wait_secs.is_some());
     let (said, sent) = send_records(w, plan, bundle, pinned);
     exit.stdout.push_str(&said);
-    match plan.wait_secs {
-        Some(secs) => {
-            let mut exit = wait_rerun(w, plan, bundle, bytes, pinned, secs, exit)?;
-            if exit.code == EXIT_PASS {
-                exit.stdout
-                    .push_str(&rerun_records(w, plan, bundle, &sent, pinned));
-            }
-            Ok(exit)
+    if let Some(secs) = plan.wait_secs {
+        exit = wait_rerun(w, plan, bundle, bytes, pinned, secs, exit)?;
+        if exit.code == EXIT_PASS {
+            exit.stdout.push_str(&rerun_records(w, plan, &sent, pinned));
         }
-        None => Ok(exit),
     }
+    let mut files = vec![out];
+    files.extend(sent);
+    exit.stdout
+        .push_str(&commit_receipts(w, plan, bundle, &files));
+    Ok(exit)
 }
 
-/// Commits the run's `receipt.json` beside its bundle, as record receipts
-/// are committed, so a clone carries it too. A bundle outside the repo, or a
-/// commit that fails, is reported; it never changes the exit code.
-fn commit_run_receipt(w: &World, plan: &Plan, bundle: &Attestation, what: &str) -> String {
-    let file = plan.dir.join(RECEIPT_FILE);
+/// Commits every receipt this submit saved (the run's and its claim
+/// records'), in one commit named for the change, so a clone carries them.
+/// A run outside the repo, or a commit that fails, is reported; it never
+/// changes the exit code.
+fn commit_receipts(w: &World, plan: &Plan, bundle: &Attestation, files: &[PathBuf]) -> String {
+    let warn = |e: &str| {
+        format!("warning: the team server's signatures were saved but not committed: {e}\n")
+    };
     let repo = match w.fs.current_dir().and_then(|cwd| w.git.repo_root(&cwd)) {
         Ok(repo) => repo,
-        Err(e) => return format!("warning: {what} saved but not committed: {e}\n"),
+        Err(e) => return warn(&e),
     };
-    if !file.starts_with(repo.join(".vibecheck")) {
-        return format!(
-            "warning: {what} saved but not committed: {} is not under this repo's .vibecheck/\n",
-            file.display()
-        );
+    if !files.iter().all(|f| f.starts_with(repo.join(".vibecheck"))) {
+        return warn(&format!(
+            "{} is not under this repo's .vibecheck/",
+            plan.dir.display()
+        ));
     }
-    let head = bundle.subject.head_commit.get(..12).unwrap_or_default();
-    let message = format!("vibecheck: {what} for {head}");
-    match w
+    let head = &bundle.subject.head_commit;
+    let short = head.get(..7).unwrap_or_default();
+    let subject = w
         .git
-        .commit_proof(&repo, std::slice::from_ref(&file), &message)
-    {
-        Ok(c) => format!("ok: {what} committed as {}\n", c.get(..12).unwrap_or(&c)),
-        Err(e) => format!("warning: {what} saved but not committed: {e}\n"),
+        .commit_info(&repo, head)
+        .map(|c| c.subject)
+        .unwrap_or_default();
+    let message = format!("vibecheck: team server signatures for {short} {subject}");
+    match w.git.commit_proof(&repo, files, message.trim_end()) {
+        Ok(_) => format!("Committed the team server's signatures for {short} \"{subject}\".\n"),
+        Err(e) => warn(&e),
     }
 }
 
@@ -236,45 +279,55 @@ fn send_records(
     let found =
         w.fs.current_dir()
             .and_then(|cwd| w.git.repo_root(&cwd))
-            .and_then(|repo| run_records(w, &repo, bundle).map(|dirs| (repo, dirs)));
-    let (repo, dirs) = match found {
-        Ok(found) => found,
+            .and_then(|repo| run_records(w, &repo, bundle));
+    let dirs = match found {
+        Ok(dirs) => dirs,
         Err(e) => {
             return (
-                format!("warning: evidence records not sent: {e}\n"),
+                format!("warning: the claim records were not sent: {e}\n"),
                 Vec::new(),
             )
         }
     };
     let mut out = String::new();
-    let mut saved = Vec::new();
+    let (mut saved, mut trusted) = (Vec::new(), 0);
     for (i, dir) in dirs.iter().enumerate() {
-        let name = dir.strip_prefix(&repo).unwrap_or(dir).display().to_string();
         match send_record(w, plan, dir, i, pinned) {
-            Ok(line) => {
-                out.push_str(&format!("ok: record {name}: {line}\n"));
+            Ok(pinned) => {
+                trusted += usize::from(pinned);
                 saved.push(dir.clone());
             }
             Err(e) => out.push_str(&format!(
-                "warning: record {name} not countersigned, it stays self-signed: {e}\n"
+                "warning: the record for claim {} was not countersigned: {e}\n",
+                claim_of(dir)
             )),
         }
     }
-    if !saved.is_empty() {
-        let head = bundle.subject.head_commit.get(..12).unwrap_or_default();
-        let message = format!("vibecheck: ledger receipts for {head}");
-        match w.git.commit_proof(&repo, &saved, &message) {
-            Ok(c) => out.push_str(&format!(
-                "ok: {} record receipts committed as {}\n",
-                saved.len(),
-                c.get(..12).unwrap_or(&c)
-            )),
-            Err(e) => out.push_str(&format!(
-                "warning: record receipts saved but not committed: {e}\n"
-            )),
-        }
+    if trusted > 0 {
+        out.push_str(&format!("{} countersigned.\n", records(trusted)));
+    }
+    if saved.len() > trusted {
+        out.push_str(&format!(
+            "warning: {} sent, but the team server's key is not trusted here, so that proves nothing yet\n",
+            records(saved.len() - trusted)
+        ));
     }
     (out, saved)
+}
+
+/// The claim a record's directory (`.vibecheck/evidence/<claim>/<sha>`) is for.
+fn claim_of(dir: &Path) -> String {
+    dir.parent()
+        .and_then(Path::file_name)
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_default()
+}
+
+fn records(n: usize) -> String {
+    match n {
+        1 => "1 claim record".to_string(),
+        n => format!("{n} claim records"),
+    }
 }
 
 /// After the ledger's re-run of the bundle agreed: asks for each sent
@@ -283,46 +336,22 @@ fn send_records(
 /// gate counts a record as re-run only by its own receipt. A record the
 /// ledger did not re-run keeps the receipt it has; nothing here changes the
 /// exit code.
-fn rerun_records(
-    w: &World,
-    plan: &Plan,
-    bundle: &Attestation,
-    dirs: &[PathBuf],
-    pinned: &[TrustedKey],
-) -> String {
-    let repo = match w.fs.current_dir().and_then(|cwd| w.git.repo_root(&cwd)) {
-        Ok(repo) => repo,
-        Err(e) => return format!("warning: record re-run receipts not fetched: {e}\n"),
-    };
+fn rerun_records(w: &World, plan: &Plan, dirs: &[PathBuf], pinned: &[TrustedKey]) -> String {
     let mut out = String::new();
-    let mut saved = Vec::new();
+    let mut re_ran = 0;
     for (i, dir) in dirs.iter().enumerate() {
-        let name = dir.strip_prefix(&repo).unwrap_or(dir).display().to_string();
         match rerun_record(w, plan, dir, i, pinned) {
-            Ok(()) => {
-                out.push_str(&format!(
-                    "ok: record {name}: re-run by the ledger, which got the same result\n"
-                ));
-                saved.push(dir.clone());
-            }
+            Ok(true) => re_ran += 1,
+            // The team server re-ran the whole run, not this record on its own.
+            Ok(false) => {}
             Err(e) => out.push_str(&format!(
-                "note: record {name} is not re-run, it keeps its receipt: {e}\n"
+                "warning: the record for claim {} keeps its countersignature only: {e}\n",
+                claim_of(dir)
             )),
         }
     }
-    if !saved.is_empty() {
-        let head = bundle.subject.head_commit.get(..12).unwrap_or_default();
-        let message = format!("vibecheck: ledger re-run receipts for {head}");
-        match w.git.commit_proof(&repo, &saved, &message) {
-            Ok(c) => out.push_str(&format!(
-                "ok: {} record re-run receipts committed as {}\n",
-                saved.len(),
-                c.get(..12).unwrap_or(&c)
-            )),
-            Err(e) => out.push_str(&format!(
-                "warning: record re-run receipts saved but not committed: {e}\n"
-            )),
-        }
+    if re_ran > 0 {
+        out.push_str(&format!("{} re-run on the team server.\n", records(re_ran)));
     }
     out
 }
@@ -333,7 +362,7 @@ fn rerun_record(
     dir: &Path,
     n: usize,
     pinned: &[TrustedKey],
-) -> Result<(), String> {
+) -> Result<bool, String> {
     let raw = read_raw(w, &dir.join(RECORD_FILE), dir)?;
     let target = format!(
         "{}/v1/records/{}/rerun?wait=0",
@@ -350,8 +379,11 @@ fn rerun_record(
         LEDGER_TIMEOUT_SECS,
     )
     .map_err(|e| e.message().to_string())?;
+    if status == 404 {
+        return Ok(false);
+    }
     if status != 200 {
-        return Err(format!("the ledger has no re-run of it (HTTP {status})"));
+        return Err(format!("the team server answered HTTP {status}"));
     }
     let receipt_bytes = canonical_file(&body).map_err(|e| e.message().to_string())?;
     let r = receipt::check(&receipt_bytes, &raw.bytes, pinned)
@@ -359,8 +391,8 @@ fn rerun_record(
     if !r.re_ran() {
         return Err("its re-run receipt does not say re_ran".into());
     }
-    w.fs.write_atomic(&dir.join(RECEIPT_FILE), &receipt_bytes, false)
-        .map_err(|e| e.to_string())
+    w.fs.write_atomic(&dir.join(RECEIPT_FILE), &receipt_bytes, false)?;
+    Ok(true)
 }
 
 /// The committed records about the bundle's exact commit and tree, for the
@@ -411,7 +443,7 @@ fn send_record(
     dir: &Path,
     n: usize,
     pinned: &[TrustedKey],
-) -> Result<String, String> {
+) -> Result<bool, String> {
     let file = dir.join(RECORD_FILE);
     let raw = read_raw(w, &file, dir)?;
     for (j, (rel, bytes)) in raw.logs.iter().enumerate() {
@@ -454,14 +486,7 @@ fn send_record(
     let r = check_receipt(&receipt_bytes, &raw.bytes, pinned)
         .map_err(|e| format!("the receipt does not check out: {e}"))?;
     w.fs.write_atomic(&dir.join(RECEIPT_FILE), &receipt_bytes, false)?;
-    Ok(if r.pinned {
-        format!("countersigned by pinned ledger key {}", r.ledger_key_id)
-    } else {
-        format!(
-            "receipt from ledger key {}, which is not pinned, so it proves nothing yet",
-            r.ledger_key_id
-        )
-    })
+    Ok(r.pinned)
 }
 
 /// Asks the ledger for its own re-run of the bundle, waiting up to `secs`.
@@ -493,12 +518,12 @@ fn wait_rerun(
     )?;
     if status != 200 {
         let why = match status {
-            202 => format!("the ledger had not finished re-running it after {secs}s"),
-            404 => "the ledger does not re-run bundles from this repo".to_string(),
-            _ => format!("the ledger answered HTTP {status}"),
+            202 => format!("it had not finished after {} minutes", secs.div_ceil(60)),
+            404 => "the team server does not re-run this repo".to_string(),
+            _ => format!("the team server answered HTTP {status}"),
         };
         out.push_str(&format!(
-            "NOT RE-RUN: {why}; the run may still have been faked\n"
+            "NOT RE-RUN: {why}; the checks may not really have run\n"
         ));
         return Ok(fail(out));
     }
@@ -508,21 +533,14 @@ fn wait_rerun(
         Ok(r) => r,
         Err(e) => {
             out.push_str(&format!(
-                "INVALID: the ledger's re-run receipt does not check out: {e}\n"
+                "INVALID: the team server's re-run signature does not check out: {e}\n"
             ));
             return Ok(fail(out));
         }
     };
-    let file = plan.dir.join(RECEIPT_FILE);
-    w.fs.write_atomic(&file, &receipt_bytes, false)
+    w.fs.write_atomic(&plan.dir.join(RECEIPT_FILE), &receipt_bytes, false)
         .map_err(internal)?;
-    out.push_str(&commit_run_receipt(
-        w,
-        plan,
-        bundle,
-        "ledger re-run receipt",
-    ));
-    Ok(rerun_verdict(out, &r, &file, bundle.result))
+    Ok(rerun_verdict(out, &r, bundle.result))
 }
 
 /// Strict when any ledger key is pinned; otherwise only checks the shape.
@@ -538,26 +556,15 @@ fn check_receipt(
     }
 }
 
-fn rerun_verdict(mut out: String, r: &Receipt, file: &Path, result: Verdict) -> Exit {
-    let (outcome, reason) = r.rerun.clone().unwrap_or_default();
-    out.push_str(&format!("re-run by the ledger: {outcome}: {reason}\n"));
-    out.push_str(&format!(
-        "ledger checked: {}\n",
-        r.ledger_checked.join(", ")
-    ));
-    out.push_str(&format!(
-        "ledger did not check: {}\n",
-        r.not_checked.join(", ")
-    ));
-    out.push_str(&format!(
-        "receipt: {} (the re-run receipt)\n",
-        file.display()
-    ));
+fn rerun_verdict(mut out: String, r: &Receipt, result: Verdict) -> Exit {
     if r.re_ran() && r.pinned {
         // Agreement is about the result, which may be a failure: say which.
+        let got = match result {
+            Verdict::Pass => "PASSED",
+            Verdict::Fail => "FAILED",
+        };
         out.push_str(&format!(
-            "RE-RUN AGREES: the ledger ran the checks itself and also got {}\n",
-            result.as_str().to_uppercase()
+            "RE-RUN AGREES: the team server ran the checks itself and also got {got}\n"
         ));
         return Exit {
             code: EXIT_PASS,
@@ -566,11 +573,14 @@ fn rerun_verdict(mut out: String, r: &Receipt, file: &Path, result: Verdict) -> 
     }
     if r.re_ran() {
         out.push_str(
-            "warning: the re-run agrees, but the ledger key is not pinned, so it proves nothing\n",
+            "warning: the team server's re-run agrees, but its key is not trusted here, so that proves nothing\n",
         );
         return fail(out);
     }
-    out.push_str("RE-RUN DOES NOT AGREE: the ledger could not reproduce this bundle\n");
+    let (_, reason) = r.rerun.clone().unwrap_or_default();
+    out.push_str(&format!(
+        "RE-RUN DOES NOT AGREE: the team server could not reproduce this run: {reason}\n"
+    ));
     fail(out)
 }
 
@@ -612,7 +622,7 @@ fn rejected(what: &str, status: u16, body: &[u8]) -> Exit {
         .and_then(|v| v["error"].as_str().map(str::to_string))
         .unwrap_or_else(|| String::from_utf8_lossy(body).chars().take(500).collect());
     fail(format!(
-        "REJECTED: the ledger refused {what} (HTTP {status}): {reason}\n"
+        "REJECTED: the team server refused {what} (HTTP {status}): {reason}\n"
     ))
 }
 
@@ -623,38 +633,22 @@ fn fail(stdout: String) -> Exit {
     }
 }
 
-fn accepted(url: &str, logs: usize, r: &Receipt, out: &Path) -> Exit {
-    let mut s = format!("ok: sent the bundle and {logs} logs to {url}\n");
-    s.push_str(&format!(
-        "ok: receipt checked: entry {} in a log of {}, received {}, submitted as {:?}\n",
-        r.leaf_index, r.tree_size, r.received_at, r.submitter
-    ));
+fn accepted(url: &str, r: &Receipt, waiting: bool) -> Exit {
+    let mut s = format!("Sent to team server {} at {url}", r.submitter);
     if r.pinned {
-        s.push_str(&format!(
-            "ok: countersigned by pinned ledger key {}\n",
-            r.ledger_key_id
-        ));
+        s.push_str(": countersigned.\n");
     } else {
         s.push_str(&format!(
-            "warning: ledger key {} is not pinned, so this receipt proves nothing yet; pin it with \
-             --ledger-key or a {LEDGER_KEYS_FILE} file\n",
-            r.ledger_key_id
+            ".\nwarning: the team server's key is not trusted here, so its countersignature \\
+             proves nothing yet; run vibecheck login, or pass --ledger-key (it saves to {LEDGER_KEYS_FILE})\n"
         ));
     }
-    s.push_str(&format!(
-        "ledger checked: {}\n",
-        r.ledger_checked.join(", ")
-    ));
-    s.push_str(&format!(
-        "ledger did not check: {}\n",
-        r.not_checked.join(", ")
-    ));
-    if !r.re_ran() {
+    if !waiting && !r.re_ran() {
         s.push_str(
-            "not proven: that the run was not forged by something holding the agent's key\n",
+            "not proven: that the checks really ran; countersigned shows only that the team \\
+             server received the run. Plain vibecheck submit waits for its re-run.\n",
         );
     }
-    s.push_str(&format!("receipt: {}\n", out.display()));
     Exit {
         code: EXIT_PASS,
         stdout: s,

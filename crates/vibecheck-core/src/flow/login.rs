@@ -1009,6 +1009,11 @@ fn save(w: &World, all: &BTreeMap<String, Saved>) -> Result<PathBuf, Stop> {
     Ok(file)
 }
 
+/// The one team server this machine is signed in to.
+pub fn signed_in_server(w: &World) -> Result<String, Stop> {
+    pick_server(&load(w)?, None)
+}
+
 fn pick_server(all: &BTreeMap<String, Saved>, given: Option<&str>) -> Result<String, Stop> {
     if let Some(g) = given {
         return base_url(g, "--server");

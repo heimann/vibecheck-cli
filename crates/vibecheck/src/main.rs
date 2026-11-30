@@ -57,8 +57,8 @@ const USAGE: &str = "usage:
                    exit 0 only if a passing run bundle covers this exact code and every claim holds
   vibecheck evidence add <record.json|dir> [--claims <file>]   check a record another tool made, then commit it beside the code
   vibecheck evidence retire <dir> --reason <why>             move a committed record to .vibecheck/retired/ and commit; flagged for a person
-  vibecheck submit <bundle> --ledger <url> [--ledger-key <file>]... [--wait <secs>]
-                   (token from $VIBECHECK_LEDGER_TOKEN, else from vibecheck login)
+  vibecheck submit [<run dir>] [--ledger <url>] [--ledger-key <file>]... [--wait <secs>]
+                   send the change's run to the team server you signed in to, and wait for its re-run
   vibecheck login --server <url> [--team <team> [--create-team]]   sign in, in a browser
   vibecheck login --server <url> --team <team> --github-actions|--github-token
                    an agent signs in with no human step; gets a token for one team that can only submit and read
@@ -718,8 +718,8 @@ fn parse_submit(rest: &[String]) -> Result<SubmitArgs, String> {
         }
     }
     Ok(SubmitArgs {
-        bundle: bundle.ok_or("submit needs a bundle path")?,
-        ledger: ledger.ok_or("submit needs --ledger <url>")?,
+        bundle,
+        ledger,
         ledger_key_files,
         wait_secs,
     })

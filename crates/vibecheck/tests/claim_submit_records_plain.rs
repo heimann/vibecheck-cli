@@ -1,4 +1,4 @@
-//! Claim `submit-sends-the-run-evidence-records` (claims.toml).
+//! Claim `submit-sends-the-run-evidence-records-plainly` (claims.toml).
 #![allow(clippy::unwrap_used)]
 mod claims_common;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -124,9 +124,7 @@ fn submit_sends_the_runs_evidence_records_and_commits_their_receipts() {
         &[("VIBECHECK_LEDGER_TOKEN", "test-token")],
     );
     assert!(
-        code == 0
-            && text.contains("ok: record .vibecheck/evidence/names-link/")
-            && text.contains("countersigned by pinned ledger key"),
+        code == 0 && text.contains("1 claim record countersigned."),
         "CLAIM-FAILED: submit did not send the run's evidence record: {code}\n{text}"
     );
     let stored = r.out(&["ls-files", ".vibecheck/evidence/names-link"]);

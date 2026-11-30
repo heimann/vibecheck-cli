@@ -25,7 +25,7 @@ Needs Rust 1.100.0 (see `rust-toolchain.toml`) and git.
                      [--keep-worktree] [--allow-dirty]
     vibecheck show <record | commit> [--markdown]
     vibecheck validate <record> [--commit ref] [--trusted-key file]...
-    vibecheck submit <record> --ledger url [--ledger-key file]...
+    vibecheck submit [run dir] [--ledger url] [--ledger-key file]... [--wait secs]
 
 Plain `vibecheck` checks what you're on. If this exact code already has
 a passing run that re-checks here, it says so and doesn't run again
@@ -102,6 +102,12 @@ were not given are not committed.
 the tree of `--commit` (default `HEAD`). It runs on any machine with the
 repo. With `--trusted-key` or a `~/.config/vibecheck/trusted_keys` file,
 only those keys and this machine's own are accepted.
+
+Plain `vibecheck submit` sends the run of the change you are on (vibecheck's
+own commits skipped) to the team server you signed in to, waits up to 30
+minutes for it to run the checks again itself, and commits everything the
+team server signed in one commit named for the change. With `--ledger <url>`
+it waits only when given `--wait <secs>`.
 
 `submit` sends a record and its logs to your team server, checks the
 countersigned receipt it returns, and saves it as `receipt.json` beside the
