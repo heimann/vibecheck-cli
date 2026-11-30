@@ -4,6 +4,7 @@
 mod engine;
 mod report;
 mod run;
+mod sign;
 mod time;
 
 use vibecheck_behavior::{claims, config, inputs, json, limits};
@@ -80,7 +81,7 @@ fn compare(args: engine::Args) -> Result<u8, (u8, String)> {
     let results = engine::judge_all(&plan, inputs, &old, &new).map_err(|e| (4, e))?;
     let s = report::summarize(&results);
     let (dups, per_source) = (ready.gathered.duplicates, &ready.gathered.per_source);
-    let key = run::signing_key();
+    let key = sign::signing_key();
     let write = || -> Result<Vec<(String, String)>, String> {
         let obs_sha = report::write_observations(&plan, &results, &old, &new)?;
         let value = report::comparison_value(&plan, &results, &s, dups, per_source);

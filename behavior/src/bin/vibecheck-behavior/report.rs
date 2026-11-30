@@ -10,9 +10,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde_json::{json, Value};
-use vibecheck_core::bundle::canonical_bytes;
-use vibecheck_core::flow::verify::strip_credentials;
-use vibecheck_core::keys::{encode_public_key, key_id, sign};
+
+use crate::sign::{self, strip_credentials};
 
 use crate::claims::Declared;
 use crate::engine::{short, InputResult, Judged, Plan, Runs, Verdict};
@@ -297,18 +296,12 @@ pub fn write_records(
             run::write_atomic(&dir.join(name), &bytes)?;
         }
         if let Some(key) = key {
-            let unsigned = canonical_bytes(&record)?;
-            let public = key.verifying_key();
-            record["signature"] = json!({
-                "alg": "ed25519",
-                "key_id": key_id(&public),
-                "public_key": encode_public_key(&public).trim_end(),
-                "sig": sign(key, &unsigned),
-            });
+            sign::sign(&mut record, key)?;
         }
-        let mut bytes = canonical_bytes(&record)?;
-        bytes.push(b'\n');
-        run::write_atomic(&dir.join("record.json"), &bytes)?;
+        run::write_atomic(
+            &dir.join("record.json"),
+            format!("{}\n", json::canonical(&record)?).as_bytes(),
+        )?;
         written.push((d.claim.id.clone(), outcome.to_string()));
     }
     Ok(written)
