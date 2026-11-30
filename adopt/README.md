@@ -14,9 +14,10 @@ Run it in the repo. It:
    setup steps and checks. Every CI step gets exactly one of these fates,
    and the report says which:
    - runs the same command under vibecheck (with the step's variables,
-     working directory, and bash where CI used bash; `CI=true` as GitHub sets it;
-     and a global git config of the run's own, copied from this machine's, so a
-     CI script that sets the git identity globally sets it for that run only);
+     working directory, and bash where CI used bash; `CI=true`, as GitHub sets
+     it, once for every step in `[env] set`; verify gives each run a global git
+     config of its own, copied from this machine's, so a CI script that sets the
+     git identity globally sets it for that run only);
    - left out because it decides nothing: checkout of the change (vibecheck
      uses a clean worktree), caches, uploads. A checkout of other code (another
      repository, another `ref:`, or a copy at `path:`) makes the job not

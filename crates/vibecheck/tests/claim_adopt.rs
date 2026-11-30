@@ -1,4 +1,4 @@
-//! Claims `adopt-mirrors-github-actions`, `adopt-switch-off-needs-agreement`,
+//! Claims `adopt-mirrors-github-actions-as-plain-commands`, `adopt-switch-off-needs-agreement`,
 //! `adopt-quiet-npm-flags-still-mirror`, `adopt-verdicts-are-coloured-by-meaning`,
 //! `adopt-reads-gitlab-and-circleci-files`, `adopt-fills-in-workflow-expressions`,
 //! `adopt-replays-what-ci-finished`, `adopt-keeps-checks-out-of-machine-setup`,
@@ -197,8 +197,9 @@ fn adopt_turns_ci_into_checks_that_run() {
     assert!(
         code == 0
             && config.contains("# CI: ci.yml / Unit tests / Run the tests")
-            && config.contains("run = 'export CI=true MODE=strict GIT_CONFIG_GLOBAL=")
-            && config.contains(" && ./check.sh'")
+            && config.contains("run = \"export MODE=strict && ./check.sh\"")
+            && config.contains("set = { CI = \"true\" }")
+            && !config.contains("GIT_CONFIG_GLOBAL")
             && agents.contains("vibecheck verify --base origin/main")
             && agents.contains("claims.toml")
             && Path::new(&r.repo().join("claims.toml")).exists()
@@ -850,7 +851,7 @@ fn ci_scripts_set_the_git_identity_only_for_the_run() {
         vcode == 0
             && after == "[user]\n\temail = me@example.com\n"
             // The guidance quotes the test command as CI runs it.
-            && agents.contains("runs its tests as `export CI=true && cargo test --version")
+            && agents.contains("runs its tests as `cargo test --version")
             && !agents.contains("GIT_CONFIG_GLOBAL"),
         "CLAIM-FAILED: a CI script's global git identity reached this machine, or did not last the run:\n\
          {after}\n{text}\n{verify}"

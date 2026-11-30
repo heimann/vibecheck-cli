@@ -1389,12 +1389,11 @@ const BASHISMS: &[&str] = &[
 /// there: its failure is the machine's order, not the code's.
 pub const WORKSPACE_KIND: &str = "workspace";
 
-pub const OWN_GIT_CONFIG: &str = " GIT_CONFIG_GLOBAL=\"$(git rev-parse --absolute-git-dir 2>/dev/null || mktemp -d)/vibecheck-ci-gitconfig\" && { [ -f \"$GIT_CONFIG_GLOBAL\" ] || cat \"$HOME/.gitconfig\" > \"$GIT_CONFIG_GLOBAL\" 2>/dev/null || true; }";
-
 /// The command vibecheck runs for a CI script. GitHub runs `run:` with
 /// `bash -e` (`bash -eo pipefail` when `shell: bash` is given); vibecheck
 /// runs `/bin/sh -c`, so anything more than one simple line goes to bash
-/// the way CI ran it. `CI=true` is set as GitHub sets it.
+/// the way CI ran it. `CI=true`, as GitHub sets it, comes from the config's
+/// `[env] set`, and the run's own global git config from verify itself.
 pub fn command(
     script: &str,
     shell: Option<&str>,
@@ -1413,17 +1412,19 @@ pub fn command(
     let wrap = script.contains('\n')
         || BASHISMS.iter().any(|b| script.contains(b))
         || (explicit_bash && piped);
-    let mut out = String::from("export CI=true");
+    let mut out = String::new();
     for (k, v) in env {
         if !k.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
             return Err(format!(
                 "its variable name {k:?} is not one a shell can set"
             ));
         }
-        out.push_str(&format!(" {k}={}", quote(v)));
+        out.push_str(if out.is_empty() { "export " } else { " " });
+        out.push_str(&format!("{k}={}", quote(v)));
     }
-    out.push_str(OWN_GIT_CONFIG);
-    out.push_str(" && ");
+    if !out.is_empty() {
+        out.push_str(" && ");
+    }
     if let Some(d) = wd {
         out.push_str(&format!("cd {} && ", quote(d)));
     }
@@ -1627,10 +1628,10 @@ mod tests {
         assert!(matches!(f[2], Fate::Speed(_)));
         assert!(matches!(f[3], Fate::Machine(_)));
         assert!(
-            matches!(f[4], Fate::Setup(t) if t.command == format!("export CI=true MIX_ENV=test{OWN_GIT_CONFIG} && npm ci --prefix assets"))
+            matches!(f[4], Fate::Setup(t) if t.command == "export MIX_ENV=test && npm ci --prefix assets")
         );
         assert!(
-            matches!(f[5], Fate::Check(t) if t.command == format!("export CI=true MIX_ENV=test{OWN_GIT_CONFIG} && cd assets && npm test"))
+            matches!(f[5], Fate::Check(t) if t.command == "export MIX_ENV=test && cd assets && npm test")
         );
         assert!(matches!(f[6], Fate::Untranslated(w) if w.contains("secret TOKEN")));
         assert!(matches!(f[7], Fate::Untranslated(w) if w.contains("someone/thing")));
@@ -1645,10 +1646,7 @@ mod tests {
     #[test]
     fn multi_line_scripts_run_under_bash_like_ci() {
         let c = command("a\nb 'q'", None, None, &[]).unwrap();
-        assert_eq!(
-            c,
-            format!("export CI=true{OWN_GIT_CONFIG} && bash -e -c 'a\nb '\\''q'\\'''")
-        );
+        assert_eq!(c, "bash -e -c 'a\nb '\\''q'\\'''");
         let piped = command("cargo test | tee log", Some("bash"), None, &[]).unwrap();
         assert!(piped.contains("bash -eo pipefail -c"), "{piped}");
         assert!(command("x", Some("pwsh"), None, &[]).is_err());

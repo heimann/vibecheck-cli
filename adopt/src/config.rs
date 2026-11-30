@@ -231,6 +231,9 @@ fn text(setup: &[Entry], checks: &[Entry]) -> String {
          parallel = 1\n\n[env]\n",
     );
     out.push_str(&format!("pass = [{}]\n", list(&pass)));
+    // As GitHub, GitLab and CircleCI set it; each job's own variables stay
+    // in its commands, and verify gives every run its own global git config.
+    out.push_str("set = { CI = \"true\" }\n");
     out.push_str(&format!("cache_dirs = [{}]\n", list(&cache_dirs(&all))));
     for e in setup {
         out.push('\n');

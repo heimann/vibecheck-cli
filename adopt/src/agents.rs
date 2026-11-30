@@ -113,12 +113,7 @@ fn example(plans: &[JobPlan]) -> &'static Example {
 /// wrapper, variables and services.
 pub fn test_command(plans: &[JobPlan], commands: &[String]) -> Option<String> {
     let (word, _) = example_of(plans)?;
-    // Without the run's own git config, which only keeps CI scripts off
-    // this machine's and says nothing about how the tests run.
-    commands
-        .iter()
-        .find(|c| c.contains(word))
-        .map(|c| c.replacen(crate::translate::OWN_GIT_CONFIG, "", 1))
+    commands.iter().find(|c| c.contains(word)).cloned()
 }
 
 fn claim_toml(e: &Example, comment: &str) -> String {
