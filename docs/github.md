@@ -86,6 +86,30 @@ another team, or a server that can't be reached is red. It is off unless
 `VIBECHECK_LEDGER` is set. It only reads public receipts, so the workflow needs no
 token.
 
+### When the server is down
+
+If the check can't reach the server, the check goes **red**, not skipped. The
+job log says "Could not reach the vibecheck server", and the job's summary shows
+what the free check alone says (PROVEN HERE when the run itself is fine), so an
+outage isn't mistaken for a bad run.
+
+It stays red on purpose. GitHub treats a skipped check as passing when the check
+is required, so "skipped" would let changes through just when nothing could
+vouch for them.
+
+What to do:
+
+- **Wait and re-run.** Once the server is back, re-run the failed job (Re-run
+  jobs on the run's page). Nothing needs to change in the repo or the run.
+- **Need to merge now?** Unset `VIBECHECK_LEDGER` for the repo. The check then
+  goes back to the free check only, and green means only what the free check
+  shows. Set it again afterwards and re-run, so those commits get the server's
+  check too.
+
+If the check is red with "the server has not countersigned this run", the
+server is up but never got this run. Send it with `vibecheck submit`, then
+re-run the job.
+
 What the server adds:
 
 - **someone other than the agent saw this exact run, and when.** A record

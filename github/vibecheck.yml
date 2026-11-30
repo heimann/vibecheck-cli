@@ -94,9 +94,20 @@ jobs:
             cat /tmp/vibecheck.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          if [ "$code" != 0 ]; then
-            echo "No passing vibecheck run checks out for this exact commit. Run \`vibecheck\` on it, then push the commit it adds." >&2
-          fi
+          case "$code" in
+            0) ;;
+            8) echo "vibecheck passed here, but the server has not countersigned this run. Send it with \`vibecheck submit\`, then re-run this job." >&2 ;;
+            4)
+              echo "Could not reach the vibecheck server, so this stays red: nothing vouched for the run. Re-run this job once the server is back." >&2
+              # Show what the free check alone says, so the outage is not mistaken for a bad run.
+              {
+                echo 'Could not reach the vibecheck server. Without it:'
+                echo '```text'
+                NO_COLOR=1 vibecheck "$SHA" --offline || true
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY" ;;
+            *) echo "No passing vibecheck run checks out for this exact commit. Run \`vibecheck\` on it, then push the commit it adds." >&2 ;;
+          esac
           exit "$code"
       # The run is recorded in a commit on top of the code it ran on; mark
       # that code's commit too, so the commit people look at shows the check.
