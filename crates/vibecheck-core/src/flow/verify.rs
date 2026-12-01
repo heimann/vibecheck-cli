@@ -1101,14 +1101,12 @@ fn tool_versions(
     }
     let mut tools = BTreeMap::new();
     for (tool, versions) in found {
-        match versions.iter().collect::<Vec<_>>().as_slice() {
-            [Some(v)] if tools.len() < MAX_TOOLS => {
+        // A tool with no one readable version is left out without a word:
+        // the record lists only versions it knows.
+        if let [Some(v)] = versions.iter().collect::<Vec<_>>().as_slice() {
+            if tools.len() < MAX_TOOLS {
                 tools.insert(tool.to_string(), v.clone());
             }
-            [Some(_)] => {}
-            _ => w.proc.stderr_line(&format!(
-                "vibecheck: the checks ran {tool}, but not one version vibecheck could read; it is not recorded"
-            )),
         }
     }
     tools

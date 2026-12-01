@@ -429,7 +429,8 @@ pub fn not_proven(b: &Attestation) -> String {
                     .to_string(),
             );
         }
-        if c.evidence != Some(crate::bundle::EvidenceKind::Shown) {
+        // A reason says there is nothing to show; the line above covers it.
+        if c.evidence != Some(crate::bundle::EvidenceKind::Shown) && c.reason.is_none() {
             lines.push("that the change does what it was meant to do".to_string());
         }
     }

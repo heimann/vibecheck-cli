@@ -132,7 +132,10 @@ fn accepted(bundle: &Attestation, commit: &str, signer: Signer) -> Exit {
     out.push_str(&signer_line(&bundle.signature.key_id, signer));
     out.push_str(&not_proven(bundle));
     if bundle.result == Verdict::Fail {
-        out.push_str("INVALID: the bundle is authentic, but its result is fail\n");
+        out.push_str(
+            "FAILED: an authentic record of a run whose checks failed; nothing in it was \
+             altered\n",
+        );
         return Exit {
             code: EXIT_FAIL,
             stdout: out,

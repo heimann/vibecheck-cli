@@ -70,6 +70,10 @@ pub fn run(
     if !w.git.status(worktree, false).map_err(internal)?.is_empty() {
         return Err(Stop::Internal("the review worktree is not clean".into()));
     }
+    // With no claim to break, nothing runs, so setup would only cost time.
+    if plan.targets().is_empty() {
+        return probe(w, s, plan, worktree, max);
+    }
     let caches = take_caches(w, plan, worktree)?;
     let result = run_setup(w, s, plan, worktree).and_then(|()| probe(w, s, plan, worktree, max));
     return_caches(w, worktree, &caches);

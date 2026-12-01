@@ -1588,6 +1588,13 @@ fn default_base(w: &World, cx: &Context, base: &str, head: &str) -> Result<Strin
             is_change.push(c.clone());
             continue;
         }
+        if let Some(newer) = newer_upstream(w, cx, c, &tip, head)? {
+            w.proc.stderr_line(&format!(
+                "vibecheck: comparing against {newer}: local {c} is behind it (pass --base to \
+                 choose another)"
+            ));
+            return Ok(newer);
+        }
         w.proc.stderr_line(&format!(
             "vibecheck: comparing against {c} (pass --base to choose another)"
         ));
@@ -1598,6 +1605,29 @@ fn default_base(w: &World, cx: &Context, base: &str, head: &str) -> Result<Strin
     } else {
         "nothing to compare this change with yet. Pass --base <the commit before it>, such as --base HEAD~1".to_string()
     }))
+}
+
+/// `origin/<c>` when local `c` is an older copy of it: an ancestor of it,
+/// and it is not the change itself. A stale local branch would count every
+/// commit upstream gained since as part of the change.
+fn newer_upstream(
+    w: &World,
+    cx: &Context,
+    c: &str,
+    tip: &str,
+    head: &str,
+) -> Result<Option<String>, Stop> {
+    if c.starts_with("origin/") {
+        return Ok(None);
+    }
+    let rev = format!("refs/remotes/origin/{c}");
+    let Some(up) = w.git.resolve_commit(&cx.repo, &rev).map_err(internal)? else {
+        return Ok(None);
+    };
+    let mb = |a: &str, b: &str| w.git.merge_base(&cx.repo, a, b).map_err(internal);
+    let behind = up != tip && mb(tip, &up)?.as_deref() == Some(tip);
+    let is_change = up == head || mb(&up, head)?.as_deref() == Some(head);
+    Ok((behind && !is_change).then(|| format!("origin/{c}")))
 }
 
 /// jj's working-copy commit, or its parent when it is empty (a fresh `jj

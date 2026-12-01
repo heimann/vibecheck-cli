@@ -2369,3 +2369,64 @@ run = "cargo test -p vibecheck --test claim_gate_live_and_lookup --locked a_look
 files = ["crates/vibecheck/tests/claim_gate_live_and_lookup.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+# Asked for by the Sermon setup (a60d3180): plain vibecheck compared with a
+# local main 35 commits behind origin/main and reported 134 changed files for
+# a 3-file change.
+
+[[claim]]
+id = "plain-vibecheck-prefers-a-newer-origin-main"
+says = "Plain vibecheck compares with origin/main instead of local main when local main is behind origin/main, and says so, so commits upstream gained since are never counted as part of the change."
+depends_on = ["crates/vibecheck-core/src/flow/lookup.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_sermon_setup --locked plain_vibecheck_compares"
+files = ["crates/vibecheck/tests/claim_sermon_setup.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# Asked for by the Sermon setup: validate said "INVALID: the bundle is
+# authentic, but its result is fail", which reads like tampering.
+
+[[claim]]
+id = "validate-calls-a-failed-run-failed-not-invalid"
+says = "vibecheck validate on an authentic record of a failed run says FAILED: an authentic record of a run whose checks failed, never INVALID, and still exits non-zero."
+depends_on = ["crates/vibecheck-core/src/flow/validate.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_sermon_setup --locked validate_calls"
+files = ["crates/vibecheck/tests/claim_sermon_setup.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# Asked for by the Sermon setup: --nothing-to-show "adds vibecheck" still
+# printed that the change is not proven to do what it was meant to.
+
+[[claim]]
+id = "nothing-to-show-says-it-once"
+says = "A run given --nothing-to-show lists that its reason is not checked and does not also list that the change is not proven to do what it was meant to do."
+depends_on = ["crates/vibecheck-core/src/flow/show.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_sermon_setup --locked nothing_to_show"
+files = ["crates/vibecheck/tests/claim_sermon_setup.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# Asked for by the Sermon setup: vibecheck review ran every setup step, about
+# five minutes, before saying there was nothing to review.
+
+[[claim]]
+id = "review-skips-setup-when-there-is-nothing-to-review"
+says = "vibecheck review on a change with no claim to break runs no setup step and says there is nothing to review."
+depends_on = ["reviewer/src/probe.rs", "reviewer/src/plan.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_review_no_setup --locked"
+files = ["crates/vibecheck/tests/claim_review_no_setup.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
