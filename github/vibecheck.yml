@@ -48,7 +48,7 @@ jobs:
     env:
       # The vibecheck this checks with. Change it to update; each new one is
       # built once, then cached.
-      VIBECHECK_REV: a60d3180cba60058ad3efc5720e473ff3f97fd35
+      VIBECHECK_REV: 25192324748d9ed4170d955f098dd61da7e75017
       SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
