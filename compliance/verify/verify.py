@@ -1082,7 +1082,7 @@ def check_record(directory, data, producer_keys, ledger_keys=None):
     key = signed_by(r, "record")
     if r["kind"] == "probe" and (ledger_keys is None or key not in ledger_keys):
         # Independent only when a pinned ledger, not the team's agent, signed it.
-        raise Failure("a probe record counts only when a ledger key you pinned signed it")
+        raise Failure("a probe record counts only when a team server key you pinned signed it")
     if r["kind"] != "probe" and producer_keys is not None and key not in producer_keys:
         raise Failure("record signed by a key you did not pin")
     logs = {}
@@ -1241,7 +1241,7 @@ class Checker:
         listed = load_canonical(self.read("summary.json"), "summary.json").get("ledger_key_ids") or []
         if not listed:
             return None
-        note = "note: ledger keys taken from the pack itself; pass --ledger-key to choose them yourself"
+        note = "note: team server keys taken from the pack itself; pass --ledger-key to choose them yourself"
         if note not in self.notes:
             self.notes.append(note)
         return set(listed)
@@ -1356,7 +1356,7 @@ class Checker:
             if sha in listed and (listed[sha]["outcome"], listed[sha]["strength"]) != mine \
                     and listed[sha]["outcome"] == "holds":
                 raise Failure(f"claims.json says record {sha[:12]} holds ({listed[sha]['strength']}); this check "
-                              f"finds {mine[0]}: a review counts as reviewed only from two sessions a ledger key "
+                              f"finds {mine[0]}: a review counts as reviewed only from two sessions a team server key "
                               f"you pinned with --ledger-key issued")
             if sha in listed and rank[listed[sha]["trust"]] > rank[trust]:
                 raise Failure(f"claims.json says record {sha[:12]} is {listed[sha]['trust']}; this check finds {trust}")
@@ -1496,7 +1496,7 @@ class Checker:
                 self.bad(f"pack says record {a['bundle'][:12]} had {said} failed re-run attempts; this check finds {mine}")
             elif said != mine:
                 self.notes.append(f"note: record {a['bundle'][:12]}: pack says {said} failed re-run attempts, "
-                                  f"this check finds {mine} with the ledger keys you pinned")
+                                  f"this check finds {mine} with the team server keys you pinned")
         for c in data["commits"]:
             runs = [outcome(sha, b) for sha, b in accepted.items() if b["subject"]["tree_hash"] == c["tree"]]
             passed = any(r == "pass" for r in runs)
@@ -1595,7 +1595,7 @@ def main():
     ap.add_argument("pack")
     ap.add_argument("--exporter-key", help="base64 ed25519 key the manifest must be signed by")
     ap.add_argument("--producer-key", action="append", help="base64 ed25519 key; only records it signed count")
-    ap.add_argument("--ledger-key", action="append", help="base64 ed25519 ledger key; only its receipts count")
+    ap.add_argument("--ledger-key", action="append", help="base64 ed25519 team server key; only its receipts count")
     ap.add_argument("--repo", help="a clone of the repository, to check commits and their code")
     args = ap.parse_args()
     _self_test()

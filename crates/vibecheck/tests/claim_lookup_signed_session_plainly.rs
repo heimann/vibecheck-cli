@@ -1,4 +1,4 @@
-//! Claim `lookup-names-the-signed-session` (claims.toml).
+//! Claim `lookup-names-the-signed-session-plainly` (claims.toml).
 #![allow(clippy::unwrap_used, clippy::let_underscore_must_use)]
 mod claims_common;
 use claims_common::Repo;
@@ -106,9 +106,10 @@ fn a_lookup_names_the_signed_in_session_and_whether_it_checked_out() {
     let line = run_by(&text);
     assert!(
         code == 0
-            && line.contains("s_8f01")
-            && line.contains("acme")
+            && line.contains("an agent for @octo on team acme")
             && line.contains("NOT checked")
+            && !line.contains("s_8f01")
+            && !line.contains("ledger")
             && !line.contains("no session given"),
         "CLAIM-FAILED: a run by a signed-in agent does not name its session as unchecked \
          (exit {code}): {line:?}\n{text}"
@@ -128,8 +129,9 @@ fn a_lookup_names_the_signed_in_session_and_whether_it_checked_out() {
     let line = run_by(&plain);
     assert!(
         code == 0
-            && line.contains("s_8f01")
-            && line.contains("checked under a pinned ledger key")
+            && line.contains("an agent for @octo on team acme")
+            && !line.contains("s_8f01")
+            && !line.contains("ledger")
             && !line.contains("NOT checked")
             && v["latest"]["signed_session"]["checked"] == json!(true),
         "CLAIM-FAILED: with the ledger's key pinned, the session is not shown as checked: \

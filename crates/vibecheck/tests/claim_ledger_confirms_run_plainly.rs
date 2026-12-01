@@ -1,4 +1,4 @@
-//! Claim `lookup-asks-the-ledger` (claims.toml).
+//! Claim `lookup-asks-the-team-server-plainly` (claims.toml).
 #![allow(clippy::unwrap_used, clippy::too_many_lines)]
 mod claims_common;
 use std::collections::HashMap;
@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 use vibecheck_core::bundle::{canonical_bytes, signing_bytes};
 use vibecheck_core::digest::sha256_hex;
 use vibecheck_core::keys::{encode_public_key, key_id, sign, signing_key_from_seed};
-use vibecheck_core::receipt::{ENTRY_SCHEMA, SCHEMA, TREE_HEAD_SCHEMA, WORDS};
+use vibecheck_core::receipt::{ENTRY_SCHEMA, RERUN_ENTRY_SCHEMA, SCHEMA, TREE_HEAD_SCHEMA, WORDS};
 
 const CHECKED: &[&str] = &["canonical_form", "producer_signature", "logs_hashed"];
 const PINNED: [u8; 32] = [7; 32];
@@ -27,17 +27,37 @@ fn signed(mut v: Value, seed: [u8; 32]) -> Value {
 
 /// The receipt a ledger with key `seed` would return for `doc`, from `team`.
 fn receipt(doc: &[u8], seed: [u8; 32], team: &str) -> Vec<u8> {
+    receipt_with(doc, seed, team, None)
+}
+
+/// A re-run receipt for `doc` whose re-run had `outcome`.
+fn rerun_receipt(doc: &[u8], outcome: &str) -> Vec<u8> {
+    receipt_with(doc, PINNED, "acme", Some(outcome))
+}
+
+fn receipt_with(doc: &[u8], seed: [u8; 32], team: &str, rerun: Option<&str>) -> Vec<u8> {
     let k = &signing_key_from_seed(seed);
     let d: Value = serde_json::from_slice(doc).unwrap();
     let s = &d["subject"];
-    let entry = json!({
-        "schema": ENTRY_SCHEMA, "document_sha256": sha256_hex(doc), "document_schema": d["schema"],
+    let mut checked: Vec<&str> = CHECKED.to_vec();
+    if rerun == Some("agrees") {
+        checked.push("re_ran");
+    }
+    let mut entry = json!({
+        "schema": if rerun.is_some() { RERUN_ENTRY_SCHEMA } else { ENTRY_SCHEMA },
+        "document_sha256": sha256_hex(doc), "document_schema": d["schema"],
         "producer_key_id": d["signature"]["key_id"], "submitter": team,
         "received_at": "2026-11-29T00:00:00Z",
         "subject": {"repo": s["repo"], "commit": s["head_commit"], "tree_hash": s["tree_hash"]},
-        "ledger_checked": CHECKED,
-        "not_checked": WORDS.iter().filter(|w| !CHECKED.contains(w)).collect::<Vec<_>>(),
+        "ledger_checked": checked,
+        "not_checked": WORDS.iter().filter(|w| !checked.contains(w)).collect::<Vec<_>>(),
     });
+    if let Some(outcome) = rerun {
+        entry["rerun"] = json!({"outcome": outcome, "reason": "a check failed in the re-run",
+            "differences": [], "finished_at": "2026-11-29T00:01:00Z", "not_rerun": [],
+            "of_entry": 0, "started_at": "2026-11-29T00:00:30Z", "steps": [], "validate": null,
+            "vibecheck_sha256": null, "worker_bundle_sha256": null, "worker_key_id": null});
+    }
     let mut leaf = vec![0u8];
     leaf.extend(canonical_bytes(&entry).unwrap());
     let head = signed(
@@ -73,11 +93,13 @@ fn fake_ledger(receipts: Receipts) -> String {
                 }
             }
             let path = line.split(' ').nth(1).unwrap_or_default();
-            let sha = path
+            // The first receipt by its hash, the re-run's by "<hash>/rerun".
+            let key = path
                 .strip_prefix("/v1/records/")
-                .and_then(|p| p.strip_suffix("/receipt"))
+                .map(|p| p.split('?').next().unwrap_or_default())
+                .map(|p| p.strip_suffix("/receipt").unwrap_or(p))
                 .unwrap_or_default();
-            let (status, reply) = match receipts.lock().unwrap().get(sha) {
+            let (status, reply) = match receipts.lock().unwrap().get(key) {
                 Some(r) => ("200 OK", r.clone()),
                 None => ("404 Not Found", b"{\"error\":\"no such record\"}".to_vec()),
             };
@@ -134,9 +156,39 @@ fn lookup_with_a_ledger_passes_only_for_a_run_it_countersigned() {
     .unwrap();
 
     let (code, text) = ask(&["--ledger-team", "acme"]);
+    let key = key_id(&pin.verifying_key());
+    let plain = |t: &str| !t.contains("ledger") && !t.contains(&key[..12]) && !t.contains("_");
     assert!(
-        code == 0 && text.contains("[+] COUNTERSIGNED") && text.contains("\"acme\""),
-        "CLAIM-FAILED: a run the pinned ledger countersigned was not confirmed: {code}\n{text}"
+        code == 0
+            && text.contains("[+] COUNTERSIGNED by team server acme; it has not re-run")
+            && plain(&text),
+        "CLAIM-FAILED: a run the pinned team server countersigned was not confirmed plainly: \
+         {code}\n{text}"
+    );
+
+    // Its re-run agreed: said on the same line, never "did not re-run".
+    receipts
+        .lock()
+        .unwrap()
+        .insert(format!("{sha}/rerun"), rerun_receipt(&doc, "agrees"));
+    let (code, text) = ask(&["--ledger-team", "acme"]);
+    assert!(
+        code == 0
+            && text.contains("[+] COUNTERSIGNED and RE-RUN on team server acme")
+            && !text.contains("not re-run")
+            && plain(&text),
+        "CLAIM-FAILED: a run the team server re-ran was not called re-run: {code}\n{text}"
+    );
+
+    // Its re-run disagreed: not confirmed.
+    receipts
+        .lock()
+        .unwrap()
+        .insert(format!("{sha}/rerun"), rerun_receipt(&doc, "disagrees"));
+    let (code, text) = ask(&["--ledger-team", "acme"]);
+    assert!(
+        code == 8 && text.contains("[X] RE-RUN DISAGREES on team server acme"),
+        "CLAIM-FAILED: a run whose re-run disagreed was confirmed: {code}\n{text}"
     );
 
     let refused = [

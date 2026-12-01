@@ -12,7 +12,7 @@ mod statements;
 
 use std::path::PathBuf;
 
-use vibecheck_core::keys::{decode_signing_key, parse_trusted_keys, Trust};
+use vibecheck_core::keys::{decode_signing_key, encode_public_key, parse_trusted_keys, Trust};
 use vibecheck_core::limits::MAX_KEY_FILE_BYTES;
 use vibecheck_core::time::rfc3339_utc;
 
@@ -116,6 +116,28 @@ fn ledger_keys(args: &Args) -> Result<(Vec<vibecheck_core::keys::TrustedKey>, St
     Ok((ledger_keys, saved_note))
 }
 
+/// How to check the pack offline. The checker counts reviews and re-runs
+/// only under team server keys its reader names, never ones the pack lists
+/// itself; so the line names the keys this export pinned, for the reader to
+/// compare with their own.
+fn offline_line(out: &std::path::Path, ledger_keys: &[vibecheck_core::keys::TrustedKey]) -> String {
+    let pins: String = ledger_keys
+        .iter()
+        .map(|k| format!(" --ledger-key {}", encode_public_key(&k.key).trim_end()))
+        .collect();
+    let mut line = format!(
+        "Check it offline: python3 {0}/verify.py {0}{pins}\n",
+        out.display()
+    );
+    if !pins.is_empty() {
+        line.push_str(
+            "(--ledger-key is the team server key this pack was made with; compare it with \
+             your team server's.)\n",
+        );
+    }
+    line
+}
+
 fn export(args: &Args) -> Result<String, String> {
     let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
     let repo = git::Repo::open(&cwd)?;
@@ -176,10 +198,7 @@ fn export(args: &Args) -> Result<String, String> {
         let mark = if facts.holds(f) { "yes" } else { "no " };
         out.push_str(&format!("  {mark} {}\n", f.plain()));
     }
-    out.push_str(&format!(
-        "Check it offline: python3 {0}/verify.py {0}\n",
-        args.out.display()
-    ));
+    out.push_str(&offline_line(&args.out, &ledger_keys));
     Ok(out)
 }
 

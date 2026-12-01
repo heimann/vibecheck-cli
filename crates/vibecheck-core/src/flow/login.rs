@@ -218,7 +218,7 @@ fn login(w: &World, args: &LoginArgs) -> Result<Exit, Stop> {
     if let Some(key) = &session_key {
         out.push_str(&keep_session(w, key, statement.as_ref(), &saved)?);
     }
-    out.push_str(&keep_server_key(w, &url, statement.as_ref())?);
+    out.push_str(&keep_server_key(w, &url, &saved.team, statement.as_ref())?);
     Ok(pass(out))
 }
 
@@ -227,7 +227,12 @@ fn login(w: &World, args: &LoginArgs) -> Result<Exit, Stop> {
 /// by hand. The key is taken on trust from the server just signed in to, as
 /// the login itself is; an agent login's session statement must be signed
 /// by the same key, or nothing is saved. A failure never undoes the login.
-fn keep_server_key(w: &World, url: &str, statement: Option<&Value>) -> Result<String, Stop> {
+fn keep_server_key(
+    w: &World,
+    url: &str,
+    team: &str,
+    statement: Option<&Value>,
+) -> Result<String, Stop> {
     let got = with_work(w, None, |s| {
         call(w, s, "key", "GET", &format!("{url}/v1/key"), None)
     })?;
@@ -271,10 +276,9 @@ fn keep_server_key(w: &World, url: &str, statement: Option<&Value>) -> Result<St
     };
     let known =
         parse_trusted_keys(&before).map_err(|e| Stop::Usage(format!("{}: {e}", file.display())))?;
-    let short = key.key_id.get(..12).unwrap_or_default().to_string();
     if known.iter().any(|k| k.key_id == key.key_id) {
         return Ok(format!(
-            "the team server's key ({short}) was already trusted here\n"
+            "Already trusting team server {team}'s signatures.\n"
         ));
     }
     let mut text = before;
@@ -288,8 +292,7 @@ fn keep_server_key(w: &World, url: &str, statement: Option<&Value>) -> Result<St
     w.fs.write_atomic(&file, text.as_bytes(), false)
         .map_err(internal)?;
     Ok(format!(
-        "trusting the team server's key ({short}) for its countersignatures, saved to {}\n",
-        file.display()
+        "Trusting team server {team}'s signatures from now on.\n"
     ))
 }
 

@@ -11,6 +11,7 @@ use crate::flow::evidence::Run;
 use crate::flow::http::{base_url, request, Request};
 use crate::flow::submit::load_ledger_keys;
 use crate::flow::{cache_dir, internal, random_suffix, Stop};
+use crate::keys::TrustedKey;
 use crate::limits::{LEDGER_TIMEOUT_SECS, MAX_RECEIPT_BYTES};
 use crate::receipt;
 use crate::traits::World;
@@ -18,7 +19,8 @@ use crate::traits::World;
 /// What the ledger said about one run.
 pub struct Answer {
     pub countersigned: bool,
-    /// One plain line: what the receipt says, or why it does not count.
+    /// One plain line after the mark: what the receipts say, or why they do
+    /// not count.
     pub line: String,
     pub json: Value,
 }
@@ -31,12 +33,13 @@ pub fn confirm(w: &World, ledger: &str, team: Option<&str>, run: &Run) -> Result
     let sha = sha256_hex(&run.bytes);
     let refused = |why: String| Answer {
         countersigned: false,
-        line: why.clone(),
+        line: format!("NOT COUNTERSIGNED: {why}"),
         json: json!({"url": url, "bundle_sha256": sha, "countersigned": false, "why": why}),
     };
     if pinned.is_empty() {
         return Ok(refused(
-            "no ledger key is pinned (~/.config/vibecheck/ledger_keys), so no receipt could count"
+            "no team server key is trusted here (vibecheck login saves it), so no receipt \
+             could count"
                 .into(),
         ));
     }
@@ -45,59 +48,105 @@ pub fn confirm(w: &World, ledger: &str, team: Option<&str>, run: &Run) -> Result
         200 => {}
         404 => {
             return Ok(refused(
-                "the ledger has no receipt for this run: it was never sent with `vibecheck submit`"
+                "the team server has no receipt for this run: it was never sent with \
+                 vibecheck submit"
                     .into(),
             ))
         }
-        s => return Ok(refused(format!("the ledger answered HTTP {s}"))),
+        s => return Ok(refused(format!("the team server answered HTTP {s}"))),
     }
-    let bytes = serde_json::from_slice::<Value>(&body)
-        .map_err(|e| e.to_string())
-        .and_then(|v| canonical_bytes(&v))
-        .map(|mut b| {
-            b.push(b'\n');
-            b
-        });
-    let r = match bytes.and_then(|b| receipt::check(&b, &run.bytes, &pinned)) {
+    let r = match checked(&body, &run.bytes, &pinned) {
         Ok(r) => r,
         Err(e) => {
             return Ok(refused(format!(
-                "the ledger's receipt does not check out: {e}"
+                "the team server's receipt does not check out: {e}"
             )))
         }
     };
     if let Some(t) = team.filter(|t| *t != r.submitter) {
         return Ok(refused(format!(
-            "the ledger received this run from team {:?}, not {t:?}",
+            "the team server received this run from team {}, not {t}",
             r.submitter
         )));
     }
-    let line = format!(
-        "ledger key {} received this run at {}, from team {:?}; it checked {}{}",
-        r.ledger_key_id,
-        r.received_at,
-        r.submitter,
-        r.ledger_checked.join(", "),
-        if r.re_ran() {
-            ""
-        } else {
-            "; it did not re-run the checks itself"
-        }
-    );
+    let rerun = rerun_of(w, &url, &sha, run, &pinned, &r.submitter);
+    let (countersigned, line) = rerun_line(&r.submitter, rerun.as_ref());
     Ok(Answer {
-        countersigned: true,
+        countersigned,
         json: json!({
-            "url": url, "bundle_sha256": sha, "countersigned": true,
+            "url": url, "bundle_sha256": sha, "countersigned": countersigned,
             "ledger_key_id": r.ledger_key_id, "received_at": r.received_at,
             "submitter": r.submitter, "ledger_checked": r.ledger_checked,
             "not_checked": r.not_checked,
+            "rerun": rerun.as_ref().map(|(outcome, _, _)| outcome),
         }),
         line,
     })
 }
 
+/// The re-run's own receipt, when the team server has one that checks out
+/// for these bytes under a trusted key and the same team: its outcome, why,
+/// and whether it agreed. Anything else, including no answer, is no re-run.
+fn rerun_of(
+    w: &World,
+    url: &str,
+    sha: &str,
+    run: &Run,
+    pinned: &[TrustedKey],
+    team: &str,
+) -> Option<(String, String, bool)> {
+    fetch(w, url, &format!("{sha}/rerun?wait=0"))
+        .ok()
+        .filter(|(status, _)| *status == 200)
+        .and_then(|(_, body)| checked(&body, &run.bytes, pinned).ok())
+        .filter(|rr| rr.submitter == team)
+        .and_then(|rr| {
+            let agrees = rr.re_ran();
+            rr.rerun.map(|(outcome, why)| (outcome, why, agrees))
+        })
+}
+
+/// Whether the run counts, and the line that says so, given its re-run.
+fn rerun_line(team: &str, rerun: Option<&(String, String, bool)>) -> (bool, String) {
+    let server = format!("team server {team}");
+    match rerun {
+        Some((_, _, true)) => (
+            true,
+            format!("COUNTERSIGNED and RE-RUN on {server}: it ran the checks itself and agrees"),
+        ),
+        Some((outcome, why, false)) if outcome == "disagrees" => (
+            false,
+            format!(
+                "RE-RUN DISAGREES on {server}: it ran the checks itself and got another \
+                 result: {why}"
+            ),
+        ),
+        Some((_, why, false)) => (
+            true,
+            format!("COUNTERSIGNED by {server}; its re-run could not run: {why}"),
+        ),
+        None => (
+            true,
+            format!("COUNTERSIGNED by {server}; it has not re-run the checks itself"),
+        ),
+    }
+}
+
+/// A receipt the team server sent, checked for `doc` under `pinned`.
+fn checked(body: &[u8], doc: &[u8], pinned: &[TrustedKey]) -> Result<receipt::Receipt, String> {
+    let v = serde_json::from_slice::<Value>(body).map_err(|e| e.to_string())?;
+    let mut b = canonical_bytes(&v)?;
+    b.push(b'\n');
+    receipt::check(&b, doc, pinned)
+}
+
 /// `GET <url>/v1/records/<sha>/receipt`: the HTTP status and body.
 fn fetch_receipt(w: &World, url: &str, sha: &str) -> Result<(u16, Vec<u8>), Stop> {
+    fetch(w, url, &format!("{sha}/receipt"))
+}
+
+/// `GET <url>/v1/records/<rest>`: the HTTP status and body.
+fn fetch(w: &World, url: &str, rest: &str) -> Result<(u16, Vec<u8>), Stop> {
     let work = cache_dir(w)?.join(format!("confirm-{}", random_suffix(w)?));
     w.fs.create_dir_all(&work).map_err(internal)?;
     let got = request(
@@ -106,7 +155,7 @@ fn fetch_receipt(w: &World, url: &str, sha: &str) -> Result<(u16, Vec<u8>), Stop
             work: &work,
             name: "receipt",
             method: "GET",
-            url: &format!("{url}/v1/records/{sha}/receipt"),
+            url: &format!("{url}/v1/records/{rest}"),
             header: None,
             body: None,
             max_secs: LEDGER_TIMEOUT_SECS,

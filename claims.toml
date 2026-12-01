@@ -1530,18 +1530,6 @@ timeout_secs = 300
 #   web-unpinned-ledger-self-signed
 #   web-verdicts-from-core
 
-[[claim]]
-id = "lookup-asks-the-ledger"
-says = "vibecheck <commit> --ledger <url> exits 0 only when this exact code is proven here and that ledger returns a receipt for the very run that proves it, which checks out under a pinned ledger key (and names the team given with --ledger-team); no receipt, an unpinned key, another team or other bytes exit 8, and a ledger it cannot reach never passes."
-depends_on = ["crates/**", "Cargo.toml", "Cargo.lock"]
-required_strength = "shown"
-
-[claim.test]
-run = "cargo test -p vibecheck --test claim_ledger_confirms_run --locked"
-files = ["crates/vibecheck/tests/claim_ledger_confirms_run.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
-fails_with = "CLAIM-FAILED"
-timeout_secs = 900
-
 # Replaces runs-record-tool-versions, which recorded what vibecheck's own
 # PATH gave: links' checks ran Elixir 1.20.4 through mise exec while the
 # record said 1.20.5, and a signed wrong version can make adopt count a run
@@ -1876,21 +1864,6 @@ files = ["crates/vibecheck/tests/claim_rerun_names_result.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
-# Asked for by the onboarding demo: a signed-in agent's runs carry a signed
-# session, yet lookups said "no session given".
-
-[[claim]]
-id = "lookup-names-the-signed-session"
-says = "A lookup of a run made while signed in names the run's signed session (id, kind, team, account) and says it was checked only when the ledger that issued it is pinned on this machine, and otherwise that it was NOT checked."
-depends_on = ["crates/vibecheck-core/src/flow/lookup.rs", "crates/vibecheck-core/src/flow/evidence.rs", "crates/vibecheck-core/src/session.rs", "crates/vibecheck-core/src/flow/submit.rs"]
-required_strength = "shown"
-
-[claim.test]
-run = "cargo test -p vibecheck --test claim_lookup_signed_session --locked"
-files = ["crates/vibecheck/tests/claim_lookup_signed_session.rs"]
-fails_with = "CLAIM-FAILED"
-timeout_secs = 900
-
 # Replaces adopt-mirrors-github-actions-as-plain-commands, whose test looked for
 # the check name test-run-the-tests, the CI job's name glued onto the step's
 # (Recording oddness list, O19 and I11). Same cases, and the check is now named
@@ -2161,6 +2134,10 @@ files = ["compliance/tests/claim_audit_saved_ledger_key.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
+# Asked for by the re-take on 53bcb9b7: every login ended with a key id, a
+# full path and the old file name; a run named its base by the full hash; and
+# re-showing a claim main already has called it a new claim.
+
 [[claim]]
 id = "review-untested-code-is-a-note"
 says = "New code that no claim tests is one note in vibecheck review, naming every such file, never a BLOCKS line or a failing exit, as the gate lists it without counting it; the findings count is the number of lines shown under it."
@@ -2170,5 +2147,69 @@ required_strength = "shown"
 [claim.test]
 run = "cargo test -p vibecheck --test review_untested_note --locked"
 files = ["crates/vibecheck/tests/review_untested_note.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "login-and-runs-say-plainly-what-they-trust-and-show-again"
+says = "vibecheck login says it trusts team server <team>'s signatures, with no key id or file path; a run names the base it checks claims against by 12 characters; and a run that shows a claim main already has, compared with a base from before it, calls it shown again rather than new, while a claim new on its branch is still called new."
+depends_on = ["crates/vibecheck-core/src/flow/login.rs", "crates/vibecheck-core/src/flow/verify.rs", "crates/vibecheck-core/src/flow/show.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_retake_words --locked"
+files = ["crates/vibecheck/tests/claim_retake_words.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# Asked for by the re-take on 53bcb9b7: the export's own "Check it offline"
+# line judged the pack with no team server key, so a clean pack whose review
+# counted as reviewed under the saved key read INVALID.
+
+[[claim]]
+id = "audit-export-offline-line-pins-the-key-it-used"
+says = "vibecheck-audit export's printed Check it offline line names, with --ledger-key, the team server key the export pinned, and with no key pinned names none; run exactly as printed it checks out, and the offline check says team server key, never ledger key."
+depends_on = ["compliance/src/main.rs", "compliance/verify/verify.py"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck-audit --test claim_audit_offline_line --locked"
+files = ["compliance/tests/claim_audit_offline_line.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# Asked for by the re-take on 53bcb9b7 (the CI step's lookup): the run-by
+# line showed a session id and "ledger", and the countersigned line a
+# 64-character key, snake_case labels, a millisecond time and "it did not
+# re-run the checks itself" right after submit reported the re-run.
+# Replaces lookup-asks-the-ledger, whose test pinned the team name in quotes
+# from the old line. Same cases, plus the re-run's receipt: agreed says
+# RE-RUN on the same line, disagreed is not confirmed.
+
+[[claim]]
+id = "lookup-asks-the-team-server-plainly"
+says = "vibecheck <commit> --ledger <url> exits 0 only when this code is proven here and that team server's receipt for the very run checks out under a trusted key (and names the --ledger-team); no receipt, an unpinned key, another team, other bytes or a re-run that disagreed exit 8, and an unreachable server never passes. It says COUNTERSIGNED and RE-RUN on team server <team> when its re-run agreed, else that it has not re-run, with no key id or internal labels."
+depends_on = ["crates/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_ledger_confirms_run_plainly --locked"
+files = ["crates/vibecheck/tests/claim_ledger_confirms_run_plainly.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# Replaces lookup-names-the-signed-session, whose test pinned the session id
+# and "checked under a pinned ledger key". Same cases, now expecting "an
+# agent for @<account> on team <team>"; the id stays in --json.
+
+[[claim]]
+id = "lookup-names-the-signed-session-plainly"
+says = "A lookup of a run made while signed in says who made it (an agent for @<account> on team <team>) from the run's signed session, without its id, and says it was NOT checked unless the team server that issued it is trusted on this machine."
+depends_on = ["crates/vibecheck-core/src/flow/lookup.rs", "crates/vibecheck-core/src/flow/evidence.rs", "crates/vibecheck-core/src/session.rs", "crates/vibecheck-core/src/flow/submit.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_lookup_signed_session_plainly --locked"
+files = ["crates/vibecheck/tests/claim_lookup_signed_session_plainly.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900

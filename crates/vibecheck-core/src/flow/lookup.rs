@@ -246,12 +246,8 @@ fn lookup(w: &World, args: &LookupArgs) -> Result<Exit, Stop> {
         &earlier,
     ));
     if let Some(a) = &answer {
-        let head = if a.countersigned {
-            "[+] COUNTERSIGNED"
-        } else {
-            "[X] NOT COUNTERSIGNED"
-        };
-        out.push_str(&format!("{head}: {}\n", a.line));
+        let mark = if a.countersigned { "[+]" } else { "[X]" };
+        out.push_str(&format!("{mark} {}\n", a.line));
     }
     if let Some(b) = &branch {
         out.push_str(&b.footer);
@@ -502,24 +498,26 @@ fn meaning(state: State) -> &'static str {
 }
 
 /// Who ran it: the signed session the bundle carries, checked only under a
-/// pinned ledger key, else the agent's own word, else nothing.
+/// trusted team server key, else the agent's own word, else nothing. The
+/// session's id is in `--json`.
 fn run_by(run: &Run) -> String {
     let b = &run.bundle;
     match (&run.session, &b.agent.session) {
         (Some(s), _) => {
-            let account = s
-                .account
-                .as_ref()
-                .map_or(String::new(), |a| format!(" as {a}"));
-            let checked = if s.checked {
-                "checked under a pinned ledger key"
-            } else {
-                "NOT checked: its ledger's key is not pinned here"
+            let who = match (s.kind.as_str(), &s.account) {
+                ("agent", Some(a)) => format!("an agent for @{a} on team {}", s.team),
+                ("agent", None) => format!("an agent on team {}", s.team),
+                (_, Some(a)) => format!("@{a} on team {}", s.team),
+                (_, None) => format!("someone on team {}", s.team),
             };
-            format!(
-                "signed-in {} session {} for team {}{account} ({checked})",
-                s.kind, s.id, s.team
-            )
+            if s.checked {
+                who
+            } else {
+                format!(
+                    "{who} (NOT checked: team server {}'s key is not trusted here)",
+                    s.team
+                )
+            }
         }
         (None, Some(s)) => format!("agent session {s} (says so itself)"),
         (None, None) => String::new(),
@@ -545,7 +543,7 @@ fn run_lines(run: &Run) -> String {
     for s in failing(b) {
         out.push_str(&format!("  failed: {} ({})\n", s.id, step_status(s)));
     }
-    out.push_str(&claims_text(b));
+    out.push_str(&claims_text(b, &[]));
     let c = &b.change;
     out.push_str(&format!(
         "  change:  {} file{}, +{} -{} against {} · {}\n",
@@ -1017,7 +1015,7 @@ fn not_run_reason(t: &Target, f: &Findings, earlier: &[(String, State)]) -> Reas
 /// as the run printed them: a claim not shown or broken, a flag, or no new
 /// claim and no reason.
 fn claim_failures(b: &Attestation) -> Vec<Reason> {
-    let text = crate::flow::show::claims_text(b);
+    let text = crate::flow::show::claims_text(b, &[]);
     let mut entries: Vec<String> = Vec::new();
     for line in text.lines() {
         // A claim's own line is indented two spaces; its details, more.

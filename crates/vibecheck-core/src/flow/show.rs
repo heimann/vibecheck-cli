@@ -62,7 +62,7 @@ fn show(w: &World, args: &ShowArgs) -> Result<String, Stop> {
             ),
         )
     } else {
-        screen(args.style, &summary(&bundle, Some(&signature)))
+        screen(args.style, &summary(&bundle, Some(&signature), &[]))
     })
 }
 
@@ -130,22 +130,28 @@ pub fn first_few(ids: &[&str]) -> String {
     )
 }
 
-/// Each claim the run checked, with why it counts or not.
-pub fn claims_text(b: &Attestation) -> String {
+/// Each claim the run checked, with why it counts or not. A new claim whose
+/// id is in `again` is one main already has, which this run compared with an
+/// older base to show again.
+pub fn claims_text(b: &Attestation, again: &[String]) -> String {
     let Some(c) = &b.claims else {
         return String::new();
     };
     let mut out = String::new();
     for n in &c.new {
         let shown = failed_before(c, n) && succeeded(&n.after);
+        let name = match (again.contains(&n.id), shown) {
+            (false, _) => format!("new claim {}", n.id),
+            (true, true) => format!("claim {} shown again", n.id),
+            (true, false) => format!("claim {}, already on main, not shown again", n.id),
+        };
         out.push_str(&format!(
-            "  {} new claim {}: {}\n",
+            "  {} {name}: {}\n",
             if shown {
                 "[+] SHOWN / SELF-SIGNED "
             } else {
                 "[X] NOT SHOWN           "
             },
-            n.id,
             n.says
         ));
         let before = match &n.matched_line {
@@ -272,7 +278,7 @@ fn kept_text(c: &ClaimsRecord, k: &KeptRecord) -> String {
     out
 }
 
-pub fn summary(b: &Attestation, signature: Option<&str>) -> String {
+pub fn summary(b: &Attestation, signature: Option<&str>, again: &[String]) -> String {
     let mut out = format!("vibecheck: {}\n", headline(b));
     let c = &b.change;
     out.push_str(&format!(
@@ -321,7 +327,7 @@ pub fn summary(b: &Attestation, signature: Option<&str>) -> String {
             s.when_changed.join(", ")
         ));
     }
-    out.push_str(&claims_text(b));
+    out.push_str(&claims_text(b, again));
     out.push_str(&not_proven_here(b));
     out
 }
@@ -467,7 +473,7 @@ pub fn markdown(b: &Attestation, signature: &str, check_it: &str) -> String {
             s.when_changed.join(", ")
         ));
     }
-    let claims = claims_text(b);
+    let claims = claims_text(b, &[]);
     if !claims.is_empty() {
         out.push_str(&format!("\n```text\n{claims}```\n"));
     }

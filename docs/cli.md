@@ -55,7 +55,9 @@ Only PASSED exits 0, so `vibecheck <commit> && merge` is safe. With
 team server must return a receipt for that run's exact bytes that checks out
 under a key in `~/.config/vibecheck/ledger_keys` (and, with
 `--ledger-team`, names that team as its sender). Otherwise it prints NOT
-COUNTERSIGNED and exits 8. A team server it cannot reach is an error, never a
+COUNTERSIGNED and exits 8. When the team server also re-ran that run itself,
+it says COUNTERSIGNED and RE-RUN; a re-run that got another result prints
+RE-RUN DISAGREES and exits 8. A team server it cannot reach is an error, never a
 pass. The GitHub check uses this ([docs/github.md](github.md)). One
 bad copy of the record makes it CAN'T TELL, even when another copy
 checks out. When runs on the same code disagree, the output says so. A

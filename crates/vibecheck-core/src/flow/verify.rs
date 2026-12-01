@@ -147,6 +147,8 @@ fn verify(w: &World, args: &VerifyArgs) -> Result<Exit, Stop> {
     finish_worktree(w, &plan, &worktree, args.keep_worktree);
     let (bundle, runs_target) = outcome?;
     // A dirty bundle is rejected anyway, and a custom --out is the user's.
+    // Before the record is committed, which moves the branch past the change.
+    let again = shown_again(w, &plan, &bundle);
     if args.out.is_none() && !plan.dirty && !args.jj {
         let mut dirs = vec![plan.out_dir.clone()];
         match records::write(w, &plan.repo, &plan.out_dir, &bundle, &plan.signer(), &plan.suffix) {
@@ -179,9 +181,50 @@ fn verify(w: &World, args: &VerifyArgs) -> Result<Exit, Stop> {
     };
     // Invariant 4: the exit code agrees with the bundle's result.
     assert!((code == EXIT_PASS) == (bundle.result == Verdict::Pass));
-    let text = summary(&bundle, None);
+    let text = summary(&bundle, None, &again);
     let stdout = screen(args.style, &text);
     Ok(Exit { code, stdout })
+}
+
+/// The run's new claims that main already has: the run compared with a base
+/// from before they existed to show them again. Main is `origin/main` or
+/// `main` where it is between the base and the change; when the change is
+/// main's own tip, the commit before it. Only the screen's wording reads
+/// this, never the result.
+fn shown_again(w: &World, plan: &Plan, bundle: &Attestation) -> Vec<String> {
+    let Some(c) = &bundle.claims else {
+        return Vec::new();
+    };
+    let at = |rev: &str| w.git.resolve_commit(&plan.repo, rev).ok().flatten();
+    let between = |tip: &str| {
+        let mb = |a: &str, b: &str| w.git.merge_base(&plan.repo, a, b).ok().flatten();
+        tip != plan.base
+            && mb(&plan.base, tip).as_deref() == Some(plan.base.as_str())
+            && mb(tip, &plan.head).as_deref() == Some(tip)
+    };
+    let mut mains = Vec::new();
+    for rev in ["refs/remotes/origin/main", "main"] {
+        match at(rev) {
+            Some(tip) if tip == plan.head => mains.extend(at(&format!("{}~1", plan.head))),
+            Some(tip) => mains.push(tip),
+            None => {}
+        }
+    }
+    let mut ids = Vec::new();
+    for tip in mains.iter().filter(|t| between(t)) {
+        let Ok(Some(bytes)) = w
+            .git
+            .read_file_at(&plan.repo, tip, PROMISES_FILE, MAX_CLAIMS_BYTES)
+        else {
+            continue;
+        };
+        for p in claims::parse(&bytes).unwrap_or_default() {
+            if c.new.iter().any(|n| n.id == p.id) && !ids.contains(&p.id) {
+                ids.push(p.id);
+            }
+        }
+    }
+    ids
 }
 
 fn plan(w: &World, args: &VerifyArgs) -> Result<Plan, Stop> {
@@ -1370,7 +1413,7 @@ fn run_old(
     w.proc.stderr_line(&format!(
         "vibecheck: checking claims against the {} {} in {}",
         copy.label,
-        copy.commit,
+        crate::flow::evidence::short(copy.commit),
         worktree.display()
     ));
     if let Err(e) = w
