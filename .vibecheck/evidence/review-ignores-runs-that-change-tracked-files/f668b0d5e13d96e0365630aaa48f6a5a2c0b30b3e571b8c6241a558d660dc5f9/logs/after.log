@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-734d866b72a3-c220b9eab1144851/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+     Running tests/review_tracked_changes.rs (target/debug/build/vibecheck/7ca5ebd52989dd1f/out/review_tracked_changes-7ca5ebd52989dd1f)
+
+running 1 test
+test a_run_that_changes_tracked_files_is_not_counted_and_does_not_leak ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.02s
+

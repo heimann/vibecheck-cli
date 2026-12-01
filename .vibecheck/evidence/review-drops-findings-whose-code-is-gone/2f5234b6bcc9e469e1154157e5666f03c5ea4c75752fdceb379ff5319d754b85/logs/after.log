@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-734d866b72a3-c220b9eab1144851/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
+     Running tests/review_gone_findings.rs (target/debug/build/vibecheck/84b51fabccb4c00c/out/review_gone_findings-84b51fabccb4c00c)
+
+running 1 test
+test a_finding_whose_break_can_no_longer_be_made_is_gone_and_blocks_nothing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.32s
+
