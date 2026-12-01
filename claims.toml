@@ -2454,3 +2454,15 @@ run = "cargo test -p vibecheck --test claim_lookup_record_commit --locked"
 files = ["crates/vibecheck/tests/claim_lookup_record_commit.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "adopt-failures-at-different-steps-do-not-agree"
+says = "vibecheck adopt counts a run where CI and vibecheck both failed as agreeing only when they failed at the same step; when CI failed at a step before any vibecheck failure and not one vibecheck checks, such as on CI's own machine, the run is not compared, so it never counts toward the runs needed to switch a job off."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked failures_at_different_steps_are_not_agreement"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

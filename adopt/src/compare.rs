@@ -107,8 +107,10 @@ pub struct Comparison {
 }
 
 impl Comparison {
+    /// Both passed, or both failed at the same step. Two failures at
+    /// different steps never agree.
     pub fn agrees(&self) -> bool {
-        self.ci == self.vc
+        self.ci == self.vc && (self.ci == Outcome::Pass || self.same_failure)
     }
 }
 
@@ -343,6 +345,11 @@ fn compare_job(s: &Sample, job: &CiJob) -> Option<Result<Comparison, String>> {
     let same_failure = ci == Outcome::Fail
         && vc == Outcome::Fail
         && ci_failed_step.is_some_and(|n| vc_fail.iter().any(|(m, _)| *m == n));
+    if ci == Outcome::Fail && vc == Outcome::Fail && !same_failure {
+        if let Some(why) = failed_apart(job, plan, ci_failed_step, &vc_fail) {
+            return Some(Err(why));
+        }
+    }
     let vc_fail: Vec<String> = vc_fail.into_iter().map(|(_, s)| s).collect();
     let detail = if ci == vc && (ci == Outcome::Pass || same_failure) {
         String::new()
@@ -372,6 +379,31 @@ fn compare_job(s: &Sample, job: &CiJob) -> Option<Result<Comparison, String>> {
         same_failure,
         detail,
     }))
+}
+
+/// Why a run where both failed, at different steps, is not compared, or
+/// `None` when it contradicts CI. GitHub stops a job at its failing step:
+/// vibecheck failing a step before it, or passing that step itself,
+/// contradicts CI; else each failed where the other never ran.
+fn failed_apart(
+    job: &CiJob,
+    plan: &JobPlan,
+    ci_step: Option<usize>,
+    vc_fail: &[(usize, String)],
+) -> Option<String> {
+    let earlier = ci_step.is_some_and(|n| vc_fail.iter().any(|(m, _)| *m < n));
+    let checked = ci_step.is_some_and(|n| {
+        plan.steps
+            .iter()
+            .any(|p| p.number == n && matches!(p.fate, Fate::Check(_)))
+    });
+    (!earlier && !checked).then(|| {
+        format!(
+            "both failed at different steps: CI at {}, vibecheck at {}, which CI never reached there, so it is neither agreement nor a failure both caught",
+            failed_at(job, plan),
+            vc_fail.iter().map(|(_, s)| s.as_str()).collect::<Vec<_>>().join(", ")
+        )
+    })
 }
 
 /// The step CI's job failed at, as the job's own step number and the name

@@ -150,9 +150,14 @@ impl Repo {
                 steps.push(step(2, "Initialize containers", "success"));
                 n = 3;
             }
+            // "failure@cache": CI's cache step failed, so its tests never ran.
+            let (job_c, cache_c, tests_c) = match job_c.strip_suffix("@cache") {
+                Some(c) => (c, c, "skipped"),
+                None => (job_c, "success", job_c),
+            };
             for (name, c) in [
                 ("Run actions/checkout@v4", "success"),
-                ("Run actions/cache@v4", "success"),
+                ("Run actions/cache@v4", cache_c),
             ] {
                 steps.push(step(n, name, c));
                 n += 1;
@@ -161,7 +166,7 @@ impl Repo {
                 steps.push(step(n, "Create and migrate database", "success"));
                 n += 1;
             }
-            steps.push(step(n, "Run the tests", job_c));
+            steps.push(step(n, "Run the tests", tests_c));
             let jobs = format!(
                 "{{\"jobs\":[{{\"name\":\"Unit tests\",\"conclusion\":\"{job_c}\",\"html_url\":\"https://github.com/example/app/actions/runs/{id}/job/1\",\
                  \"steps\":[{}]}},{{\"name\":\"docs\",\"conclusion\":\"success\",\"html_url\":\"x\",\"steps\":[]}}]}}",
@@ -267,6 +272,32 @@ fn a_job_is_safe_to_switch_off_only_after_agreeing_runs_including_a_failure() {
             && contradicted.contains("vibecheck failed `./check.sh`; CI passed"),
         "CLAIM-FAILED: switch-off verdicts do not follow the runs:\n--- passes only ---\n{only_passes}\n\
          --- with a failure ---\n{with_failure}\n--- replays ---\n{replays}\n--- contradicted ---\n{contradicted}"
+    );
+}
+
+#[test]
+fn failures_at_different_steps_are_not_agreement() {
+    let r = Repo::new("apart");
+    let _ = r.vc(&["adopt", "--no-github"]);
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let good1 = r.git(&["rev-parse", "HEAD"]);
+    let bad = r.commit("broken\n");
+    let good2 = r.commit("ok\n");
+    // CI failed on its own machine (a cache step) before its tests ran;
+    // vibecheck failed the tests.
+    r.ci_said(&[
+        (&good2, "success"),
+        (&bad, "failure@cache"),
+        (&good1, "success"),
+    ]);
+    let (_, text) = r.vc(&["adopt", "--replay", "5", "--need", "2"]);
+    assert!(
+        text.contains("2 runs agree (none of them a failure both caught)")
+            && !text.contains("3 runs agree")
+            && text.contains("which CI never reached there")
+            && line_for(&text, "Unit tests").contains("[~] NOT YET"),
+        "CLAIM-FAILED: two failures at different steps counted as agreeing:\n{text}"
     );
 }
 
