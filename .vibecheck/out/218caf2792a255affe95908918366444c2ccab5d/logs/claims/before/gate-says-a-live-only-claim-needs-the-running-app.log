@@ -1,0 +1,33 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-218caf2792a2-0aed23475ba44e0e-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+     Running tests/claim_gate_live_and_lookup.rs (target/debug/build/vibecheck/e2871d043cd9fbe1/out/claim_gate_live_and_lookup-e2871d043cd9fbe1)
+
+running 1 test
+test a_claim_only_the_running_app_can_show_is_not_told_to_run_again ... FAILED
+
+failures:
+
+---- a_claim_only_the_running_app_can_show_is_not_told_to_run_again stdout ----
+
+thread 'a_claim_only_the_running_app_can_show_is_not_told_to_run_again' (1730020) panicked at crates/vibecheck/tests/claim_gate_live_and_lookup.rs:18:5:
+CLAIM-FAILED: the gate told a claim only the running app can show to run vibecheck again (exit 1):
+NOT READY at 54d077e5bd00
+change: 5ca392e "change"
+last run of this code: PASSED
+  unproven        entries-stay-private: A user's saved entries are never shown to another user.
+why not ready:
+  - entries-stay-private has no record yet
+next: run vibecheck again
+not proven: that each claim's test checks what its sentence says
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_claim_only_the_running_app_can_show_is_not_told_to_run_again
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.15s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_gate_live_and_lookup`

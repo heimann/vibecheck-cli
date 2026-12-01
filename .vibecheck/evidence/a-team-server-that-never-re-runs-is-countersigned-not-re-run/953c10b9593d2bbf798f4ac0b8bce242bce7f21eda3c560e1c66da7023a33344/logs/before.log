@@ -1,0 +1,38 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-218caf2792a2-0aed23475ba44e0e-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-218caf2792a2-0aed23475ba44e0e-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-218caf2792a2-0aed23475ba44e0e-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-218caf2792a2-0aed23475ba44e0e-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-218caf2792a2-0aed23475ba44e0e-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-218caf2792a2-0aed23475ba44e0e-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-218caf2792a2-0aed23475ba44e0e-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-218caf2792a2-0aed23475ba44e0e-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-218caf2792a2-0aed23475ba44e0e-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.89s
+     Running tests/claim_no_rerun_server.rs (target/debug/build/vibecheck/258ca23a1ba107be/out/claim_no_rerun_server-258ca23a1ba107be)
+
+running 2 tests
+test a_server_that_never_re_runs_gives_a_countersigned_run_that_the_gate_accepts ... FAILED
+test an_unknown_answer_or_a_disagreeing_re_run_still_fails ... ok
+
+failures:
+
+---- a_server_that_never_re_runs_gives_a_countersigned_run_that_the_gate_accepts stdout ----
+
+thread 'a_server_that_never_re_runs_gives_a_countersigned_run_that_the_gate_accepts' (1729532) panicked at crates/vibecheck/tests/claim_no_rerun_server.rs:232:5:
+CLAIM-FAILED: submit to a team server that never re-runs did not end well, saying countersigned, not re-run (exit 1):
+Sent to team server acme at http://127.0.0.1:36525: countersigned.
+1 claim record countersigned.
+NOT RE-RUN: the team server does not re-run this repo; the checks may not really have run
+Committed the team server's signatures for c7a305f "change".
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_server_that_never_re_runs_gives_a_countersigned_run_that_the_gate_accepts
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_no_rerun_server`
