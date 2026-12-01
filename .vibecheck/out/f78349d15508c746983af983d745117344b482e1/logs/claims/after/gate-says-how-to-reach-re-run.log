@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f78349d15508-b5de8176056bc703/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.49s
+     Running tests/claim_gate_rerun_hint.rs (target/debug/build/vibecheck/f3a952a7d9e156ea/out/claim_gate_rerun_hint-f3a952a7d9e156ea)
+
+running 1 test
+test a_shown_claim_below_re_run_says_to_show_it_again ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+

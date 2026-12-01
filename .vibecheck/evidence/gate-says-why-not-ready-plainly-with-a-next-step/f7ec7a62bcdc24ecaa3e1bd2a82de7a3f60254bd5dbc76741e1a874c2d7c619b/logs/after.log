@@ -1,0 +1,10 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f78349d15508-b5de8176056bc703/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+     Running tests/claim_gate_plain_why.rs (target/debug/build/vibecheck/d244ca795dc763bc/out/claim_gate_plain_why-d244ca795dc763bc)
+
+running 2 tests
+test a_broken_claim_reads_plainly_with_what_to_do ... ok
+test a_reworded_claim_says_how_to_show_it_again ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+

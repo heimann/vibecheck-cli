@@ -1,0 +1,35 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/claim_ledger_confirms_run_plainly.rs (target/debug/build/vibecheck/fcc108defe58a233/out/claim_ledger_confirms_run_plainly-fcc108defe58a233)
+
+running 1 test
+test lookup_with_a_ledger_passes_only_for_a_run_it_countersigned ... FAILED
+
+failures:
+
+---- lookup_with_a_ledger_passes_only_for_a_run_it_countersigned stdout ----
+
+thread 'lookup_with_a_ledger_passes_only_for_a_run_it_countersigned' (1138087) panicked at crates/vibecheck/tests/claim_ledger_confirms_run_plainly.rs:177:5:
+CLAIM-FAILED: a run the team server re-ran was not called re-run: 0
+d04b9a43eca6 "change"  by t, 2026-12-01 00:48 UTC
+[+] PASSED: the latest run of this code passed, and its record checks out here
+  1 of 1 required checks passed · 0.0s of check time · finished 2026-12-01 00:48 UTC
+  no new claim: test
+  change:  1 file, +1 -1 against 41a2df90b87a · check list unchanged
+  signed with this machine's own key
+not proven:
+  - that the change really has nothing to show (the reason is not checked)
+  - that the change does what it was meant to do
+not proven by any run: vibecheck explain lists it
+[+] COUNTERSIGNED by team server acme; it has not re-run the checks itself
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    lookup_with_a_ledger_passes_only_for_a_run_it_countersigned
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_ledger_confirms_run_plainly`
