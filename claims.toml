@@ -2496,3 +2496,15 @@ run = "cargo test -p vibecheck --test claim_adopt --locked a_replay_runs_again_w
 files = ["crates/vibecheck/tests/claim_adopt.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "adopt-agents-rules-need-the-rule-not-the-file-name"
+says = "vibecheck adopt counts a repo's AGENTS.md as already saying never to edit vibecheck.toml, or never to touch .vibecheck/, only when a line says the rule (never, do not, or by hand with the file); a line that only names the file still gets adopt's rule added."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked a_file_named_in_passing_is_not_its_rule"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

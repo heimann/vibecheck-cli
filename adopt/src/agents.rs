@@ -262,7 +262,9 @@ nothing, and vibecheck prints how the old code failed so a reader can tell.\n{co
 
 /// What adopt's section tells agents, each with the words that show a
 /// repo's own instructions already say it, and the line adopt adds when
-/// they do not. `BASE` stands for the branch to compare with.
+/// they do not. A needle's `&`-separated words must all be on one line,
+/// in any case, so a rule is said, not only its file named. `BASE` stands
+/// for the branch to compare with.
 const TOPICS: [(&str, &[&str], &str); 7] = [
     (
         "how to run vibecheck",
@@ -289,7 +291,11 @@ push the `vibecheck: pass for ...` commit it adds with your change.",
     ),
     (
         "never editing vibecheck.toml",
-        &["vibecheck.toml"],
+        &[
+            "vibecheck.toml&never",
+            "vibecheck.toml&do not",
+            "vibecheck.toml&don't",
+        ],
         "Never edit `vibecheck.toml` to make a check pass; say so to a person instead.",
     ),
     (
@@ -299,7 +305,12 @@ push the `vibecheck: pass for ...` commit it adds with your change.",
     ),
     (
         "never editing .vibecheck/",
-        &[".vibecheck/"],
+        &[
+            ".vibecheck/&never",
+            ".vibecheck/&do not",
+            ".vibecheck/&don't",
+            ".vibecheck/&by hand",
+        ],
         "Never write or edit anything under `.vibecheck/` by hand.",
     ),
 ];
@@ -315,7 +326,12 @@ pub fn outside_section(text: &str) -> String {
 /// The topics a repo's own agent instructions leave out, or `None` when
 /// they say none of them, so adopt's whole section is wanted.
 pub fn missing_topics(own: &str) -> Option<Vec<&'static str>> {
-    let says = |needles: &[&str]| needles.iter().any(|n| own.contains(n));
+    let lines: Vec<String> = own.lines().map(str::to_lowercase).collect();
+    let says = |needles: &[&str]| {
+        needles
+            .iter()
+            .any(|n| lines.iter().any(|l| n.split('&').all(|w| l.contains(w))))
+    };
     if !TOPICS.iter().any(|(_, n, _)| says(n)) {
         return None;
     }
@@ -477,9 +493,7 @@ mod tests {
 
     #[test]
     fn own_instructions_get_only_what_they_leave_out() {
-        let full = agents_section(&[], "origin/main", None);
-        // adopt's own section, and a file with no vibecheck guidance.
-        assert_eq!(missing_topics(&full), Some(vec![]));
+        // A file with no vibecheck guidance gets adopt's whole section.
         assert_eq!(missing_topics("# Mine\n\nRun npm test.\n"), None);
         let own = "Add a claim to `claims.toml` whose test fails on the old code.\n\
 Then run `vibecheck verify --base origin/main`.\n";

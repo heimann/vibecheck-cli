@@ -364,6 +364,29 @@ fn a_replay_runs_again_when_vibecheck_toml_changed() {
     );
 }
 
+#[test]
+fn a_file_named_in_passing_is_not_its_rule() {
+    // Every rule but one, and vibecheck.toml named only as where checks live.
+    let own = "# Agent instructions\n\n## Before pushing\n\n\
+1. Add a claim to `claims.toml` whose test fails on the old code.\n\
+2. Nothing to show? Add `--nothing-to-show \"<why>\"`.\n\
+3. Run `vibecheck verify --base origin/main`; its checks live in `vibecheck.toml`.\n\
+4. Never weaken a claim, and never touch `.vibecheck/`.\n";
+    let r = Repo::new("passing");
+    r.write("AGENTS.md", own);
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "own instructions"]);
+    let (_, text) = r.vc(&["adopt", "--no-github"]);
+    let agents = std::fs::read_to_string(r.repo().join("AGENTS.md")).unwrap_or_default();
+    let added = agents.strip_prefix(own).unwrap_or_default();
+    assert!(
+        added.contains("Never edit `vibecheck.toml` to make a check pass")
+            && text.contains("added only what it leaves out: never editing vibecheck.toml"),
+        "CLAIM-FAILED: adopt dropped the vibecheck.toml rule because the file was named:\n\
+         {text}\n--- AGENTS.md ---\n{agents}"
+    );
+}
+
 /// A hand-written vibecheck.toml whose only check runs `run`.
 fn hand_written(r: &Repo, run: &str) {
     r.write(
