@@ -1,0 +1,22 @@
+✓ Lockfile passes supply-chain policies (verified 22h ago)
+Lockfile is up to date, resolution step is skipped
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: /home/user/.local/share/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Packages: +42
+++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 42, reused 42, downloaded 0, added 42, done
+
+dependencies:
++ @effect/ui 0.0.0
++ @effect/ui-kit 0.0.0
++ effect 4.1.7
+
+devDependencies:
++ @effect/vitest 4.1.7
++ smol-toml 1.9.1
++ typescript 7.0.2
++ vite 8.4.0
++ vitest 5.1.2
+
+Done in 123ms using pnpm v12.0.0
