@@ -1,0 +1,10 @@
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-4e7004c437eb-e78d8e146b8b53a2/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.50s
+     Running tests/export_without_key.rs (target/debug/build/vibecheck-audit/198a56b12851b956/out/export_without_key-198a56b12851b956)
+
+running 1 test
+test a_missing_signing_key_says_to_run_init ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+

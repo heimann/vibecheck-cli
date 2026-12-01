@@ -1,0 +1,9 @@
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-4e7004c437eb-e78d8e146b8b53a2/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running tests/claim_audit_saved_ledger_key.rs (target/debug/build/vibecheck-audit/77141e074006f78a/out/claim_audit_saved_ledger_key-77141e074006f78a)
+
+running 1 test
+test export_pins_the_saved_team_server_key ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
