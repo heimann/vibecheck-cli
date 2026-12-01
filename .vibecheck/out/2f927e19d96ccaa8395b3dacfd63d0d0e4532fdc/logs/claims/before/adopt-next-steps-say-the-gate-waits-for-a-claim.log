@@ -1,0 +1,59 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/62f5b72ff9011e7b/out/claim_adopt-62f5b72ff9011e7b)
+
+running 1 test
+test adopt_says_the_gate_waits_for_a_first_claim ... FAILED
+
+failures:
+
+---- adopt_says_the_gate_waits_for_a_first_claim stdout ----
+
+thread 'adopt_says_the_gate_waits_for_a_first_claim' (3111645) panicked at crates/vibecheck/tests/claim_adopt.rs:899:5:
+CLAIM-FAILED: adopt's next steps do not say the gate waits for a first claim:
+vibecheck adopt: 2 CI jobs that check merges; 1 mirrored by vibecheck, 0 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [~] NOT YET             ci.yml / Unit tests
+      keep it in CI for now: switching it off needs 5 runs where CI and vibecheck agree, one of them a failure
+  [-] KEEP IN CI          ci.yml / release
+      deploys (environment "production")
+  [ ] NOT MIRRORED        ci.yml / docs
+      - step "Run someone/publish-docs@v2": it uses the action someone/publish-docs, which vibecheck can't run; add a [[check]] that does the same by hand
+Left out, since they can't fail a change: 1 checkout step, 1 cache step
+
+CI's results
+  not read (--no-github)
+
+Files
+  wrote vibecheck.toml: 0 setup steps and 1 check, from CI
+  added .vibecheck/ to .gitignore
+  wrote claims.toml: no claims yet, and one example
+  wrote AGENTS.md: how agents check changes and write claims
+
+Next
+  1. Review what vibecheck adopt wrote and commit it (git add vibecheck.toml claims.toml AGENTS.md .gitignore), then check it with: vibecheck --nothing-to-show "adds vibecheck". Adding vibecheck changes no behavior, so it has no claim; the reason says so.
+  2. For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.
+  3. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+--- stderr ---
+
+--- gate ---
+NOT READY at ba79e47904bc
+change: ba79e47 "adopt"
+last run of this code: NOT RUN
+why not ready:
+  - claims.toml has no claims yet; a change ships once it has one that holds
+next: run vibecheck on this commit
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    adopt_says_the_gate_waits_for_a_first_claim
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.08s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

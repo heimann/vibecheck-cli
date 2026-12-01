@@ -1,0 +1,90 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/62f5b72ff9011e7b/out/claim_adopt-62f5b72ff9011e7b)
+
+running 1 test
+test agents_run_a_claims_test_whole_not_one_partition ... FAILED
+
+failures:
+
+---- agents_run_a_claims_test_whole_not_one_partition stdout ----
+
+thread 'agents_run_a_claims_test_whole_not_one_partition' (3111621) panicked at crates/vibecheck/tests/claim_adopt.rs:885:5:
+CLAIM-FAILED: AGENTS.md tells agents to run a claim's test as one partition:
+# Agent instructions
+
+<!-- vibecheck adopt: start. `vibecheck adopt` rewrites this section; edit outside it. -->
+## Checking changes with vibecheck
+
+This repo uses [vibecheck](https://github.com/heimann/vibecheck-cli) as the shared
+record of what holds. Every agent and person works from the same two files:
+
+- `vibecheck.toml`: the checks every change must pass, copied from the project's CI;
+- `claims.toml`: what the code promises, one plain sentence per behavior, each
+with a test. Every claim is checked again on every change.
+
+vibecheck runs them on a clean copy of the commit and commits a signed record of
+what ran beside the code, so anyone can re-check it instead of taking it on
+trust. A false pass is the worst outcome.
+
+Before you push:
+
+1. Commit your change. vibecheck checks commits, not files on disk.
+2. If the change makes the code do something new or different, add a claim to
+`claims.toml`: one plain sentence, and a test in its own file that fails on
+the old code and passes on the new (example below).
+3. Run `vibecheck`. It runs every check, your new claim's test on the old code
+and the new, and every earlier claim again, and commits its record as a
+`vibecheck: pass for ...` commit (or `fail for`); push it with your change.
+It compares with the first of main, origin/main, origin/HEAD, master and
+origin/master that is not your change, and says which; to name the base
+yourself, run `vibecheck verify --base origin/main`.
+If there is truly nothing to show, such as a pure refactor or a docs change,
+say why instead of adding a claim: `vibecheck --nothing-to-show "<why>"`.
+4. If it fails, `vibecheck explain HEAD` gives one reason per line, and
+`vibecheck logs HEAD <check>` prints a check's log. Fix the code, commit, and
+run it again. A failed run's record stays in history; leave it there.
+
+Never:
+
+- edit `vibecheck.toml` to make a check pass (say so to a person instead);
+- delete or weaken a claim, or its test, to get a pass;
+- write or edit anything under `.vibecheck/` by hand.
+
+A claim, in Elixir:
+
+```toml
+[[claim]]
+id = "archive-keeps-collections"
+says = "Archiving an entry removes it from the inbox but not from its collections."
+depends_on = ["<the files the behavior lives in>"]   # optional: the default is the whole repo
+required_strength = "shown"
+
+[claim.test]
+run = "mix test test/my_app/archive_test.exs"
+files = ["test/my_app/archive_test.exs"]
+fails_with = "CLAIM-FAILED"
+# start the test's assert message with CLAIM-FAILED, so every failure prints it
+```
+
+This repo runs its tests as `MIX_ENV=test MIX_TEST_PARTITION=2 mix test --partitions 2` (in `vibecheck.toml`). Run a claim's
+test the same way, with that wrapper and those variables, on its own file;
+the example's bare command is only its shape.
+
+Good claims say what a user or caller can observe ("archiving keeps
+collections"), not how the code does it. The test must check the sentence: a
+test that fails on the old code only because it imports something new shows
+nothing, and vibecheck prints how the old code failed so a reader can tell.
+
+`vibecheck adopt` shows, job by job, where CI and vibecheck agree on the same
+code, and when a CI job is safe to switch off.
+<!-- vibecheck adopt: end -->
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    agents_run_a_claims_test_whole_not_one_partition
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

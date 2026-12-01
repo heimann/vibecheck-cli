@@ -1,0 +1,126 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2f927e19d96c-7fc450a296654322-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2f927e19d96c-7fc450a296654322-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2f927e19d96c-7fc450a296654322-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2f927e19d96c-7fc450a296654322-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2f927e19d96c-7fc450a296654322-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2f927e19d96c-7fc450a296654322-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2f927e19d96c-7fc450a296654322-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2f927e19d96c-7fc450a296654322-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2f927e19d96c-7fc450a296654322-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 57s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/62f5b72ff9011e7b/out/claim_adopt-62f5b72ff9011e7b)
+
+running 1 test
+test adopt_follows_the_scripts_ci_runs_its_checks_through ... FAILED
+
+failures:
+
+---- adopt_follows_the_scripts_ci_runs_its_checks_through stdout ----
+
+thread 'adopt_follows_the_scripts_ci_runs_its_checks_through' (3111544) panicked at crates/vibecheck/tests/claim_adopt.rs:859:5:
+CLAIM-FAILED: adopt did not follow the scripts CI runs its checks through (verify exit 1):
+vibecheck adopt: 2 CI jobs that check merges; 1 mirrored by vibecheck, 0 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [ ] NOT MIRRORED        ci.yml / checks
+      - step "Run echo "node=22" >> "$GITHUB_OUTPUT"": it writes to $GITHUB_OUTPUT, which only GitHub provides
+  [~] NOT YET             ci.yml / other
+      keep it in CI for now: switching it off needs 5 runs where CI and vibecheck agree, one of them a failure
+
+CI sets these up itself; vibecheck uses this machine's
+  - ci.yml / checks: actions/setup-node installs on CI's machine; vibecheck uses this machine's
+Left out, since they can't fail a change: 2 checkout steps
+
+CI's results
+  not read (--no-github)
+
+Files
+  wrote vibecheck.toml: 0 setup steps and 3 checks, from CI
+  added .vibecheck/ to .gitignore
+  wrote claims.toml: no claims yet, and one example
+  wrote AGENTS.md: how agents check changes and write claims
+
+Next
+  1. Review what vibecheck adopt wrote and commit it (git add vibecheck.toml claims.toml AGENTS.md .gitignore), then check it with: vibecheck --nothing-to-show "adds vibecheck". Adding vibecheck changes no behavior, so it has no claim; the reason says so.
+  2. For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.
+  3. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+--- stderr ---
+
+--- vibecheck.toml ---
+version = 0
+# Written by `vibecheck adopt` from your CI. Edit freely. Each check names
+# the CI step it copies; adopt matches them by command when it compares.
+# Checks run one at a time; raise `parallel` once they can share a machine.
+parallel = 1
+
+[env]
+pass = ["PATH", "HOME", "LANG"]
+set = { CI = "true" }
+cache_dirs = []
+
+# CI: ci.yml / checks / Start the database
+[[check]]
+id = "start-the-database"
+kind = "check"
+run = "./scripts/ci/start-db.sh"
+required = true
+timeout_secs = 900
+
+# CI: ci.yml / checks / Run checks in parallel
+[[check]]
+id = "run-checks-in-parallel"
+kind = "static-analysis"
+run = '''
+export MODE=strict && bash -e -c 'exec ./scripts/ci/run-all.sh 2 <<'\''CHECKS'\''
+Unit: ./check.sh
+Scratch space: test -n "$RUNNER_TEMP" && touch "$RUNNER_TEMP/x" && test -f "$GITHUB_WORKSPACE/status.txt"
+CHECKS''''
+required = true
+timeout_secs = 900
+
+# CI: ci.yml / other / Run ./scripts/ci/mystery.sh <<'EOF'
+[[check]]
+id = "run-scripts-ci-mystery-sh-eof"
+kind = "static-analysis"
+run = '''
+bash -e -c './scripts/ci/mystery.sh <<'\''EOF'\''
+./check.sh
+EOF''''
+required = true
+timeout_secs = 900
+
+vibecheck: FAILED
+  9b327366a88a compared with 63c20b28b517: 4 files, +123 -0; vibecheck.toml CHANGED, review it
+  start-the-database            exit 100          1.0s  required  logs/start-the-database.log
+  run-checks-in-parallel        exit 1            0.0s  required  logs/run-checks-in-parallel.log
+  run-scripts-ci-mystery-sh-eof ok                0.0s  required  logs/run-scripts-ci-mystery-sh-eof.log
+  no new claim: adopting CI
+not proven:
+  - that the change to vibecheck.toml did not weaken the checks
+  - that the change really has nothing to show (the reason is not checked)
+  - that the change does what it was meant to do
+not proven by any run: vibecheck explain lists it
+
+--- stderr ---
+vibecheck: checking 9b327366a88a on a clean copy in /tmp/vibecheck-claim-adopt-fed-3111543/home/.cache/vibecheck/worktrees/vibecheck-9b327366a88a-4f02a8791488f453
+vibecheck: running start-the-database: ./scripts/ci/start-db.sh
+vibecheck: running run-checks-in-parallel: export MODE=strict && bash -e -c 'exec ./scripts/ci/run-all.sh 2 <<'\''CHECKS'\''
+Unit: ./check.sh
+Scratch space: test -n "$RUNNER_TEMP" && touch "$RUNNER_TEMP/x" && test -f "$GITHUB_WORKSPACE/status.txt"
+CHECKS'
+vibecheck: running run-scripts-ci-mystery-sh-eof: bash -e -c './scripts/ci/mystery.sh <<'\''EOF'\''
+./check.sh
+EOF'
+vibecheck: record committed as 4d3d028cad27
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    adopt_follows_the_scripts_ci_runs_its_checks_through
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 30 filtered out; finished in 1.21s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

@@ -1,0 +1,10 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2f927e19d96c-7fc450a296654322/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.45s
+     Running tests/review_session.rs (target/debug/build/vibecheck/cfaea21ab9ec4fc2/out/review_session-cfaea21ab9ec4fc2)
+
+running 2 tests
+test a_review_without_a_session_is_unchanged ... ok
+test a_signed_in_review_signs_with_its_session_and_names_it ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+
