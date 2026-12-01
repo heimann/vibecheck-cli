@@ -82,6 +82,30 @@ struct OnDisk {
     gates: Vec<String>,
 }
 
+/// A workflow that checks vibecheck's evidence rather than the code: the
+/// gate `vibecheck adopt --gate` writes, or any whose script runs
+/// `vibecheck` as a command, as the github/vibecheck.yml template does.
+/// Mirroring it would run vibecheck inside vibecheck.
+fn checks_with_vibecheck(text: &str) -> bool {
+    text.lines().any(|l| {
+        let l = l.trim();
+        if l == agents::GATE_MARK {
+            return true;
+        }
+        let l = l
+            .trim_start_matches("- ")
+            .trim_start_matches("run:")
+            .trim_start();
+        l.split_whitespace()
+            .find(|w| {
+                !w.split_once('=').is_some_and(|(k, _)| {
+                    !k.is_empty() && k.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+                })
+            })
+            .is_some_and(|cmd| cmd == "vibecheck")
+    })
+}
+
 /// Workflows on disk, each read or with the reason it could not be.
 fn workflows_on_disk(w: &World, repo: &Path) -> Result<OnDisk, Stop> {
     let dir = repo.join(WORKFLOWS_DIR);
@@ -101,10 +125,7 @@ fn workflows_on_disk(w: &World, repo: &Path) -> Result<OnDisk, Stop> {
         let text =
             w.fs.read(&dir.join(&name), MAX_WORKFLOW_BYTES)
                 .and_then(|b| String::from_utf8(b).map_err(|_| "not UTF-8".to_string()));
-        if text
-            .as_deref()
-            .is_ok_and(|t| t.lines().any(|l| l == agents::GATE_MARK))
-        {
+        if text.as_deref().is_ok_and(checks_with_vibecheck) {
             gates.push(rel.clone());
         }
         match text.and_then(|t| workflow::read(&rel, &t)) {
@@ -548,7 +569,7 @@ fn adopt(w: &World, host: &dyn Host, args: &AdoptArgs) -> Result<Exit, Stop> {
     let mut plans = translate::plan(&workflows, &actions, &args.matrix);
     for p in plans.iter_mut().filter(|p| gates.contains(&p.workflow)) {
         p.role = Role::Keep(
-            "the merge gate vibecheck adopt wrote: it checks evidence and runs no tests".into(),
+            "vibecheck's own check: it checks vibecheck's evidence and runs no tests".into(),
         );
     }
     let mut notes = Vec::new();

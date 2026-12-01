@@ -2520,3 +2520,15 @@ run = "cargo test -p vibecheck --test claim_adopt --locked replay_commit_takes_a
 files = ["crates/vibecheck/tests/claim_adopt.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "adopt-keeps-vibechecks-own-check-out-of-ci-jobs"
+says = "vibecheck adopt reads a GitHub workflow whose script runs vibecheck as a command, such as the github/vibecheck.yml check, as vibecheck's own check: it stays in CI and is never listed as a job to mirror or switch off."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "github/vibecheck.yml", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked vibecheck_s_own_github_check_is_not_a_job_to_mirror"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

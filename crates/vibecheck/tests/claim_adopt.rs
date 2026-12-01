@@ -410,6 +410,23 @@ fn replay_commit_takes_a_short_id() {
     );
 }
 
+#[test]
+fn vibecheck_s_own_github_check_is_not_a_job_to_mirror() {
+    let r = Repo::new("own-check");
+    r.write(
+        ".github/workflows/vibecheck.yml",
+        include_str!("../../../github/vibecheck.yml"),
+    );
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "the check"]);
+    let (_, text) = r.vc(&["adopt", "--no-github"]);
+    let line = line_for(&text, "vibecheck");
+    assert!(
+        line.contains("[-] KEEP IN CI") && text.contains("vibecheck's own check"),
+        "CLAIM-FAILED: adopt treats vibecheck's own GitHub check as a CI job to mirror:\n{text}"
+    );
+}
+
 /// A hand-written vibecheck.toml whose only check runs `run`.
 fn hand_written(r: &Repo, run: &str) {
     r.write(
