@@ -68,8 +68,8 @@ const USAGE: &str = "usage:
   vibecheck team add <github-login> [--server <url>]   the team's owner adds a teammate as a member
   vibecheck invite <github-login> [--server <url>]     while the team server is invite only, whoever runs it lets someone sign in
   vibecheck watch <export url> [--environment production] [--ref main] [--every <minutes>] [--export-token-file <file>] [--server <url>]
-  vibecheck watch check [<app>] [--server <url>]   checks a watched app now: live use and outside checks, on the team server
                    the team's owner has the team server check a running app's signed records against the claims
+  vibecheck watch check [<app>] [--server <url>]   checks a watched app now: live use and outside checks, on the team server
   vibecheck adopt [--replay <n>] [--replay-commit <sha>]... [--need <n>] [--runs <n>] [--repo <owner/name>] [--main <branch>]
                   [--matrix <key=value>]... [--gate [--vibecheck-rev <commit>]] [--no-github] [--json]
                    from CI to vibecheck: read .github/workflows, write the checks, compare both, say what can switch off

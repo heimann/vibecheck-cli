@@ -25,7 +25,27 @@ Needs Rust 1.100.0 (see `rust-toolchain.toml`) and git.
                      [--keep-worktree] [--allow-dirty]
     vibecheck show <record | commit> [--markdown]
     vibecheck validate <record> [--commit ref] [--trusted-key file]...
+    vibecheck claims [commit] [--base ref] [--json]   every claim and whether it holds
+    vibecheck gate [commit] [--base ref] [--require self-signed|countersigned|re-run] [--json]
+                     is this change ready to ship?
+    vibecheck review [--base ref] [--head ref]   break the change on purpose to see if its tests catch it
+    vibecheck evidence add <record.json | dir>   check a claim record another tool made, then commit it
+    vibecheck evidence retire <dir> --reason why   take a committed record out; flagged for a person
     vibecheck submit [run dir] [--ledger url] [--ledger-key file]... [--wait secs]
+                     send the change's run to your team server, and wait for its re-run
+    vibecheck login --server url [--team team [--create-team]]   sign in to your team server, in a browser
+    vibecheck login --server url --team team --github-actions | --github-token
+                     an agent signs in with no human step
+    vibecheck logout [--server url]
+    vibecheck whoami [--server url]   who you are signed in as
+    vibecheck token create <label> [--days n] [--read-only]   an agent token for your team
+    vibecheck team add <github login>   the team's owner adds a teammate
+    vibecheck invite <github login>   lets someone sign in while the team server is invite only
+    vibecheck watch <export url> [--environment name] [--every minutes]
+                     the team server checks a running app against the claims
+    vibecheck watch check [app]   check a watched app now
+
+Every command and option: `vibecheck help all`.
 
 Output is plain text. On a colour terminal, result lines such as PASSED,
 FAILED, `[+]` and `[X]` are coloured; with `NO_COLOR` set, or when the output
