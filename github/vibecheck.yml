@@ -1,6 +1,7 @@
 # vibecheck: a green check on each commit vibecheck already passed for.
 #
-# Copy this file to .github/workflows/vibecheck.yml. It runs none of the
+# Copy this file to .github/workflows/vibecheck.yml. The actions it uses are
+# pinned to exact commits, for repos that require that. It runs none of the
 # repo's checks. It reads the signed record vibecheck committed beside the
 # code and checks it here, in seconds once vibecheck is cached (the very
 # first run builds vibecheck, about two minutes). See docs/github.md in
@@ -30,6 +31,9 @@ name: vibecheck
 
 on:
   push:
+    # The branch vibecheck's [runs] setting writes its run log to holds no
+    # code to check. Change the name if your vibecheck.toml uses another.
+    branches-ignore: [vibecheck-runs]
   pull_request:
 
 permissions:
@@ -47,7 +51,7 @@ jobs:
       VIBECHECK_REV: a60d3180cba60058ad3efc5720e473ff3f97fd35
       SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ env.SHA }}
           # Full history, with file contents: vibecheck finds the run of this
@@ -60,7 +64,7 @@ jobs:
       - name: Keep only this commit's history
         run: git for-each-ref --format='%(refname)' refs/heads refs/remotes refs/tags | xargs -r -n1 git update-ref --no-deref -d
       - id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cargo/bin/vibecheck
           key: vibecheck-${{ runner.os }}-${{ env.VIBECHECK_REV }}

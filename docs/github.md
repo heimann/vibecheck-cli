@@ -139,6 +139,32 @@ What it still does not show: that the run wasn't faked by whoever holds the
 agent's key before it was sent. A team server that re-runs the checks itself would
 close that, and it isn't turned on yet.
 
+## Replacing CI
+
+If vibecheck is now your CI, make the vibecheck check the one things wait on:
+
+- **Merging:** in branch protection or a ruleset, require the `vibecheck`
+  check, and remove the old CI jobs from the required checks.
+- **Deploys:** a deploy that starts after CI succeeds (`on: workflow_run`)
+  should wait on this workflow instead. Name it there and deploy only on
+  success:
+
+  ```yaml
+  on:
+    workflow_run:
+      workflows: [vibecheck]
+      types: [completed]
+      branches: [main]
+  jobs:
+    deploy:
+      if: github.event.workflow_run.conclusion == 'success'
+      # deploy github.event.workflow_run.head_sha
+  ```
+
+  On a push, the workflow checks the tip, which is vibecheck's record commit
+  on top of the code. It has the same files, so deploying that commit
+  deploys the code vibecheck ran on.
+
 ## Details
 
 - It runs `vibecheck <commit> --offline` (and `--ledger <url>` when set), which
@@ -148,6 +174,11 @@ close that, and it isn't turned on yet.
   commit people look at. That uses the `statuses: write` permission.
 - On pull requests it checks the pull request's own commit, not GitHub's merge
   with main.
+- It skips pushes to `vibecheck-runs`, the branch vibecheck's `[runs]`
+  setting writes its run log to, which holds no code. If your
+  `vibecheck.toml` names another branch, change `branches-ignore` to match.
+- The actions it uses are pinned to exact commits, so it passes repos that
+  require pinned actions.
 - `vibecheck adopt --gate` writes a stricter workflow for gating merges and
   merge queues. It needs `VIBECHECK_TRUSTED_KEYS` and runs claims too. This one is the
   plain check. Use one or the other, not both.
