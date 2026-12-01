@@ -1,0 +1,43 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2eff0984ac6b-78046746ab3abe6d-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2eff0984ac6b-78046746ab3abe6d-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2eff0984ac6b-78046746ab3abe6d-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2eff0984ac6b-78046746ab3abe6d-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2eff0984ac6b-78046746ab3abe6d-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2eff0984ac6b-78046746ab3abe6d-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2eff0984ac6b-78046746ab3abe6d-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2eff0984ac6b-78046746ab3abe6d-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-2eff0984ac6b-78046746ab3abe6d-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.58s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/62f5b72ff9011e7b/out/claim_adopt-62f5b72ff9011e7b)
+
+running 1 test
+test replay_commit_takes_a_short_id ... FAILED
+
+failures:
+
+---- replay_commit_takes_a_short_id stdout ----
+
+thread 'replay_commit_takes_a_short_id' (1045212) panicked at crates/vibecheck/tests/claim_adopt.rs:402:5:
+CLAIM-FAILED: --replay-commit with a short id did not replay that commit (exit 2):
+
+--- stderr ---
+vibecheck: adopt: --replay-commit takes a full 40-character commit id
+vibecheck help lists the commands.
+
+--- unknown ---
+
+--- stderr ---
+vibecheck: adopt: --replay-commit takes a full 40-character commit id
+vibecheck help lists the commands.
+
+--- replays ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    replay_commit_takes_a_short_id
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.07s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`
