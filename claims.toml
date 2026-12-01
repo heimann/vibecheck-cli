@@ -2508,3 +2508,15 @@ run = "cargo test -p vibecheck --test claim_adopt --locked a_file_named_in_passi
 files = ["crates/vibecheck/tests/claim_adopt.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "adopt-replay-commit-takes-a-short-id"
+says = "vibecheck adopt --replay-commit takes a commit id of 7 to 40 hex digits, replays the one commit in this clone a short id names, and says plainly when a short id names no single commit here instead of stopping."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked replay_commit_takes_a_short_id"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

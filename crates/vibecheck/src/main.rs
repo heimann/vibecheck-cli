@@ -579,11 +579,12 @@ fn count(it: &mut std::slice::Iter<'_, String>, flag: &str, max: usize) -> Resul
     }
 }
 
-/// A `--replay-commit` value: a full commit id, as CI records it.
+/// A `--replay-commit` value: a commit id of 7 to 40 hex digits; adopt
+/// finds the full id of a short one in this clone.
 fn full_commit(it: &mut std::slice::Iter<'_, String>, have: usize) -> Result<String, String> {
     let c = take_value(it, "--replay-commit")?;
-    if c.len() != 40 || !c.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err("adopt: --replay-commit takes a full 40-character commit id".into());
+    if !(7..=40).contains(&c.len()) || !c.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("adopt: --replay-commit takes a commit id of 7 to 40 hex digits".into());
     }
     if have == vibecheck_adopt::limits::MAX_REPLAYS {
         return Err(format!(

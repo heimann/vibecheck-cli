@@ -387,6 +387,29 @@ fn a_file_named_in_passing_is_not_its_rule() {
     );
 }
 
+#[test]
+fn replay_commit_takes_a_short_id() {
+    let r = Repo::new("short");
+    let _ = r.vc(&["adopt", "--no-github"]);
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let good = r.git(&["rev-parse", "HEAD"]);
+    let bad = r.commit("broken\n");
+    r.ci_said(&[(&bad, "failure"), (&good, "success")]);
+    let (code, text) = r.vc(&["adopt", "--replay-commit", &bad[..9], "--need", "1"]);
+    let (_, unknown) = r.vc(&["adopt", "--replay-commit", "abcdef0"]);
+    let replays = r.git(&["ls-tree", "-r", "--name-only", "HEAD", ".vibecheck/adopt"]);
+    assert!(
+        code == 0
+            && replays.contains(&format!(".vibecheck/adopt/{bad}/"))
+            && text.contains("1 run agrees (1 of them a failure both caught)")
+            && unknown
+                .contains("--replay-commit abcdef0: no single commit in this clone starts with it"),
+        "CLAIM-FAILED: --replay-commit with a short id did not replay that commit (exit {code}):\n\
+         {text}\n--- unknown ---\n{unknown}\n--- replays ---\n{replays}"
+    );
+}
+
 /// A hand-written vibecheck.toml whose only check runs `run`.
 fn hand_written(r: &Repo, run: &str) {
     r.write(

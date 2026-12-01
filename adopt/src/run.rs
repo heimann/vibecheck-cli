@@ -1071,6 +1071,25 @@ fn add_asked_runs(
     }
 }
 
+/// The `--replay-commit` ids in full: a short one is looked up in this
+/// clone, and one that names no single commit here is left out, saying so.
+fn full_commits(w: &World, repo: &Path, asked: &[String], notes: &mut Vec<String>) -> Vec<String> {
+    let mut out = Vec::new();
+    for c in asked {
+        if c.len() == 40 {
+            out.push(c.clone());
+            continue;
+        }
+        match w.git.resolve_commit(repo, &format!("{c}^{{commit}}")) {
+            Ok(Some(full)) => out.push(full),
+            _ => notes.push(format!(
+                "--replay-commit {c}: no single commit in this clone starts with it; give its full 40-character id"
+            )),
+        }
+    }
+    out
+}
+
 fn side_by_side(
     w: &World,
     host: &dyn Host,
@@ -1080,6 +1099,10 @@ fn side_by_side(
     (workflows, plans): (&[Workflow], &[JobPlan]),
     notes: &mut Vec<String>,
 ) -> Result<(Github, Vec<Comparison>, Vec<Skipped>), Stop> {
+    let args = &AdoptArgs {
+        commits: full_commits(w, repo, &args.commits, notes),
+        ..args.clone()
+    };
     let (srcs, why_not) = sources(w, repo, args, workflows)?;
     if srcs.is_empty() {
         let why = why_not.join("; ");
