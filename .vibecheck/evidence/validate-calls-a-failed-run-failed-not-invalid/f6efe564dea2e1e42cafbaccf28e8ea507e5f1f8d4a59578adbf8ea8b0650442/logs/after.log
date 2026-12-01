@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/claim_sermon_setup.rs (target/debug/build/vibecheck/2bd52afb14178718/out/claim_sermon_setup-2bd52afb14178718)
+
+running 1 test
+test validate_calls_an_authentic_failed_run_failed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.14s
+

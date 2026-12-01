@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-602d45be30d1-36601f1613aaf2b8/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running tests/claim_kept_shown.rs (target/debug/build/vibecheck/c0b97399a589ea0e/out/claim_kept_shown-c0b97399a589ea0e)
+
+running 1 test
+test an_edited_test_that_fails_on_the_old_code_shows_a_kept_claim_again ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+

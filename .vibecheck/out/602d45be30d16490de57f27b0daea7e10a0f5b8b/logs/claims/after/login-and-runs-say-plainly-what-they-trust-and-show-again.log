@@ -1,0 +1,10 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-602d45be30d1-36601f1613aaf2b8/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.44s
+     Running tests/claim_retake_words.rs (target/debug/build/vibecheck/7d3e03c32997cc35/out/claim_retake_words-7d3e03c32997cc35)
+
+running 2 tests
+test login_says_whose_signatures_it_trusts_without_a_key_id_or_path ... ok
+test a_run_names_its_base_briefly_and_says_when_a_claim_is_shown_again ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+

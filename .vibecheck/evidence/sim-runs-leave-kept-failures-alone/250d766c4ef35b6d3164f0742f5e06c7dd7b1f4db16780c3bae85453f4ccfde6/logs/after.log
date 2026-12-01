@@ -1,0 +1,10 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-602d45be30d1-36601f1613aaf2b8/simulation)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+     Running tests/keep_failures.rs (target/debug/build/vibecheck-sim/8d54566cf676334e/out/keep_failures-8d54566cf676334e)
+
+running 2 tests
+test asking_with_vibecheck_sim_keep_writes_the_kept_file ... ok
+test a_failing_run_leaves_the_kept_file_alone_and_keep_adds_it_from_the_log ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
