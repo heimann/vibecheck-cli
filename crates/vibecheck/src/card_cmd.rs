@@ -422,10 +422,20 @@ fn review_lines(id: &str, r: &Value, look: &mut Vec<String>) -> String {
         line.push_str(&format!(" ({other} more could not be judged)"));
     }
     out.push_str(&format!("    break-it     {line}\n"));
-    for m in mutants.iter().filter(|m| m["result"] == "survived") {
-        let what = m["description"].as_str().unwrap_or_default().to_string();
-        out.push_str(&format!("                 slipped past: {what}\n"));
-        look.push(format!("{id}: a break its test did not notice: {what}"));
+    let missed = missed_by_line(&mutants);
+    for (place, kinds) in &missed {
+        out.push_str(&format!(
+            "                 slipped past: {place}: {} ({})\n",
+            plural(kinds.len(), "break"),
+            kinds.join(", ")
+        ));
+    }
+    if survived > 0 {
+        look.push(format!(
+            "{id}: its test missed {} in {} (listed above)",
+            plural(survived, "break"),
+            plural(missed.len(), "line")
+        ));
     }
     let notes: Vec<&str> = r["body"]["reviewer_notes"]
         .as_array()
@@ -442,6 +452,39 @@ fn review_lines(id: &str, r: &Value, look: &mut Vec<String>) -> String {
         ));
         if n.contains("does not check") {
             look.push(format!("{id}: {n}"));
+        }
+    }
+    out
+}
+
+fn plural(n: usize, one: &str) -> String {
+    if n == 1 {
+        format!("1 {one}")
+    } else {
+        format!("{n} {one}s")
+    }
+}
+
+/// The breaks that slipped past, one entry per line of code they broke:
+/// where and what the line was, then what kind of break each was. A
+/// description not in the reviewer's usual shape is its own entry, whole.
+fn missed_by_line(mutants: &[Value]) -> Vec<(String, Vec<String>)> {
+    let mut out: Vec<(String, Vec<String>)> = Vec::new();
+    for m in mutants.iter().filter(|m| m["result"] == "survived") {
+        let d = m["description"].as_str().unwrap_or_default();
+        let (place, kind) = match (d.split_once(": took `"), d.rsplit_once(" (")) {
+            (Some((loc, rest)), Some((_, kind))) => match rest.split_once("` and changed it") {
+                Some((code, _)) => (
+                    format!("{loc}, `{code}`"),
+                    kind.trim_end_matches(')').to_string(),
+                ),
+                None => (d.to_string(), String::new()),
+            },
+            _ => (d.to_string(), String::new()),
+        };
+        match out.iter_mut().find(|(p, _)| *p == place) {
+            Some((_, kinds)) => kinds.push(kind),
+            None => out.push((place, vec![kind])),
         }
     }
     out
