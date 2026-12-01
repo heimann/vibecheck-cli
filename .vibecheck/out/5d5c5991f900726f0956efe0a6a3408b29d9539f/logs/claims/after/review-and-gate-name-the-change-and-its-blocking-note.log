@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d5c5991f900-f67f54b6d61c7308/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.44s
+     Running tests/claim_review_gate_change.rs (target/debug/build/vibecheck/742e952f5a31b640/out/claim_review_gate_change-742e952f5a31b640)
+
+running 1 test
+test review_leads_with_blocks_and_gate_names_the_change_and_its_notes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.68s
+

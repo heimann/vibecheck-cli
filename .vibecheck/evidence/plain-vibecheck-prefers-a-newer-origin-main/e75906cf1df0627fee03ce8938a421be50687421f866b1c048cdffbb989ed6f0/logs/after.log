@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d5c5991f900-f67f54b6d61c7308/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
+     Running tests/claim_sermon_setup.rs (target/debug/build/vibecheck/2bd52afb14178718/out/claim_sermon_setup-2bd52afb14178718)
+
+running 1 test
+test plain_vibecheck_compares_with_origin_main_when_local_main_is_behind ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.20s
+
