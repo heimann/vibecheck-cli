@@ -106,7 +106,7 @@ jobs:
                 NO_COLOR=1 vibecheck "$SHA" --offline || true
                 echo '```'
               } >> "$GITHUB_STEP_SUMMARY" ;;
-            1) echo "The vibecheck run on this commit failed; \`vibecheck explain ${SHA:0:12}\` says why. Fix it, commit, and run \`vibecheck\` again." >&2 ;;
+            1) echo "The vibecheck run on this commit failed; the \`vibecheck explain\` line above says why. Fix it, commit, and run \`vibecheck\` again." >&2 ;;
             *) echo "This commit has no passed vibecheck run. Run \`vibecheck\` on it, then push the commit it adds." >&2 ;;
           esac
           exit "$code"
