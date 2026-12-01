@@ -132,8 +132,17 @@ fn with_change_and_notes(w: &World, root: &Path, rev: &str, body: &str) -> Strin
             )
             .ok()??;
         let v: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
-        let findings = v["findings"].as_array()?;
-        Some(findings.iter().filter(|f| f["status"] == "open").count())
+        let open: Vec<&serde_json::Value> = v["findings"]
+            .as_array()?
+            .iter()
+            .filter(|f| f["status"] == "open")
+            .collect();
+        // Counted as the review shows them: new code no claim tests is one
+        // note however many files it names.
+        let untested =
+            |f: &&serde_json::Value| f["kind"] == "uncovered-change" && f["path"].is_string();
+        let grouped = usize::from(open.iter().any(untested));
+        Some(open.iter().filter(|f| !untested(f)).count() + grouped)
     });
     let notes = match open {
         Some(0) | None => String::new(),

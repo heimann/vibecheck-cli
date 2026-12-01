@@ -2245,3 +2245,18 @@ run = "cargo test -p vibecheck --test claim_ledger_confirms_run_plainly --locked
 files = ["crates/vibecheck/tests/claim_ledger_confirms_run_plainly.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+# Asked for by the final take (95985089): the review showed one note for new
+# code no claim tests in five files, and the gate said "5 review notes open".
+
+[[claim]]
+id = "gate-counts-review-notes-as-the-review-shows-them"
+says = "vibecheck gate counts the open review notes the way vibecheck review shows them: new code that no claim tests is one note however many files it names, so a review that shows one such note for three files makes the gate say 1 review note open (not counted)."
+depends_on = ["crates/vibecheck/src/claims_cmd.rs", "reviewer/src/review.rs", "reviewer/src/report.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_gate_note_count --locked"
+files = ["crates/vibecheck/tests/claim_gate_note_count.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
