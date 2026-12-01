@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-95985089f144-3d0e941a9b0ab6b8/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s
+     Running tests/claim_login_browser.rs (target/debug/build/vibecheck/0de80b1653a0a60b/out/claim_login_browser-0de80b1653a0a60b)
+
+running 1 test
+test a_browser_login_still_pending_after_one_poll_signs_in ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+

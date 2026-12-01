@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-95985089f144-3d0e941a9b0ab6b8/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+     Running tests/claim_tools_marker.rs (target/debug/build/vibecheck/7e21d635a645fcd9/out/claim_tools_marker-7e21d635a645fcd9)
+
+running 1 test
+test versions_from_vibechecks_own_path_are_read_but_never_given_out ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

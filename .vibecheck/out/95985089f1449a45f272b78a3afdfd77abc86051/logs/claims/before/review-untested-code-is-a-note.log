@@ -1,0 +1,38 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-95985089f144-3d0e941a9b0ab6b8-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-95985089f144-3d0e941a9b0ab6b8-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-95985089f144-3d0e941a9b0ab6b8-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-95985089f144-3d0e941a9b0ab6b8-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-95985089f144-3d0e941a9b0ab6b8-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-95985089f144-3d0e941a9b0ab6b8-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-95985089f144-3d0e941a9b0ab6b8-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-95985089f144-3d0e941a9b0ab6b8-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-95985089f144-3d0e941a9b0ab6b8-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.05s
+     Running tests/review_untested_note.rs (target/debug/build/vibecheck/5d82b4da2a9206d0/out/review_untested_note-5d82b4da2a9206d0)
+
+running 1 test
+test new_code_no_claim_tests_is_a_note_and_never_blocks ... FAILED
+
+failures:
+
+---- new_code_no_claim_tests_is_a_note_and_never_blocks stdout ----
+
+thread 'new_code_no_claim_tests_is_a_note_and_never_blocks' (174305) panicked at crates/vibecheck/tests/review_untested_note.rs:103:5:
+CLAIM-FAILED: ["untested new code blocks the review", "untested new code is not one note naming both files", "the findings count is not the number of lines shown"] (exit ok: false)
+vibecheck review of 500d817 "live use"
+BLOCKS: This change adds code in audit.py, and no claim the change adds or rewords has a working test that depends on it, so nothing shows what that code now does. (and 1 more below)
+  nothing to review: this change adds no claims and touches no claimed code
+findings: 2, one of them the BLOCKS line above
+ ! no claim tests the new code in 2 files: audit.py, probe.py
+report: /tmp/vibecheck-note-174304/repo/.vibecheck/r/report.json
+vibecheck review: reviewing 500d817 "live use" on a clean copy in /tmp/vibecheck-note-174304/.cache/vibecheck/worktrees/vibecheck-review-500d817016a8-140c06c831430bde
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    new_code_no_claim_tests_is_a_note_and_never_blocks
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+error: test failed, to rerun pass `-p vibecheck --test review_untested_note`
