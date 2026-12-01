@@ -295,13 +295,40 @@ fn write_agents(w: &World, repo: &Path, plans: &[JobPlan], main: &str) -> Result
     } else {
         main.to_string()
     };
-    let section = agents::agents_section(
-        plans,
-        &base,
-        agents::test_command(plans, &checks).as_deref(),
-    );
-    let new = agents::upsert(old.as_deref(), &section).map_err(Stop::Usage)?;
-    if old.as_deref() == Some(new.as_str()) {
+    // A repo whose own instructions already say how to check a change with
+    // vibecheck gets only what they leave out, never a second copy.
+    let missing = old
+        .as_deref()
+        .and_then(|t| agents::missing_topics(&agents::outside_section(t)));
+    let section = match &missing {
+        None => agents::agents_section(
+            plans,
+            &base,
+            agents::test_command(plans, &checks).as_deref(),
+        ),
+        Some(m) if m.is_empty() => String::new(),
+        Some(m) => agents::short_section(m, &base),
+    };
+    let new = match (old.as_deref(), section.is_empty()) {
+        (Some(t), true) => agents::outside_section(t),
+        _ => agents::upsert(old.as_deref(), &section).map_err(Stop::Usage)?,
+    };
+    let kept = old.as_deref() == Some(new.as_str());
+    if let Some(m) = &missing {
+        if !kept {
+            w.fs.write_atomic(&agents_path, new.as_bytes(), false)
+                .map_err(internal)?;
+        }
+        return Ok(if m.is_empty() {
+            "kept AGENTS.md: its own instructions already say how to check a change with vibecheck and write a claim, so adopt adds nothing".into()
+        } else {
+            format!(
+                "AGENTS.md already says how to check a change with vibecheck; adopt added only what it leaves out: {}",
+                m.join(", ")
+            )
+        });
+    }
+    if kept {
         return Ok("kept AGENTS.md (its vibecheck section is current)".into());
     }
     w.fs.write_atomic(&agents_path, new.as_bytes(), false)

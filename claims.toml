@@ -1067,6 +1067,18 @@ fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
 [[claim]]
+id = "adopt-keeps-a-repos-own-agent-instructions"
+says = "When a repo's AGENTS.md already tells agents, in its own words, how to check a change with vibecheck and write a claim, vibecheck adopt leaves it as it is and says so; when those instructions leave points out, it adds only those points and names them, never a second copy of the rest."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked adopt_adds_no_second_copy_of_a_repos_own_agent_instructions"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
 id = "adopt-writes-the-repos-license-header"
 says = "When at least two of a repo's top-level #-comment files share a license header (a copyright or SPDX line), vibecheck adopt puts it on the vibecheck.toml, claims.toml and gate workflow it writes, so a check that wants it on every file passes them, in replays of CI's commits too."
 depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]

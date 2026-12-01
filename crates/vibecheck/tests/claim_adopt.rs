@@ -5,7 +5,7 @@
 //! `adopt-database-setup-does-not-block-comparing`, `adopt-counts-failures-in-jobs-with-services`,
 //! `adopt-setup-crashes-are-not-evidence`, `adopt-compares-gitlab-and-circleci-results`,
 //! `adopt-compares-gitlab-merge-request-pipelines`, `adopt-uses-circlecis-job-names`
-//! and `adopt-agents-run-tests-the-repos-way`
+//! `adopt-agents-run-tests-the-repos-way` and `adopt-keeps-a-repos-own-agent-instructions`
 //! (claims.toml). A scratch repo with a GitHub Actions workflow, and a fake
 //! `gh` on PATH that answers GitHub's API from files the test writes, so
 //! CI's results are whatever each test says they were.
@@ -758,6 +758,48 @@ fn adopt_writes_the_repos_license_header_into_its_files() {
             && !text.contains("failed on vibecheck.toml"),
         "CLAIM-FAILED: the files adopt wrote failed the repo's own license header check:\n\
          {text}\n--- vibecheck.toml ---\n{config}\n--- claims.toml ---\n{claims}\n{verify}"
+    );
+}
+
+/// Agent instructions a repo wrote itself, as links' do: every point
+/// adopt's section makes, in its own words.
+const OWN_AGENTS: &str = "# Agent instructions\n\n## Before pushing\n\n\
+1. Add a claim to `claims.toml` whose test fails on the old code.\n\
+2. Nothing to show? Add `--nothing-to-show \"<why>\"`.\n\
+3. Run `vibecheck verify --base origin/main`.\n\
+4. Never weaken a claim, edit `vibecheck.toml` to pass, or touch `.vibecheck/`.\n";
+
+#[test]
+fn adopt_adds_no_second_copy_of_a_repos_own_agent_instructions() {
+    let r = Repo::new("own-agents");
+    r.write("AGENTS.md", OWN_AGENTS);
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "own instructions"]);
+    let (code, text) = r.vc(&["adopt", "--no-github"]);
+    let agents = std::fs::read_to_string(r.repo().join("AGENTS.md")).unwrap_or_default();
+    assert!(
+        code == 0
+            && agents == OWN_AGENTS
+            && text.contains("kept AGENTS.md: its own instructions already say how"),
+        "CLAIM-FAILED: adopt added a second copy of instructions AGENTS.md already gives:\n\
+         {text}\n--- AGENTS.md ---\n{agents}"
+    );
+    // Instructions that leave points out get only those points.
+    let partial = OWN_AGENTS.replace(
+        "2. Nothing to show? Add `--nothing-to-show \"<why>\"`.\n",
+        "",
+    );
+    r.write("AGENTS.md", &partial);
+    let (_, text) = r.vc(&["adopt", "--no-github"]);
+    let agents = std::fs::read_to_string(r.repo().join("AGENTS.md")).unwrap_or_default();
+    let added = agents.strip_prefix(partial.as_str()).unwrap_or_default();
+    assert!(
+        added.contains("--nothing-to-show")
+            && !added.contains("claims.toml")
+            && added.lines().filter(|l| l.starts_with("- ")).count() == 1
+            && text.contains("added only what it leaves out: changes with nothing to show"),
+        "CLAIM-FAILED: adopt added more than the instructions leave out:\n\
+         {text}\n--- AGENTS.md ---\n{agents}"
     );
 }
 

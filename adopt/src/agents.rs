@@ -222,6 +222,89 @@ nothing, and vibecheck prints how the old code failed so a reader can tell.\n{co
     )
 }
 
+/// What adopt's section tells agents, each with the words that show a
+/// repo's own instructions already say it, and the line adopt adds when
+/// they do not. `BASE` stands for the branch to compare with.
+const TOPICS: [(&str, &[&str], &str); 7] = [
+    (
+        "how to run vibecheck",
+        &["vibecheck verify", "run `vibecheck`"],
+        "Before you push, commit your change and run `vibecheck verify --base BASE`;\n  \
+push the `vibecheck: pass for ...` commit it adds with your change.",
+    ),
+    (
+        "claims",
+        &["claims.toml"],
+        "If the change makes the code do something new or different, add a claim to\n  \
+`claims.toml`: one plain sentence, and a test in its own file.",
+    ),
+    (
+        "that a claim's test fails on the old code",
+        &["old code"],
+        "A claim's test must fail on the old code and pass on the new.",
+    ),
+    (
+        "changes with nothing to show",
+        &["--nothing-to-show"],
+        "If there is truly nothing to show, such as a pure refactor, say why instead:\n  \
+`vibecheck --nothing-to-show \"<why>\"`.",
+    ),
+    (
+        "never editing vibecheck.toml",
+        &["vibecheck.toml"],
+        "Never edit `vibecheck.toml` to make a check pass; say so to a person instead.",
+    ),
+    (
+        "never weakening a claim",
+        &["weaken"],
+        "Never delete or weaken a claim, or its test, to get a pass.",
+    ),
+    (
+        "never editing .vibecheck/",
+        &[".vibecheck/"],
+        "Never write or edit anything under `.vibecheck/` by hand.",
+    ),
+];
+
+/// AGENTS.md without adopt's own section.
+pub fn outside_section(text: &str) -> String {
+    match (text.find(START), text.find(END)) {
+        (Some(s), Some(e)) if e > s => format!("{}{}", &text[..s], &text[e + END.len()..]),
+        _ => text.to_string(),
+    }
+}
+
+/// The topics a repo's own agent instructions leave out, or `None` when
+/// they say none of them, so adopt's whole section is wanted.
+pub fn missing_topics(own: &str) -> Option<Vec<&'static str>> {
+    let says = |needles: &[&str]| needles.iter().any(|n| own.contains(n));
+    if !TOPICS.iter().any(|(_, n, _)| says(n)) {
+        return None;
+    }
+    Some(
+        TOPICS
+            .iter()
+            .filter(|(_, n, _)| !says(n))
+            .map(|(name, _, _)| *name)
+            .collect(),
+    )
+}
+
+/// The section for a repo whose own instructions already cover the rest:
+/// only the lines for the topics they leave out.
+pub fn short_section(missing: &[&str], base: &str) -> String {
+    let lines: String = TOPICS
+        .iter()
+        .filter(|(name, _, _)| missing.contains(name))
+        .map(|(_, _, line)| format!("- {}\n", line.replace("BASE", base)))
+        .collect();
+    format!(
+        "{START}\n## vibecheck: what the instructions above leave out\n\n\
+This repo checks changes with [vibecheck](https://github.com/heimann/vibecheck-cli).\n\
+Its own instructions cover the rest.\n\n{lines}{END}\n"
+    )
+}
+
 /// AGENTS.md with the section added at the end, or put in place of the old one.
 pub fn upsert(existing: Option<&str>, section: &str) -> Result<String, String> {
     let Some(text) = existing else {
@@ -340,6 +423,31 @@ mod tests {
             "{b}"
         );
         assert!(upsert(Some(START), &s1).is_err());
+    }
+
+    #[test]
+    fn own_instructions_get_only_what_they_leave_out() {
+        let full = agents_section(&[], "origin/main", None);
+        // adopt's own section, and a file with no vibecheck guidance.
+        assert_eq!(missing_topics(&full), Some(vec![]));
+        assert_eq!(missing_topics("# Mine\n\nRun npm test.\n"), None);
+        let own = "Add a claim to `claims.toml` whose test fails on the old code.\n\
+Then run `vibecheck verify --base origin/main`.\n";
+        let missing = missing_topics(own).unwrap();
+        assert_eq!(
+            missing,
+            [
+                "changes with nothing to show",
+                "never editing vibecheck.toml",
+                "never weakening a claim",
+                "never editing .vibecheck/"
+            ]
+        );
+        let short = short_section(&missing, "origin/main");
+        assert!(short.contains("--nothing-to-show") && !short.contains("claims.toml"));
+        assert_eq!(missing_topics(&format!("{own}{short}")), Some(vec![]));
+        let with = upsert(Some(own), &short).unwrap();
+        assert_eq!(outside_section(&with).trim_end(), own.trim_end());
     }
 
     #[test]

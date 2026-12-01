@@ -96,7 +96,11 @@ Run it in the repo. It:
    `claims.toml` with no claims and one example in the repo's own test
    language, a section of `AGENTS.md` telling agents how to check a change
    and write a claim (between markers; later runs replace only that
-   section), and `.vibecheck/` in `.gitignore`. With `--gate`, also
+   section), and `.vibecheck/` in `.gitignore`. When the repo's own
+   `AGENTS.md` already tells agents how to check a change with vibecheck
+   (claims, the old-code rule, `--nothing-to-show`, `vibecheck verify`,
+   and what never to edit), adopt adds no second copy: it keeps the file
+   as it is, or adds only the points it leaves out, and says which. With `--gate`, also
    `.github/workflows/vibecheck.yml` (below).
    When at least two of the repo's top-level `#`-comment files (`.yml`,
    `.toml`, `.sh`, Dockerfile and the like) start with the same license
