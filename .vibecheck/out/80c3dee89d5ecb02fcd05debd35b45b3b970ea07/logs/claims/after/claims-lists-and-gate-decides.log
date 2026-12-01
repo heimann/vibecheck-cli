@@ -1,0 +1,10 @@
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-80c3dee89d5e-e3391b583c8986b7/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.98s
+     Running tests/claim_claims_vs_gate.rs (target/debug/build/vibecheck/90b1898a1f4a0b7f/out/claim_claims_vs_gate-90b1898a1f4a0b7f)
+
+running 1 test
+test claims_lists_while_gate_decides_with_a_short_id ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+

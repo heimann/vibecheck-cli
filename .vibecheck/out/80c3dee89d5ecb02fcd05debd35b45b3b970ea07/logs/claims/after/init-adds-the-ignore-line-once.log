@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-80c3dee89d5e-e3391b583c8986b7/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+     Running tests/claim_init_ignore.rs (target/debug/build/vibecheck/bc53bd80898f618b/out/claim_init_ignore-bc53bd80898f618b)
+
+running 1 test
+test init_leaves_gitignore_alone_when_committed_proofs_exist ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+

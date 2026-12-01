@@ -1,0 +1,60 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/62f5b72ff9011e7b/out/claim_adopt-62f5b72ff9011e7b)
+
+running 1 test
+test a_file_named_in_passing_is_not_its_rule ... FAILED
+
+failures:
+
+---- a_file_named_in_passing_is_not_its_rule stdout ----
+
+thread 'a_file_named_in_passing_is_not_its_rule' (4053433) panicked at crates/vibecheck/tests/claim_adopt.rs:382:5:
+CLAIM-FAILED: adopt dropped the vibecheck.toml rule because the file was named:
+vibecheck adopt: 2 CI jobs that check merges; 1 mirrored by vibecheck, 0 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [~] NOT YET             ci.yml / Unit tests
+      keep it in CI for now: switching it off needs 5 runs where CI and vibecheck agree, one of them a failure
+  [-] KEEP IN CI          ci.yml / release
+      deploys (environment "production")
+  [ ] NOT MIRRORED        ci.yml / docs
+      - step "Run someone/publish-docs@v2": it uses the action someone/publish-docs, which vibecheck can't run; add a [[check]] that does the same by hand
+Left out, since they can't fail a change: 1 checkout step, 1 cache step
+
+CI's results
+  not read (--no-github)
+
+Files
+  wrote vibecheck.toml: 0 setup steps and 1 check, from CI
+  added .vibecheck/ to .gitignore
+  wrote claims.toml: no claims yet, and one example
+  kept AGENTS.md: its own instructions already say how to check a change with vibecheck and write a claim, so adopt adds nothing
+
+Next
+  1. Review what vibecheck adopt wrote and commit it (git add vibecheck.toml claims.toml .gitignore), then check it with: vibecheck --nothing-to-show "adds vibecheck". Adding vibecheck changes no behavior, so it has no claim; the reason says so.
+  2. For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.
+  3. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+  4. Until claims.toml has a claim that holds, `vibecheck gate` reads NOT READY, so merges cannot be gated on vibecheck yet: the first claim, with a test that fails on the old code, is what makes it ready.
+
+--- stderr ---
+
+--- AGENTS.md ---
+# Agent instructions
+
+## Before pushing
+
+1. Add a claim to `claims.toml` whose test fails on the old code.
+2. Nothing to show? Add `--nothing-to-show "<why>"`.
+3. Run `vibecheck verify --base origin/main`; its checks live in `vibecheck.toml`.
+4. Never weaken a claim, and never touch `.vibecheck/`.
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_file_named_in_passing_is_not_its_rule
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`
