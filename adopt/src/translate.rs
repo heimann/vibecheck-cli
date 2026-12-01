@@ -1915,7 +1915,27 @@ fn runs_line(command: &str, script: &str) -> bool {
         .any(|w| !w.is_empty() && contains_command(&have, w))
 }
 
+/// The vibecheck command runs CI's one-line script and then more
+/// commands after it, such as a check that grew since CI's commit.
+pub fn runs_more(command: &str, t: &Translated) -> bool {
+    let script = t.script.trim();
+    if script.contains('\n') || norm(command) == norm(&t.command) {
+        return false;
+    }
+    let have = unquieted(command);
+    let want = unquieted(script);
+    match_end(&have, &want).is_some_and(|end| {
+        let rest = have[end..].trim_start_matches(['\'', '"', ' ']);
+        rest.starts_with("&&") || rest.starts_with(';')
+    })
+}
+
 fn contains_command(have: &str, want: &str) -> bool {
+    match_end(have, want).is_some()
+}
+
+/// Where the first whole-command match of `want` in `have` ends.
+fn match_end(have: &str, want: &str) -> Option<usize> {
     let mut from = 0;
     while let Some(i) = have[from..].find(want) {
         let at = from + i;
@@ -1927,14 +1947,14 @@ fn contains_command(have: &str, want: &str) -> bool {
                 .iter()
                 .any(|e| after.starts_with(e));
         if starts && ends {
-            return true;
+            return Some(at + want.len());
         }
         from = at + 1;
         while !have.is_char_boundary(from) {
             from += 1;
         }
     }
-    false
+    None
 }
 
 #[cfg(test)]

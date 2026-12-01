@@ -163,6 +163,10 @@ impl Repo {
                 steps.push(step(n, name, c));
                 n += 1;
             }
+            if workflow.contains("Audit dependencies") {
+                steps.push(step(n, "Audit dependencies", "success"));
+                n += 1;
+            }
             if workflow.contains("Create and migrate database") {
                 steps.push(step(n, "Create and migrate database", "success"));
                 n += 1;
@@ -457,49 +461,6 @@ fn a_replay_git_cannot_fetch_says_so_on_its_own() {
 }
 
 #[test]
-fn checks_of_todays_data_say_nothing_on_a_replay() {
-    use std::os::unix::fs::PermissionsExt;
-    // An advisory check adopt knows by its command: a fake `mix` that,
-    // like today's advisories, fails on the older code.
-    let known = Repo::new("advisories");
-    known.write(
-        ".github/workflows/ci.yml",
-        &WORKFLOW.replace("run: ./check.sh", "run: mix hex.audit"),
-    );
-    let mix = known.root.join("bin/mix");
-    std::fs::write(&mix, "#!/bin/sh\ngrep -qx ok status.txt\n").unwrap();
-    std::fs::set_permissions(&mix, std::fs::Permissions::from_mode(0o755)).unwrap();
-    // Any other check, marked by the repo.
-    let marked = Repo::new("marked");
-    marked.write(
-        "vibecheck.toml",
-        "version = 0\n\n[[check]]\nid = \"tests\"\nkind = \"time-dependent\"\nrun = \"MODE=strict ./check.sh\"\nrequired = true\n",
-    );
-    let mut texts = Vec::new();
-    for r in [&known, &marked] {
-        let _ = r.vc(&["adopt", "--no-github"]);
-        r.git(&["add", "-A"]);
-        r.git(&["commit", "-qm", "adopt"]);
-        let good = r.git(&["rev-parse", "HEAD"]);
-        let old = r.commit("broken\n");
-        r.commit("ok\n");
-        // CI passed `old` then; vibecheck, today, fails it.
-        r.ci_said(&[(&old, "success"), (&good, "success")]);
-        let (_, text) = r.vc(&["adopt", "--replay-commit", &old, "--need", "1"]);
-        texts.push(text);
-    }
-    assert!(
-        texts.iter().all(|t| {
-            line_for(t, "Unit tests").contains("[~] NOT YET")
-                && t.contains("reads data from outside the code")
-                && !t.contains("DISAGREES")
-        }),
-        "CLAIM-FAILED: a replay's check of today's data counted against CI:\n{}",
-        texts.join("\n--- marked ---\n")
-    );
-}
-
-#[test]
 fn a_vibecheck_toml_that_does_not_parse_is_said_with_the_files() {
     let r = Repo::new("noparse");
     r.write(
@@ -514,6 +475,90 @@ fn a_vibecheck_toml_that_does_not_parse_is_said_with_the_files() {
             && !before.contains("does not parse")
             && text.contains("vibecheck adopt: vibecheck.toml does not parse"),
         "CLAIM-FAILED: a vibecheck.toml that does not parse was not said with the files:\n{text}"
+    );
+}
+
+/// Writes an executable file outside the repo, in `dir` ("bin", on
+/// adopt's PATH, or "home"), as this machine's.
+fn on_machine(r: &Repo, dir: &str, name: &str, text: &str) {
+    use std::os::unix::fs::PermissionsExt;
+    let p = r.root.join(dir).join(name);
+    std::fs::write(&p, text).unwrap();
+    std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+#[test]
+fn a_replay_leaves_out_only_the_check_that_cannot_tell() {
+    // Today's advisories flag every old commit; CI caught `old` at its tests.
+    let audit = Repo::new("leave-audit");
+    audit.write(
+        ".github/workflows/ci.yml",
+        &WORKFLOW.replace(
+            "      - name: Run the tests\n",
+            "      - name: Audit dependencies\n        run: mix hex.audit\n      - name: Run the tests\n",
+        ),
+    );
+    on_machine(
+        &audit,
+        "bin",
+        "mix",
+        "#!/bin/sh\necho 'vulnerable dependency found'\nexit 1\n",
+    );
+    // A check that grew since CI's commit: it now also wants a file the
+    // old code lacks.
+    let grew = Repo::new("leave-grew");
+    hand_written(&grew, "MODE=strict ./check.sh && test -f added.txt");
+    // The machine's database, shaped by newer code.
+    let db = Repo::new("leave-db");
+    on_machine(
+        &db,
+        "home",
+        "db-check",
+        "#!/bin/sh\ngrep -qx schema2 status.txt && exit 0\necho 'ERROR 42P01 (undefined_table) relation \"conversation_reads\" does not exist'\nexit 1\n",
+    );
+    let db_check = db.root.join("home/db-check");
+    hand_written(
+        &db,
+        &format!("{} && MODE=strict ./check.sh", db_check.display()),
+    );
+    // Any other check of outside data, marked by the repo.
+    let marked = Repo::new("leave-marked");
+    marked.write(
+        "vibecheck.toml",
+        "version = 0\n\n[[check]]\nid = \"tests\"\nkind = \"time-dependent\"\nrun = \"MODE=strict ./check.sh\"\nrequired = true\n",
+    );
+    let mut texts = Vec::new();
+    for (r, old_status, ci) in [
+        (&audit, "broken\n", "failure"),
+        (&marked, "broken\n", "success"),
+        (&grew, "ok\nold\n", "success"),
+        (&db, "ok\nold\n", "success"),
+    ] {
+        let _ = r.vc(&["adopt", "--no-github"]);
+        r.git(&["add", "-A"]);
+        r.git(&["commit", "-qm", "adopt"]);
+        let old = r.commit(old_status);
+        r.write("added.txt", "");
+        r.git(&["add", "added.txt"]);
+        r.commit("ok\nschema2\n");
+        r.ci_said(&[(&old, ci)]);
+        let (_, text) = r.vc(&["adopt", "--replay-commit", &old, "--need", "1"]);
+        texts.push(text);
+    }
+    let caught = "1 run agrees (1 of them a failure both caught)";
+    let passed = "1 run agrees (none of them a failure both caught)";
+    assert!(
+        texts[0].contains(caught)
+            && texts[0].contains("reads data from outside the code")
+            && texts[1].contains(passed)
+            && texts[1].contains("reads data from outside the code")
+            && texts[2].contains(passed)
+            && texts[2].contains("runs more than CI's step ran at that commit")
+            && texts[3].contains(passed)
+            && texts[3].contains("relation \"conversation_reads\" does not exist")
+            && texts.iter().all(|t| !t.contains("DISAGREES")),
+        "CLAIM-FAILED: a replay did not leave out just the check that cannot tell:\n{}",
+        texts.join("\n--- next ---\n")
     );
 }
 

@@ -24,6 +24,8 @@ pub struct VcStep {
     pub missing: Option<String>,
     /// A line of its log naming vibecheck.toml, when one does.
     pub names_config: Option<String>,
+    /// A line of its log saying a database table or column is missing.
+    pub schema_drift: Option<String>,
 }
 
 /// A shell's exit codes for a command it could not start: not executable
@@ -46,6 +48,23 @@ pub fn missing_command(log: &[u8]) -> Option<String> {
             l.ends_with(": command not found")
                 || l.contains("executable file not found in $PATH")
                 || (l.starts_with("sh: ") && l.ends_with(": not found"))
+        })
+        .map(|l| l.chars().take(200).collect())
+}
+
+/// A line of a failed log saying the database lacks a table or column the
+/// code uses: on a replay, old code meets a database newer code shaped.
+pub fn schema_drift(log: &[u8]) -> Option<String> {
+    let text = String::from_utf8_lossy(log);
+    text.lines()
+        .map(|l| crate::ci_results::plain(l).trim().to_string())
+        .find(|l| {
+            let l = l.to_lowercase();
+            ((l.contains("relation \"") || l.contains("column \"")) && l.contains("does not exist"))
+                || l.contains("undefined_table")
+                || l.contains("undefined_column")
+                || l.contains("no such table")
+                || l.contains("no such column")
         })
         .map(|l| l.chars().take(200).collect())
 }
@@ -106,6 +125,9 @@ pub struct Comparison {
     pub same_failure: bool,
     /// For a disagreement, what each side failed at.
     pub detail: String,
+    /// vibecheck steps a replay left out, each with why its result there
+    /// says nothing about the code.
+    pub left_out: Vec<String>,
 }
 
 impl Comparison {
@@ -251,16 +273,39 @@ pub fn reads_todays_data(command: &str, kind: &str) -> bool {
 
 const TODAYS_DATA_WHY: &str = "reads data from outside the code, such as today's security advisories, so a replay checks old code against today's data, not what CI had then; its result there says nothing about the code (adopt knows such checks by their command; mark another with kind = \"time-dependent\" in vibecheck.toml)";
 
+/// Why a failed vibecheck step of a replay says nothing about CI's old
+/// code, on its own: it reads today's data, runs more than CI's step ran
+/// at that commit, or met a database newer code shaped. Such a step is
+/// left out and the rest of the run compared.
+fn replay_cannot_tell(
+    vc: &VcRun,
+    ix: &[usize],
+    t: &crate::translate::Translated,
+) -> Option<String> {
+    if !vc.replay {
+        return None;
+    }
+    let failed = || ix.iter().map(|i| &vc.steps[*i]).filter(|v| !v.ok);
+    let first = |v: &VcStep| v.command.lines().next().unwrap_or("").to_string();
+    if let Some(v) = failed().find(|v| reads_todays_data(&v.command, &v.kind)) {
+        return Some(format!("`{}`, which {TODAYS_DATA_WHY}", first(v)));
+    }
+    if let Some(v) = failed().find(|v| crate::translate::runs_more(&v.command, t)) {
+        return Some(format!(
+            "`{}`, which runs more than CI's step ran at that commit (`{}`), so its failure may be in what was added since",
+            first(v),
+            t.script.lines().next().unwrap_or("")
+        ));
+    }
+    let (v, line) = failed().find_map(|v| v.schema_drift.as_deref().map(|l| (v, l)))?;
+    Some(format!(
+        "`{}`, which failed on a database this machine's newer code shaped (its log: `{line}`); give each replay a database of its own to compare it",
+        first(v)
+    ))
+}
+
 fn not_the_codes_failure(vc: &VcRun, ix: &[usize], first: &str) -> Option<String> {
     let failed = || ix.iter().map(|i| &vc.steps[*i]).filter(|v| !v.ok);
-    if vc.replay {
-        if let Some(v) = failed().find(|v| reads_todays_data(&v.command, &v.kind)) {
-            return Some(format!(
-                "vibecheck's `{}` {TODAYS_DATA_WHY}",
-                v.command.lines().next().unwrap_or("")
-            ));
-        }
-    }
     if let Some(v) = failed().find(|v| could_not_start(v)) {
         let why = v
             .missing
@@ -283,7 +328,37 @@ fn not_the_codes_failure(vc: &VcRun, ix: &[usize], first: &str) -> Option<String
 /// or why the run cannot be compared. A run whose setup failed, or where a step could not start
 /// because a tool was missing, says nothing about the code: it is never
 /// a failure both caught, nor a disagreement.
-fn vibecheck_side(plan: &JobPlan, vc: &VcRun) -> Result<Vec<(usize, String)>, String> {
+/// Why a failed step is not a check failing on the code: a toolchain
+/// version check, a setup step, or files another job persists.
+fn not_a_check_failure(
+    fate: &Fate,
+    t: &crate::translate::Translated,
+    first: &str,
+) -> Option<String> {
+    if crate::translate::optional(t) {
+        return Some(format!(
+            "this machine did not have the toolchain CI used there ({})",
+            wanted_version(t)
+        ));
+    }
+    if matches!(fate, Fate::Setup(_)) {
+        return Some(format!(
+            "vibecheck failed setting up there (`{first}`), so its checks say nothing about that code"
+        ));
+    }
+    (t.kind == crate::translate::WORKSPACE_KIND).then(|| {
+        "vibecheck's run there did not have the files an earlier job persists, so its checks say nothing about that code".into()
+    })
+}
+
+/// What vibecheck's run shows for a job: the steps it failed, and the
+/// steps a replay left out, each with its step number.
+struct Side {
+    failed: Vec<(usize, String)>,
+    left_out: Vec<(usize, String)>,
+}
+
+fn vibecheck_side(plan: &JobPlan, vc: &VcRun) -> Result<Side, String> {
     if let Some(s) = vc.steps.iter().find(|s| s.setup && !s.ok) {
         return Err(format!(
             "vibecheck's setup failed there (`{}`), so its checks say nothing about that code",
@@ -291,6 +366,7 @@ fn vibecheck_side(plan: &JobPlan, vc: &VcRun) -> Result<Vec<(usize, String)>, St
         ));
     }
     let mut failed = Vec::new();
+    let mut left_out = Vec::new();
     // Toolchain versions CI pinned that vibecheck's run did not check.
     let mut unshown = Vec::new();
     let commands: Vec<&str> = vc.steps.iter().map(|v| v.command.as_str()).collect();
@@ -298,24 +374,15 @@ fn vibecheck_side(plan: &JobPlan, vc: &VcRun) -> Result<Vec<(usize, String)>, St
         let first = t.script.lines().next().unwrap_or("");
         match crate::translate::run_by(&commands, t) {
             Some(ix) if ix.iter().any(|i| !vc.steps[*i].ok) => {
+                if let Some(why) = replay_cannot_tell(vc, &ix, t) {
+                    left_out.push((step.number, why));
+                    continue;
+                }
                 if let Some(why) = not_the_codes_failure(vc, &ix, first) {
                     return Err(why);
                 }
-                if crate::translate::optional(t) {
-                    return Err(format!(
-                        "this machine did not have the toolchain CI used there ({})",
-                        wanted_version(t)
-                    ));
-                }
-                if matches!(step.fate, Fate::Setup(_)) {
-                    return Err(format!(
-                        "vibecheck failed setting up there (`{first}`), so its checks say nothing about that code"
-                    ));
-                }
-                if t.kind == crate::translate::WORKSPACE_KIND {
-                    return Err(
-                        "vibecheck's run there did not have the files an earlier job persists, so its checks say nothing about that code".into(),
-                    );
+                if let Some(why) = not_a_check_failure(&step.fate, t, first) {
+                    return Err(why);
                 }
                 failed.push((step.number, format!("`{first}`")));
             }
@@ -357,7 +424,7 @@ fn vibecheck_side(plan: &JobPlan, vc: &VcRun) -> Result<Vec<(usize, String)>, St
             unshown.join(", ")
         ));
     }
-    Ok(failed)
+    Ok(Side { failed, left_out })
 }
 
 /// One job: `None` for a job that stays in CI anyway, `Err` with the
@@ -382,17 +449,30 @@ fn compare_job(s: &Sample, job: &CiJob) -> Option<Result<Comparison, String>> {
     if !gaps.is_empty() {
         return Some(Err(format!("not mirrored there: {}", gaps.join("; "))));
     }
-    let vc_fail = match vibecheck_side(plan, s.vc) {
+    let mut side = match vibecheck_side(plan, s.vc) {
         Ok(f) => f,
         Err(why) => return Some(Err(why)),
     };
+    let vc_fail = std::mem::take(&mut side.failed);
+    let ci_failed_step = failed_step(job, plan).map(|(n, _)| n).filter(|n| *n > 0);
+    // CI failed at a step the replay left out: what it caught there can't
+    // be compared, nor what it never ran after it.
+    let left = side
+        .left_out
+        .iter()
+        .find(|(n, _)| ci == Outcome::Fail && ci_failed_step.is_none_or(|c| c == *n));
+    if let Some((_, why)) = left {
+        let at = failed_at(job, plan);
+        return Some(Err(format!(
+            "CI failed at {at}, and vibecheck's replay left out {why}"
+        )));
+    }
     let vc = if vc_fail.is_empty() {
         Outcome::Pass
     } else {
         Outcome::Fail
     };
 
-    let ci_failed_step = failed_step(job, plan).map(|(n, _)| n).filter(|n| *n > 0);
     let same_failure = ci == Outcome::Fail
         && vc == Outcome::Fail
         && ci_failed_step.is_some_and(|n| vc_fail.iter().any(|(m, _)| *m == n));
@@ -404,19 +484,8 @@ fn compare_job(s: &Sample, job: &CiJob) -> Option<Result<Comparison, String>> {
     let vc_fail: Vec<String> = vc_fail.into_iter().map(|(_, s)| s).collect();
     let detail = if ci == vc && (ci == Outcome::Pass || same_failure) {
         String::new()
-    } else if ci == vc {
-        format!(
-            "both failed, but not at the same step: CI at {}, vibecheck at {}",
-            failed_at(job, plan),
-            vc_fail.join(", ")
-        )
-    } else if vc == Outcome::Pass {
-        format!(
-            "CI failed at {}; vibecheck passed every step it mirrors",
-            failed_at(job, plan)
-        )
     } else {
-        format!("vibecheck failed {}; CI passed", vc_fail.join(", "))
+        apart(ci, &failed_at(job, plan), &vc_fail)
     };
     Some(Ok(Comparison {
         commit: s.run.head_sha.clone(),
@@ -429,7 +498,22 @@ fn compare_job(s: &Sample, job: &CiJob) -> Option<Result<Comparison, String>> {
         replay: s.vc.replay,
         same_failure,
         detail,
+        left_out: side.left_out.into_iter().map(|(_, why)| why).collect(),
     }))
+}
+
+/// What each side failed at, for a run where they disagree.
+fn apart(ci: Outcome, ci_at: &str, vc_fail: &[String]) -> String {
+    match (ci, vc_fail.is_empty()) {
+        (Outcome::Fail, false) => format!(
+            "both failed, but not at the same step: CI at {ci_at}, vibecheck at {}",
+            vc_fail.join(", ")
+        ),
+        (Outcome::Fail, true) => {
+            format!("CI failed at {ci_at}; vibecheck passed every step it mirrors")
+        }
+        _ => format!("vibecheck failed {}; CI passed", vc_fail.join(", ")),
+    }
 }
 
 /// Why a run where both failed, at different steps, is not compared, or
@@ -586,6 +670,21 @@ pub fn verdicts(
             Role::MergeCheck => Verdict::NotYet,
         };
         let mut notes = p.notes.clone();
+        let left: Vec<&Comparison> = mine
+            .iter()
+            .copied()
+            .filter(|c| !c.left_out.is_empty())
+            .collect();
+        if let Some(why) = most_common(
+            left.iter()
+                .flat_map(|c| c.left_out.iter().map(String::as_str)),
+        ) {
+            notes.push(format!(
+                "{} compared {} left a step out, its result there saying nothing about the code; most often {why}",
+                left.len(),
+                if left.len() == 1 { "run" } else { "runs" }
+            ));
+        }
         if p.combos > 1 {
             notes.push(format!(
                 "its other {} matrix combinations stay in CI",
@@ -691,6 +790,7 @@ mod tests {
                     exit_code: Some(0),
                     missing: None,
                     names_config: None,
+                    schema_drift: None,
                 },
                 VcStep {
                     kind: String::new(),
@@ -700,6 +800,7 @@ mod tests {
                     exit_code: Some(if test_ok { 0 } else { 1 }),
                     missing: None,
                     names_config: None,
+                    schema_drift: None,
                 },
             ],
         }
@@ -819,6 +920,7 @@ mod tests {
                     exit_code: Some(0),
                     missing: None,
                     names_config: None,
+                    schema_drift: None,
                 },
                 VcStep {
                     kind: String::new(),
@@ -828,6 +930,7 @@ mod tests {
                     exit_code: Some(0),
                     missing: None,
                     names_config: None,
+                    schema_drift: None,
                 },
             ],
         };
@@ -881,6 +984,7 @@ mod tests {
             exit_code: Some(if ok { 0 } else { 1 }),
             missing: None,
             names_config: None,
+            schema_drift: None,
         };
         let run_with = |steps: Vec<VcStep>| {
             compare(&Sample {
@@ -947,6 +1051,7 @@ mod tests {
                     exit_code: Some(1),
                     missing: None,
                     names_config: None,
+                    schema_drift: None,
                 })
                 .collect(),
         };

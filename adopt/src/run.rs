@@ -834,6 +834,7 @@ fn steps_of(b: &Attestation, log: impl Fn(&str) -> Result<Vec<u8>, String>) -> V
                 exit_code: s.exit_code,
                 missing: failed_log.as_deref().and_then(compare::missing_command),
                 names_config: failed_log.as_deref().and_then(compare::names_config),
+                schema_drift: failed_log.as_deref().and_then(compare::schema_drift),
             }
         }
     };
