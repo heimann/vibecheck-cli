@@ -13,15 +13,19 @@
 # ran it: the record is signed by the key of whatever machine ran it.
 #
 # Optional repository variables (Settings > Secrets and variables > Actions >
-# Variables); with none set, nothing else is needed:
-#   VIBECHECK_TRUSTED_KEYS  public keys, one per line: only runs signed by
-#                           one of them count.
-#   VIBECHECK_LEDGER        a vibecheck server's address: also ask it whether
+# Variables); with none set, nothing else is needed.
+# A team with a team server: only runs your team sent to it count, whichever
+# machine an agent ran on.
+#   VIBECHECK_LEDGER        the team server's address: also ask it whether
 #                           it countersigned this run (vibecheck submit).
 #   VIBECHECK_LEDGER_KEY    that server's public key; needed with
 #                           VIBECHECK_LEDGER, since an unpinned key proves
 #                           nothing.
-#   VIBECHECK_LEDGER_TEAM   the team on that server that must have sent it.
+#   VIBECHECK_LEDGER_TEAM   your team on that server.
+# One person, no server:
+#   VIBECHECK_TRUSTED_KEYS  public keys, one per line: only runs signed by
+#                           one of them count. Each new machine makes a new
+#                           key, so this breaks when an agent runs elsewhere.
 name: vibecheck
 
 on:
@@ -40,16 +44,17 @@ jobs:
     env:
       # The vibecheck this checks with. Change it to update; each new one is
       # built once, then cached.
-      VIBECHECK_REV: 80eca475b8a3d3585e0902b31316fb288f7f8e5a
+      VIBECHECK_REV: a60d3180cba60058ad3efc5720e473ff3f97fd35
       SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.SHA }}
-          # History without file contents: vibecheck finds the run of this
-          # code in the commits below it.
+          # Full history, with file contents: vibecheck finds the run of this
+          # code in the commits below it, and rebuilds the files it ran on.
+          # A download without file contents (filter: blob:none) leaves it
+          # unable to, and the check fails.
           fetch-depth: 0
-          filter: blob:none
       # Judge this commit by its own history only: a bad record pushed on
       # some other branch says nothing about this one.
       - name: Keep only this commit's history
@@ -86,8 +91,9 @@ jobs:
             if [ -n "$LEDGER_TEAM" ]; then args+=(--ledger-team "$LEDGER_TEAM"); fi
           fi
           set +e
-          NO_COLOR=1 vibecheck "$SHA" "${args[@]}" | tee /tmp/vibecheck.txt
+          NO_COLOR=1 vibecheck "$SHA" "${args[@]}" 2> >(tee /tmp/vibecheck.err >&2) | tee /tmp/vibecheck.txt
           code=${PIPESTATUS[0]}
+          wait
           set -e
           {
             echo '```text'
@@ -97,7 +103,7 @@ jobs:
           case "$code" in
             0) ;;
             8) echo "vibecheck passed here, but the team server has not countersigned this run yet. Send it with \`vibecheck submit\`, then re-run this job." >&2 ;;
-            4)
+            2|4) if [ "$code" = 4 ] && [ -n "$LEDGER" ] && grep -q "cannot reach the server" /tmp/vibecheck.err; then
               echo "Could not reach the team server, so this check stays red. Re-run this job once it is back." >&2
               # Show what the free check alone says, so the outage is not mistaken for a bad run.
               {
@@ -105,7 +111,14 @@ jobs:
                 echo '```text'
                 NO_COLOR=1 vibecheck "$SHA" --offline || true
                 echo '```'
-              } >> "$GITHUB_STEP_SUMMARY" ;;
+              } >> "$GITHUB_STEP_SUMMARY"
+            else
+              {
+                echo "vibecheck could not check this commit. Its error:"
+                head -n 3 /tmp/vibecheck.err
+                echo "A missing object means the checkout step left out file contents (filter: blob:none); a trusted_keys line means VIBECHECK_TRUSTED_KEYS has a bad key."
+              } >&2
+            fi ;;
             1) echo "The vibecheck run on this commit failed; the \`vibecheck explain\` line above says why. Fix it, commit, and run \`vibecheck\` again." >&2 ;;
             *) echo "This commit has no passed vibecheck run. Run \`vibecheck\` on it, then push the commit it adds." >&2 ;;
           esac

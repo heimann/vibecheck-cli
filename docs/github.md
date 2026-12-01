@@ -59,10 +59,17 @@ Be clear about this with anyone who reads the check:
 - **It does not show the tests are good,** or that the agent's machine was set
   up like CI.
 
-To narrow the first point, set the repository variable
-`VIBECHECK_TRUSTED_KEYS` to the public keys you accept (one per line;
-`vibecheck init` prints a machine's key). Then only runs signed by one of those
-keys go green. That still trusts each machine that holds one of those keys.
+To narrow the first point:
+
+- **A team with a team server:** use the team server check below, with your
+  team set. Only runs your team sent go green, whichever machine an agent ran
+  on, so new agent machines need no key steps.
+- **One person, no server:** set the repository variable
+  `VIBECHECK_TRUSTED_KEYS` to the public keys you accept (one per line;
+  `vibecheck init` prints a machine's key). Then only runs signed by one of
+  those keys go green. Every new machine makes a new key, so this breaks each
+  time an agent runs somewhere new: its runs go red until its key is added.
+  Don't use it for agents that come and go.
 
 ## The team server check
 
@@ -78,7 +85,7 @@ exact run that made this code green:
 |---|---|
 | `VIBECHECK_LEDGER` | the team server's address |
 | `VIBECHECK_LEDGER_KEY` | the team server's public key (`curl <team server>/v1/key`) |
-| `VIBECHECK_LEDGER_TEAM` | optional: your team on the team server. Only runs your team sent count |
+| `VIBECHECK_LEDGER_TEAM` | your team on the team server. Only runs your team sent count. Set it: without it, a run any team sent counts |
 
 Then green also needs the team server to answer with a receipt for that run's exact
 bytes, signed by that key (and sent by that team). No receipt, the wrong key,
@@ -105,6 +112,15 @@ What to do:
   goes back to the free check only, and green means only what the free check
   shows. Set it again afterwards and re-run, so those commits get the team server's
   check too.
+
+### Other red checks
+
+If the check is red with "vibecheck could not check this commit", vibecheck
+itself stopped with an error, and the log shows its own words. Two causes to
+check first: a bad `VIBECHECK_TRUSTED_KEYS` value (the error names the line),
+and a checkout without file contents. The workflow downloads full history
+with file contents on purpose; vibecheck rebuilds the files it ran on, so don't
+add `filter: blob:none` to its checkout.
 
 If the check is red with "the team server has not countersigned this run", the
 team server is up but never got this run. Send it with `vibecheck submit`, then
