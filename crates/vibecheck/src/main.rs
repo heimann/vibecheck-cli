@@ -2,6 +2,7 @@
 //! traits, runs one command from the core, and exits with its code.
 
 mod adopt_host;
+mod card_cmd;
 mod claims_cmd;
 mod login_cmd;
 mod os;
@@ -32,6 +33,7 @@ const HELP: &str = "vibecheck runs your repo's checks on a clean copy of each co
   vibecheck explain <commit>      why it passed or failed
   vibecheck logs <commit> <check> one check's log
   vibecheck history               every commit on main and whether it passed
+  vibecheck card                  this change's promises, how each was attacked, what isn't shown
   vibecheck claims                every claim and whether it holds
   vibecheck gate                  is this change ready to ship?
   vibecheck login --server <url>  sign in to your team server
@@ -40,7 +42,8 @@ Every command and option: vibecheck help all
 ";
 
 const USAGE: &str = "usage:
-  vibecheck [--rerun] [--json] [verify flags]   check what you're on (skips the run if this code already passed)
+  vibecheck [--rerun] [--json] [--no-card] [verify flags]   check what you're on (skips the run if this code already passed)
+  vibecheck card [<commit|jj change|branch>]   one card: what the change promises, how each promise was attacked, what isn't shown
   vibecheck <commit|jj change|branch> [--base <ref>] [--json] [--offline] [--ledger <url> [--ledger-team <team>]]
   vibecheck explain <commit|jj change|branch> [--claim <id>] [--json] [--offline]
   vibecheck covers <path>... [--at <commit>] [--json]   which claims depend on these files
@@ -80,7 +83,9 @@ const USAGE: &str = "usage:
 const MAX_ARGS: usize = 64;
 
 enum Command {
-    Check(CheckArgs),
+    /// Plain `vibecheck`, and whether to attack its promises and show the card.
+    Check(CheckArgs, bool),
+    Card(card_cmd::CardArgs),
     Lookup(LookupArgs),
     Explain(LookupArgs),
     Logs(LogsArgs),
@@ -146,7 +151,15 @@ fn run(command: &Command) -> Exit {
         jj: &os::RealJj,
     };
     match command {
-        Command::Check(a) => flow::lookup::run_check(&world, a),
+        Command::Check(a, card) => {
+            let exit = flow::lookup::run_check(&world, a);
+            if *card && exit.code == flow::EXIT_PASS && !a.json {
+                card_cmd::after_check(&world, exit, a.verify.style)
+            } else {
+                exit
+            }
+        }
+        Command::Card(a) => card_cmd::run(&world, a),
         Command::Lookup(a) => flow::lookup::run_lookup(&world, a),
         Command::Explain(a) => flow::lookup::run_explain(&world, a),
         Command::Logs(a) => flow::lookup::run_logs(&world, a),
@@ -186,13 +199,16 @@ fn parse(args: &[String]) -> Result<Command, String> {
         return Err(format!("more than {MAX_ARGS} arguments"));
     }
     let Some((name, rest)) = args.split_first() else {
-        return parse_check(args).map(Command::Check);
+        return parse_check(args).map(|a| Command::Check(a, true));
     };
     match name.as_str() {
         "--version" | "-V" if rest.is_empty() => Ok(Command::Version),
         flag if flag.starts_with('-') && !matches!(flag, "-h" | "--help") => {
-            parse_check(args).map(Command::Check)
+            let card = !args.iter().any(|a| a == "--no-card");
+            let rest: Vec<String> = args.iter().filter(|a| *a != "--no-card").cloned().collect();
+            parse_check(&rest).map(|a| Command::Check(a, card))
         }
+        "card" => parse_card(rest).map(Command::Card),
         "explain" => parse_lookup(rest, "explain").map(Command::Explain),
         "logs" => parse_logs(rest).map(Command::Logs),
         "history" => parse_history(rest).map(Command::History),
@@ -324,6 +340,20 @@ fn parse_check(args: &[String]) -> Result<CheckArgs, String> {
         }
     }
     Ok(a)
+}
+
+fn parse_card(rest: &[String]) -> Result<card_cmd::CardArgs, String> {
+    match rest {
+        [] => Ok(card_cmd::CardArgs {
+            rev: "HEAD".into(),
+            style: style(),
+        }),
+        [rev] if !rev.starts_with('-') => Ok(card_cmd::CardArgs {
+            rev: rev.clone(),
+            style: style(),
+        }),
+        _ => Err("usage: vibecheck card [<commit|jj change|branch>]".into()),
+    }
 }
 
 fn parse_lookup(rest: &[String], what: &str) -> Result<LookupArgs, String> {

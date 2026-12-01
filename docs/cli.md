@@ -25,6 +25,7 @@ Needs Rust 1.100.0 (see `rust-toolchain.toml`) and git.
                      [--keep-worktree] [--allow-dirty]
     vibecheck show <record | commit> [--markdown]
     vibecheck validate <record> [--commit ref] [--trusted-key file]...
+    vibecheck card [commit]   one card: what the change promises, how each promise was attacked, what isn't shown
     vibecheck claims [commit] [--base ref] [--json]   every claim and whether it holds
     vibecheck gate [commit] [--base ref] [--require self-signed|countersigned|re-run] [--json]
                      is this change ready to ship?
@@ -83,6 +84,25 @@ bad copy of the record makes it CAN'T TELL, even when another copy
 checks out. When runs on the same code disagree, the output says so. A
 branch reports its tip. That the base moved since the run is a heads-up,
 not a failure. Every view ends with what is not proven.
+
+After a passing run, plain `vibecheck` attacks every promise (claim) the
+change adds or touches: it runs `vibecheck review` once per code, which
+breaks the lines the change added and reruns the promise's test. Then it
+prints the change card (`vibecheck card` prints it again). For each promise
+the card shows whether it was shown on the old and new code, how many
+breaks its test caught and which slipped past, the second reader's opinion
+and the old-versus-new comparison when records of them exist (and says
+"not run" when they don't), and its state now. Then it counts the other
+promises by state, gives the checks and where the time went, lists what
+needs a person, and ends with what nothing on the card shows. Every line
+comes from a record checked at that commit. The run's exit code is
+unchanged; `vibecheck card` exits 1 when a promise of the change is broken.
+`--no-card` skips both. `vibecheck claims` says under each claim the day it
+was first shown as worded now.
+
+Looked up by vibecheck's own commit (a proof or review on top of a change),
+the lookup says so on its first line and names the change, with its author,
+on the next; `Why:` points at the change.
 
 `explain` gives one reason per line, with the tail of each failing log.
 `--claim` digs into one claim's old-code and new-code runs. `logs` prints

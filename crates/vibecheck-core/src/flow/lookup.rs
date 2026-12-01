@@ -91,7 +91,7 @@ pub struct Target {
 
 /// The repo, whether it is a jj repo, and who is trusted. In a jj repo the
 /// working copy is recorded first, so `@` is what is on disk.
-fn open(w: &World) -> Result<(Context, bool), Stop> {
+pub fn open(w: &World) -> Result<(Context, bool), Stop> {
     let cwd = w.fs.current_dir().map_err(internal)?;
     let repo = w.git.repo_root(&cwd).map_err(Stop::Usage)?;
     let is_jj = w.fs.exists(&repo.join(".jj")).map_err(internal)?;
@@ -245,14 +245,21 @@ fn lookup(w: &World, args: &LookupArgs) -> Result<Exit, Stop> {
     let same = code_target(w, &cx, &target, &f)?;
     let mut text = lookup_text(&target, &f, &earlier);
     if same.commit != target.commit {
-        let subject: String = same.info.subject.chars().take(60).collect();
+        // The commit asked about only adds vibecheck's records (a proof or a
+        // review), so its message and author are not the change's: name it
+        // as that, then the person's change, and point "Why:" at the change.
         let at = text.find('\n').map_or(text.len(), |i| i + 1);
-        text.insert_str(
-            at,
-            &format!(
-                "  same code as {} \"{subject}\" (only .vibecheck/ differs)\n",
-                short(&same.commit)
-            ),
+        let rest = text.split_off(at).replace(
+            &format!("vibecheck explain {}", short(&target.commit)),
+            &format!("vibecheck explain {}", short(&same.commit)),
+        );
+        let subject: String = same.info.subject.chars().take(60).collect();
+        text = format!(
+            "{} vibecheck's own commit (records only), on top of the change:\n  same code as {} \"{subject}\"  by {}, {} (only .vibecheck/ differs)\n{rest}",
+            short(&target.commit),
+            short(&same.commit),
+            same.info.author,
+            when(same.info.committed_unix)
         );
     }
     out.push_str(&text);

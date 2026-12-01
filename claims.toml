@@ -2430,3 +2430,27 @@ run = "cargo test -p vibecheck --test claim_review_no_setup --locked"
 files = ["crates/vibecheck/tests/claim_review_no_setup.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "plain-vibecheck-attacks-promises-and-prints-a-card"
+says = "After a passing run, plain vibecheck attacks each promise the change adds by breaking its new lines once per code, then prints a card showing only results from checked records: shown on old and new code, breaks caught and slipped past, kinds of evidence not run said as not run, the promise's state now, and what nothing shows. vibecheck claims says since when each claim has been shown."
+depends_on = ["crates/vibecheck/src/card_cmd.rs", "crates/vibecheck/src/main.rs", "crates/vibecheck/src/claims_cmd.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_change_card --locked"
+files = ["crates/vibecheck/tests/claim_change_card.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "lookup-on-vibecheck-own-commit-names-the-change"
+says = "Looking up vibecheck's own commit on top of a change says on the first line that it is vibecheck's own commit, not its message, and names the change with its author on the next line."
+depends_on = ["crates/vibecheck-core/src/flow/lookup.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_lookup_record_commit --locked"
+files = ["crates/vibecheck/tests/claim_lookup_record_commit.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

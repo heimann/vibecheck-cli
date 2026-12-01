@@ -183,6 +183,67 @@ fn with_change_and_notes(w: &World, root: &Path, rev: &str, body: &str) -> Strin
     )
 }
 
+/// The day a claim, as worded now, was first shown: the oldest record the
+/// report checked for it that holds at strength shown or better and was
+/// made for this exact definition. `None` when no such record is here.
+fn first_shown(w: &World, root: &Path, rev: &str, claim: &serde_json::Value) -> Option<String> {
+    let sha = claim["claim_sha256"].as_str()?;
+    claim["evidence"]
+        .as_array()?
+        .iter()
+        .filter(|e| e["outcome"] == "holds")
+        .filter(|e| {
+            matches!(
+                e["strength"].as_str(),
+                Some("shown" | "shown_broadly" | "proved")
+            )
+        })
+        .filter_map(|e| {
+            let path = e["path"].as_str()?;
+            let bytes = w
+                .git
+                .read_file_at(root, rev, path, vibecheck_core::limits::MAX_RECORD_BYTES)
+                .ok()??;
+            let v: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
+            (v["claim"]["claim_sha256"] == sha).then(|| {
+                v["produced_at"]
+                    .as_str()
+                    .and_then(|t| t.get(..10))
+                    .map(String::from)
+            })?
+        })
+        .min()
+}
+
+/// Under each claim's line, since when it has been shown as worded now.
+/// Claims only the running app can show get no line: a test never shows them.
+fn with_since(w: &World, root: &Path, rev: &str, json: &serde_json::Value, body: &str) -> String {
+    let mut out = String::new();
+    let claims: Vec<&serde_json::Value> = json["claims"]
+        .as_array()
+        .map(|a| a.iter().collect())
+        .unwrap_or_default();
+    for line in body.lines() {
+        out.push_str(line);
+        out.push('\n');
+        let Some(c) = claims.iter().find(|c| {
+            c["id"]
+                .as_str()
+                .is_some_and(|id| line.starts_with("  ") && line.contains(&format!(" {id}: ")))
+        }) else {
+            continue;
+        };
+        if c["required_strength"] == "observed" {
+            continue;
+        }
+        out.push_str(&match first_shown(w, root, rev, c) {
+            Some(day) => format!("                  first shown {day}, as worded now\n"),
+            None => "                  not shown yet as worded now (no record of it failing on the old code)\n".to_string(),
+        });
+    }
+    out
+}
+
 pub fn run(w: &World, args: &ClaimsArgs) -> Exit {
     let mut args = args.clone();
     let (require, why) = match settled(w, &mut args) {
@@ -218,6 +279,9 @@ pub fn run(w: &World, args: &ClaimsArgs) -> Exit {
         format!("{}\n", report.json)
     } else {
         let mut body = text(&report.json, args.gate);
+        if !args.gate {
+            body = with_since(w, &root, &args.rev, &report.json, &body);
+        }
         if args.gate {
             body = with_change_and_notes(w, &root, &args.rev, &body);
         }
