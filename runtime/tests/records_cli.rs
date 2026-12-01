@@ -40,7 +40,7 @@ fn repo_with_claims(dir: &Path) -> (SigningKey, String) {
     std::fs::write(
         dir.join("runtime-keys.toml"),
         format!(
-            "version = 0\napp = \"links\"\n\n[[evidence_key]]\nenvironment = \"production\"\npublic_key = \"{}\"\n",
+            "version = 0\napp = \"keepsake\"\n\n[[evidence_key]]\nenvironment = \"production\"\npublic_key = \"{}\"\n",
             b64(public.as_bytes())
         ),
     )
@@ -72,7 +72,7 @@ fn thin_runtime_evidence_writes_an_inconclusive_record() {
     let public = key.verifying_key();
 
     let payload = json!({
-        "schema": "vibecheck/runtime-evidence/v0", "app": "links", "environment": "production",
+        "schema": "vibecheck/runtime-evidence/v0", "app": "keepsake", "environment": "production",
         "exported_at_ms": 9000, "from_ms": 0, "to_ms": 9000,
         "exporter": {"release": commit, "source_dirty": false, "boot": "ff"},
         "claims": {"entries-stay-private": SAYS},

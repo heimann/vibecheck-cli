@@ -38,7 +38,7 @@ fn claims_file() -> ClaimsFile {
         &format!(
             r#"
 version = 0
-app = "links"
+app = "keepsake"
 
 [[evidence_key]]
 environment = "local"
@@ -70,7 +70,7 @@ fn obs(id: u64, env: &str, probe: &str, checked: u64, violated: u64) -> Value {
 
 fn payload(env: &str, says: &str, observations: Vec<Value>) -> Value {
     json!({
-        "schema": "vibecheck/runtime-evidence/v0", "app": "links", "environment": env,
+        "schema": "vibecheck/runtime-evidence/v0", "app": "keepsake", "environment": env,
         "exported_at_ms": 9000, "from_ms": 0, "to_ms": 9000,
         "exporter": {"release": "c738471", "source_dirty": false, "boot": "ff"},
         "claims": {"entries-stay-private": says},
@@ -291,7 +291,7 @@ fn no_evidence_is_not_observed_and_not_holding() {
 
 #[test]
 fn not_covered_for_a_claim_without_a_runtime_table_is_an_error() {
-    let text = "version = 0\napp = \"links\"\n[not_covered]\nother = [\"x\"]\n";
+    let text = "version = 0\napp = \"keepsake\"\n[not_covered]\nother = [\"x\"]\n";
     assert!(ClaimsFile::parse(text, &defined())
         .unwrap_err()
         .contains("no [claim.runtime]"));
@@ -301,7 +301,7 @@ fn not_covered_for_a_claim_without_a_runtime_table_is_an_error() {
 
 fn subject(env: &str) -> Subject<'_> {
     Subject {
-        repo: "https://github.com/example/links",
+        repo: "https://github.com/example/keepsake",
         commit: "c738471b6beb9420c63dd4428f8aaaefbb16b8bf",
         tree_hash: "15dca7b050e5aad48610b0d48a0fcdb73ea02dbf",
         deps_sha256: "00",
@@ -472,7 +472,7 @@ fn violations_are_listed_by_observation_id() {
 
 #[test]
 fn a_claim_in_both_layouts_is_an_error() {
-    let text = "version = 0\napp = \"links\"\n[[claim]]\nid = \"entries-stay-private\"\nprobes = [\"p\"]\nmin_checks = 1\n";
+    let text = "version = 0\napp = \"keepsake\"\n[[claim]]\nid = \"entries-stay-private\"\nprobes = [\"p\"]\nmin_checks = 1\n";
     assert!(ClaimsFile::parse(text, &defined())
         .unwrap_err()
         .contains("defined twice"));
@@ -481,7 +481,7 @@ fn a_claim_in_both_layouts_is_an_error() {
 #[test]
 fn a_broken_key_in_the_file_does_not_stop_a_pinned_check() {
     let bad = format!(
-        "version = 0\napp = \"links\"\n[[evidence_key]]\nenvironment = \"production\"\npublic_key = \"{}\"\n",
+        "version = 0\napp = \"keepsake\"\n[[evidence_key]]\nenvironment = \"production\"\npublic_key = \"{}\"\n",
         b64(&[1; 31])
     );
     assert!(ClaimsFile::parse(&bad, &defined()).is_err());

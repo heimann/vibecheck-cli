@@ -865,8 +865,8 @@ says = "Archiving an entry keeps it in its collections."
 needs = ["collection-names-link"]
 
 [claim.test]
-run = "mix test test/links/archive_test.exs"
-files = ["test/links/archive_test.exs"]
+run = "mix test test/keepsake/archive_test.exs"
+files = ["test/keepsake/archive_test.exs"]
 already_true = true
 
 [[claim]]
@@ -943,8 +943,8 @@ says = "A refund never exceeds its charge."
         assert!(path_matches("assets/**/*.ts", "assets/x.ts"));
         assert!(path_matches("assets/**/*.ts", "assets/js/inbox/test/x.ts"));
         assert!(!path_matches("assets/**/*.ts", "lib/x.ts"));
-        assert!(path_matches("lib/links", "lib/links/archive.ex"));
-        assert!(!path_matches("lib/links", "lib/links_web/x.ex"));
+        assert!(path_matches("lib/keepsake", "lib/keepsake/archive.ex"));
+        assert!(!path_matches("lib/keepsake", "lib/keepsake_web/x.ex"));
         assert!(path_matches("lib/?.ex", "lib/a.ex") && !path_matches("lib/?.ex", "lib/ab.ex"));
     }
 

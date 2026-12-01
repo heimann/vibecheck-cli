@@ -26,7 +26,7 @@ fn write_claims(dir: &Path, listed: &SigningKey) {
     std::fs::write(
         dir.join("runtime-keys.toml"),
         format!(
-            "version = 0\napp = \"links\"\n\n[[evidence_key]]\nenvironment = \"production\"\npublic_key = \"{}\"\n",
+            "version = 0\napp = \"keepsake\"\n\n[[evidence_key]]\nenvironment = \"production\"\npublic_key = \"{}\"\n",
             b64(listed.verifying_key().as_bytes())
         ),
     )
@@ -36,7 +36,7 @@ fn write_claims(dir: &Path, listed: &SigningKey) {
 /// One clean observation signed by `key`.
 fn evidence(key: &SigningKey) -> String {
     let payload = json!({
-        "schema": "vibecheck/runtime-evidence/v0", "app": "links", "environment": "production",
+        "schema": "vibecheck/runtime-evidence/v0", "app": "keepsake", "environment": "production",
         "exported_at_ms": 9000, "from_ms": 0, "to_ms": 9000,
         "exporter": {"release": "abc", "source_dirty": false, "boot": "ff"},
         "claims": {"entries-stay-private": SAYS},

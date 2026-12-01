@@ -16,7 +16,7 @@ its environment. This reads the signed files and says, per claim:
 each claim's probes do not see:
 
     version = 0
-    app = "links"
+    app = "keepsake"
     [[evidence_key]]
     environment = "production"
     public_key = "<base64>"

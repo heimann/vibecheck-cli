@@ -904,10 +904,10 @@ mod tests {
     #[test]
     fn test_paths_and_rust_test_modules_are_not_broken() {
         assert!(is_test_path("assets/js/inbox/test/row.test.tsx"));
-        assert!(is_test_path("test/links_web/live/inbox_test.exs"));
+        assert!(is_test_path("test/keepsake_web/live/inbox_test.exs"));
         assert!(is_test_path("crates/x/tests/cli.rs"));
         assert!(is_test_path("crates/x/src/sim/tests.rs"));
-        assert!(!is_test_path("lib/links/feeds.ex"));
+        assert!(!is_test_path("lib/keepsake/feeds.ex"));
         assert!(!is_test_path("src/attest.rs"));
         let file = ChangedFile {
             path: "src/a.rs".into(),

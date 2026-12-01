@@ -22,7 +22,7 @@ fn reply(mode: &str, method: &str, path: &str) -> (u16, Value) {
     match (method, path) {
         ("GET", "/v1/watches") => (
             200,
-            json!({"watches": [{"id": "w0123456789ab", "app": "links", "url": "https://links.example/api/evidence",
+            json!({"watches": [{"id": "w0123456789ab", "app": "keepsake", "url": "https://keepsake.example/api/evidence",
                 "pinned_key": {"environment": "production"}, "active": true}]}),
         ),
         ("POST", "/v1/watches/w0123456789ab/check") => {
@@ -129,7 +129,7 @@ fn watch_check_says_plainly_what_live_use_and_outside_checks_found() {
         code == 0
             && ran("POST", "/v1/watches/w0123456789ab/check")
             && ran("POST", "/v1/watches/w0123456789ab/probes/run")
-            && text.contains("Live use of links (production)")
+            && text.contains("Live use of keepsake (production)")
             && text.contains(
                 "collection-names-link holds in live use: 24 checks, none failed (20 needed)"
             )
@@ -139,7 +139,7 @@ fn watch_check_says_plainly_what_live_use_and_outside_checks_found() {
     );
 
     *mode.lock().unwrap() = "broken";
-    let (code, text) = r.vc(&["watch", "check", "links"]);
+    let (code, text) = r.vc(&["watch", "check", "keepsake"]);
     assert!(
         code != 0
             && text.contains("collection-names-link is BROKEN in live use: 24 checks, 1 failed")
@@ -157,13 +157,13 @@ fn watch_check_says_plainly_what_live_use_and_outside_checks_found() {
 
     // An app the team server does not watch: nothing is checked.
     let before = sent.lock().unwrap().len();
-    let (code, text) = r.vc(&["watch", "check", "sermon"]);
+    let (code, text) = r.vc(&["watch", "check", "ticketbooth"]);
     let checks = sent.lock().unwrap()[before..]
         .iter()
         .filter(|(m, _)| m == "POST")
         .count();
     assert!(
-        code != 0 && checks == 0 && text.contains("sermon"),
+        code != 0 && checks == 0 && text.contains("ticketbooth"),
         "CLAIM-FAILED: watch check of an unwatched app ran something (exit {code}):\n{text}"
     );
 }
