@@ -368,8 +368,8 @@ fn not_a_check_failure(
 /// What vibecheck's run shows for a job: the steps it failed, and the
 /// steps a replay left out, each with its step number.
 struct Side {
-    failed: Vec<(usize, String)>,
-    left_out: Vec<(usize, String)>,
+    failed: Vec<(usize, String, String)>,
+    left_out: Vec<(usize, String, String)>,
 }
 
 fn vibecheck_side(plan: &JobPlan, vc: &VcRun) -> Result<Side, String> {
@@ -389,7 +389,7 @@ fn vibecheck_side(plan: &JobPlan, vc: &VcRun) -> Result<Side, String> {
         match crate::translate::run_by(&commands, t) {
             Some(ix) if ix.iter().any(|i| !vc.steps[*i].ok) => {
                 if let Some(why) = replay_cannot_tell(vc, &ix, t) {
-                    left_out.push((step.number, why));
+                    left_out.push((step.number, step.display.clone(), why));
                     continue;
                 }
                 if let Some(why) = not_the_codes_failure(vc, &ix, first) {
@@ -398,7 +398,7 @@ fn vibecheck_side(plan: &JobPlan, vc: &VcRun) -> Result<Side, String> {
                 if let Some(why) = not_a_check_failure(&step.fate, t, first) {
                     return Err(why);
                 }
-                failed.push((step.number, format!("`{first}`")));
+                failed.push((step.number, step.display.clone(), format!("`{first}`")));
             }
             Some(_) => {}
             None if crate::translate::other_version(&commands, t).is_some() => {
@@ -468,14 +468,14 @@ fn compare_job(s: &Sample, job: &CiJob) -> Option<Result<Comparison, String>> {
         Err(why) => return Some(Err(why)),
     };
     let vc_fail = std::mem::take(&mut side.failed);
-    let ci_failed_step = failed_step(job, plan).map(|(n, _)| n).filter(|n| *n > 0);
+    let (ci_failed_step, hit) = where_ci_failed(job, plan);
     // CI failed at a step the replay left out: what it caught there can't
     // be compared, nor what it never ran after it.
     let left = side
         .left_out
         .iter()
-        .find(|(n, _)| ci == Outcome::Fail && ci_failed_step.is_none_or(|c| c == *n));
-    if let Some((_, why)) = left {
+        .find(|(n, d, _)| ci == Outcome::Fail && (ci_failed_step.is_none() || hit(*n, d)));
+    if let Some((_, _, why)) = left {
         let at = failed_at(job, plan);
         return Some(Err(format!(
             "CI failed at {at}, and vibecheck's replay left out {why}"
@@ -489,15 +489,14 @@ fn compare_job(s: &Sample, job: &CiJob) -> Option<Result<Comparison, String>> {
     if let Some(why) = ci_failed_off_the_checks(job, plan, vc_fail.is_empty()) {
         return Some(Err(why));
     }
-    let same_failure = ci == Outcome::Fail
-        && vc == Outcome::Fail
-        && ci_failed_step.is_some_and(|n| vc_fail.iter().any(|(m, _)| *m == n));
+    let same_failure =
+        ci == Outcome::Fail && vc == Outcome::Fail && vc_fail.iter().any(|(m, d, _)| hit(*m, d));
     if ci == Outcome::Fail && vc == Outcome::Fail && !same_failure {
         if let Some(why) = failed_apart(job, plan, ci_failed_step, &vc_fail) {
             return Some(Err(why));
         }
     }
-    let vc_fail: Vec<String> = vc_fail.into_iter().map(|(_, s)| s).collect();
+    let vc_fail: Vec<String> = vc_fail.into_iter().map(|(_, _, s)| s).collect();
     let detail = if ci == vc && (ci == Outcome::Pass || same_failure) {
         String::new()
     } else {
@@ -514,7 +513,7 @@ fn compare_job(s: &Sample, job: &CiJob) -> Option<Result<Comparison, String>> {
         replay: s.vc.replay,
         same_failure,
         detail,
-        left_out: side.left_out.into_iter().map(|(_, why)| why).collect(),
+        left_out: side.left_out.into_iter().map(|(_, _, why)| why).collect(),
     }))
 }
 
@@ -540,9 +539,9 @@ fn failed_apart(
     job: &CiJob,
     plan: &JobPlan,
     ci_step: Option<usize>,
-    vc_fail: &[(usize, String)],
+    vc_fail: &[(usize, String, String)],
 ) -> Option<String> {
-    let earlier = ci_step.is_some_and(|n| vc_fail.iter().any(|(m, _)| *m < n));
+    let earlier = ci_step.is_some_and(|n| vc_fail.iter().any(|(m, _, _)| *m < n));
     let checked = ci_step.is_some_and(|n| {
         plan.steps
             .iter()
@@ -552,7 +551,7 @@ fn failed_apart(
         format!(
             "both failed at different steps: CI at {}, vibecheck at {}, which CI never reached there, so it is neither agreement nor a failure both caught",
             failed_at(job, plan),
-            vc_fail.iter().map(|(_, s)| s.as_str()).collect::<Vec<_>>().join(", ")
+            vc_fail.iter().map(|(_, _, s)| s.as_str()).collect::<Vec<_>>().join(", ")
         )
     })
 }
@@ -571,52 +570,90 @@ fn is_check(p: &&StepPlan) -> bool {
     matches!(p.fate, Fate::Check(_))
 }
 
-/// CI's job failed at a step that runs a check beside setup, such as a
-/// runner script building dependencies in parallel with a compile: only
-/// its log tells which part failed.
+/// The step CI failed at, and whether a vibecheck step (its number and
+/// name) is a part of it CI failed: of a step running several commands
+/// side by side, the ones its log names, else all of them.
+fn where_ci_failed<'a>(
+    job: &CiJob,
+    plan: &'a JobPlan,
+) -> (Option<usize>, impl Fn(usize, &str) -> bool + 'a) {
+    let step = failed_step(job, plan).map(|(n, _)| n).filter(|n| *n > 0);
+    let parts = ci_parts(job, plan).0;
+    let hit = move |n: usize, d: &str| step == Some(n) && parts.iter().any(|p| p.display == d);
+    (step, hit)
+}
+
+/// The label a part of a step goes by in CI's log, such as `formatting`
+/// for "Run checks in parallel / Formatting".
+fn label(p: &StepPlan) -> String {
+    p.display
+        .rsplit(" / ")
+        .next()
+        .unwrap_or("")
+        .trim()
+        .to_lowercase()
+}
+
+/// Whether CI's log says this part failed: a runner script prints
+/// `FAILED <label>` for each command that failed.
+fn named_failed(job: &CiJob, p: &StepPlan) -> bool {
+    let l = label(p);
+    let pat = format!("failed {l}");
+    !l.is_empty()
+        && job.failed_lines.iter().any(|f| {
+            f.match_indices(&pat).any(|(i, _)| {
+                f[i + pat.len()..]
+                    .chars()
+                    .next()
+                    .is_none_or(|c| !c.is_alphanumeric())
+            })
+        })
+}
+
+/// The parts of the step CI failed at that it failed: of a step running
+/// several commands side by side, the ones its log names as failed, and
+/// whether the log narrowed them; else every part.
+fn ci_parts<'a>(job: &CiJob, plan: &'a JobPlan) -> (Vec<&'a StepPlan>, bool) {
+    let parts = failed_parts(job, plan);
+    if parts.len() < 2 {
+        return (parts, false);
+    }
+    let named: Vec<&StepPlan> = parts
+        .iter()
+        .copied()
+        .filter(|p| named_failed(job, p))
+        .collect();
+    if named.is_empty() {
+        (parts, false)
+    } else {
+        (named, true)
+    }
+}
+
+/// CI's job failed at a step running several commands side by side, one
+/// of them a check: only its log tells which failed.
 pub fn needs_ci_log(job: &CiJob, plan: &JobPlan) -> bool {
     let parts = failed_parts(job, plan);
-    parts.iter().any(is_check) && !parts.iter().all(is_check)
+    parts.len() > 1 && parts.iter().any(is_check)
 }
 
 /// Why a run where CI failed and vibecheck passed says nothing either
 /// way: CI failed at a step that is no check vibecheck runs, such as one
-/// setting up CI's own machine, or, at a step running setup beside a
-/// check, its log names only a setup part as failing. `None` when CI may
-/// have failed at a check: then vibecheck passing it contradicts CI.
+/// setting up CI's own machine, or, at a step running several commands,
+/// its log names only setup parts as failing. `None` when CI may have
+/// failed at a check: then vibecheck passing it contradicts CI.
 fn ci_failed_off_the_checks(job: &CiJob, plan: &JobPlan, vc_passed: bool) -> Option<String> {
     if !vc_passed || job.conclusion.as_deref() != Some("failure") {
         return None;
     }
-    let parts = failed_parts(job, plan);
-    if parts.is_empty() || parts.iter().all(is_check) {
+    let (parts, narrowed) = ci_parts(job, plan);
+    if parts.is_empty() || parts.iter().any(is_check) {
         return None;
     }
-    let label = |p: &&StepPlan| {
-        p.display
-            .rsplit(" / ")
-            .next()
-            .unwrap_or("")
-            .trim()
-            .to_lowercase()
-    };
-    let named = |p: &&StepPlan| {
-        let l = label(p);
-        !l.is_empty() && job.failed_lines.iter().any(|f| f.contains(&l))
-    };
-    let what = if !parts.iter().any(is_check) {
-        "no check vibecheck runs".to_string()
+    let what = if narrowed {
+        "whose log names only setup parts as failed, none a check vibecheck runs"
     } else {
-        let (checks, setup): (Vec<&StepPlan>, Vec<&StepPlan>) =
-            parts.iter().copied().partition(is_check);
-        let failed: Vec<String> = setup.iter().filter(|p| named(p)).map(label).collect();
-        if failed.is_empty() || checks.iter().any(named) {
-            return None;
-        }
-        format!(
-            "whose log says only its setup part {} failed, not the check vibecheck runs",
-            failed.join(", ")
-        )
+        "no check vibecheck runs"
     };
     Some(format!(
         "CI failed at {}, {what}; vibecheck passed every check it mirrors, so the run counts neither way",
@@ -681,6 +718,14 @@ fn failed_at(job: &CiJob, plan: &JobPlan) -> String {
         }
         _ => "",
     };
+    let (parts, narrowed) = ci_parts(job, plan);
+    if narrowed {
+        let labels: Vec<&str> = parts
+            .iter()
+            .map(|p| p.display.rsplit(" / ").next().unwrap_or(""))
+            .collect();
+        return format!("\"{name} / {}\"{what}", labels.join(", "));
+    }
     format!("\"{name}\"{what}")
 }
 

@@ -157,7 +157,8 @@ database, old code meets tables newer code made, and its failures there
 say nothing about the code. So when vibecheck.toml passes the checks
 `PGPORT` or `PGHOST` (libpq's own variables), or a variable holding a
 `postgres://` URL, each replay gets an empty PostgreSQL server of its own,
-started with this machine's `initdb` and `pg_ctl` from PATH, on a free
+started with this machine's `initdb` and `pg_ctl` (from PATH, or else
+from the directory `pg_config --bindir` names, as on Debian), on a free
 port, and those variables point at it for that replay only; it is removed
 when the replay ends. Its superusers are the user the checks connect as,
 `postgres`, and the account adopt runs as, and any password is accepted.
@@ -172,11 +173,13 @@ When it can't, the report says so and what to do:
   with `--replay-commit <sha> --replay-again`. A repo whose checks drop
   and recreate their own database first (`mix ecto.drop`, `dropdb`) needs
   neither, and gets no note;
-- `initdb` or `pg_ctl` are not on PATH, or the server won't start: that
+- neither PATH nor `pg_config` finds `initdb` and `pg_ctl`, or the server
+  won't start: that
   replay shares this machine's database, and the note names it;
 - the code needs a PostgreSQL extension the `initdb` on PATH lacks (such
   as pgvector): the step fails as a missing tool would, and the run is not
-  compared. Put the PostgreSQL that has it first on PATH;
+  compared. Put the PostgreSQL that has it (its `pg_config`, or its
+  `initdb`) first on PATH;
 - other databases (MySQL, Redis, SQLite files outside the repo) are
   shared as before.
 
@@ -211,10 +214,15 @@ When CI failed at a step that is no check vibecheck runs (setting up its
 own machine, building dependencies, starting its database) and vibecheck
 passed every check, the run counts neither way: it is not compared, so
 neither does it count toward the runs needed, nor does a CI breakdown block
-switching the job off for good. A step that hands a runner script setup
-and a check side by side is read the same way only when CI's job log names
-only setup parts as failed; otherwise vibecheck passing reads as a
-disagreement.
+switching the job off for good.
+
+A step that hands a runner script several commands to run side by side
+(such as `run-parallel.sh` fed a here-document) is compared command by
+command: CI's job log says which failed (`FAILED <name>`), and only those
+count as where CI failed. So vibecheck failing the same command is a
+failure both caught, vibecheck passing it is a disagreement, and when only
+setup commands failed the run counts neither way. When the log can't be
+read or names none, every command of the step counts as where CI failed.
 
 Each job's lines end with every run, one line each: the commit, both
 results, and whether it agreed, disagreed or why it was not compared

@@ -2627,3 +2627,27 @@ run = "cargo test -p vibecheck --test claim_adopt --locked each_replay_gets_a_cl
 files = ["crates/vibecheck/tests/claim_adopt.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "adopt-parallel-step-commands-count-on-their-own"
+says = "When CI failed at a step that runs several commands side by side through a runner script, vibecheck adopt reads CI's job log for which commands it names FAILED, and counts a failure both caught only when vibecheck failed one of those; vibecheck failing a different command of the step is a disagreement, not agreement."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked each_command_of_a_parallel_step_counts_on_its_own"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-finds-postgres-through-pg-config"
+says = "When initdb and pg_ctl are not on PATH, vibecheck adopt starts a replay's own PostgreSQL with the ones in the directory pg_config --bindir names, as on Debian."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked a_replays_database_is_found_through_pg_config"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

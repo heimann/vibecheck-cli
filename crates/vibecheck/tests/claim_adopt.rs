@@ -9,7 +9,8 @@
 //! `adopt-follows-the-scripts-ci-runs-checks-through`, `adopt-claim-tests-run-whole-not-one-partition`
 //! `adopt-next-steps-say-the-gate-waits-for-a-claim`, `adopt-ci-breakdowns-count-neither-way`,
 //! `adopt-lists-every-run-with-its-reason`, `adopt-replay-again-redoes-a-kept-replay` and
-//! `adopt-each-replay-gets-its-own-database`
+//! `adopt-each-replay-gets-its-own-database`, `adopt-parallel-step-commands-count-on-their-own` and
+//! `adopt-finds-postgres-through-pg-config`
 //! (claims.toml). A scratch repo with a GitHub Actions workflow, and a fake
 //! `gh` on PATH that answers GitHub's API from files the test writes, so
 //! CI's results are whatever each test says they were.
@@ -1970,5 +1971,172 @@ fn each_replay_gets_a_clean_database_of_its_own() {
         !text.contains("setup failed")
             && text.contains("2 runs agree (1 of them a failure both caught)"),
         "CLAIM-FAILED: replays shared one database, so the second met the first's:\n{text}"
+    );
+}
+
+const PARALLEL_WORKFLOW: &str = "name: CI\non: [push]\njobs:\n  checks:\n    name: Checks\n    runs-on: ubuntu-latest\n    steps:\n\
+\x20     - uses: actions/checkout@v4\n      - name: Run checks in parallel\n        env:\n          MODE: strict\n        run: |\n\
+\x20         exec ./scripts/ci/run-all.sh 2 <<'CHECKS'\n          Unit: ./check.sh\n          Lint: ./lint.sh\n\
+\x20         CHECKS\n";
+
+/// A `gh` that also answers a job's log, from `gh/log-<job>.txt`.
+const GH_WITH_LOGS: &str = "#!/bin/sh\nfor a; do path=$a; done\ndir=\"$(dirname \"$0\")/../gh\"\n\
+case \"$path\" in\n  */logs) id=${path#*jobs/}; id=${id%%/*}; cat \"$dir/log-$id.txt\" ;;\n\
+\x20 *\"/jobs\"*) id=${path#*runs/}; id=${id%%/*}; cat \"$dir/jobs-$id.json\" ;;\n\
+\x20 *\"event=push\"*\"page=1\"*) cat \"$dir/runs.json\" ;;\n  *) echo '{\"workflow_runs\":[]}' ;;\nesac\n";
+
+/// GitHub says CI's one-step parallel job ran on each commit with this
+/// result, and its log says this.
+fn parallel_ci_said(r: &Repo, runs_said: &[(u32, &String, &str, &str)]) {
+    let gh = r.root.join("gh");
+    let mut runs = Vec::new();
+    for &(id, sha, said, log) in runs_said {
+        runs.push(format!(
+            "{{\"id\":{id},\"path\":\".github/workflows/ci.yml\",\"event\":\"push\",\"head_sha\":\"{sha}\",\
+             \"conclusion\":\"{said}\",\"run_attempt\":1,\"html_url\":\"https://github.com/example/app/actions/runs/{id}\"}}"
+        ));
+        let step = if said == "success" {
+            "success"
+        } else {
+            "failure"
+        };
+        std::fs::write(
+            gh.join(format!("jobs-{id}.json")),
+            format!(
+                "{{\"jobs\":[{{\"name\":\"Checks\",\"conclusion\":\"{said}\",\
+                 \"html_url\":\"https://github.com/example/app/actions/runs/{id}/job/{id}\",\"steps\":[\
+                 {{\"number\":1,\"name\":\"Set up job\",\"conclusion\":\"success\"}},\
+                 {{\"number\":2,\"name\":\"Run actions/checkout@v4\",\"conclusion\":\"success\"}},\
+                 {{\"number\":3,\"name\":\"Run checks in parallel\",\"conclusion\":\"{step}\"}}]}}]}}"
+            ),
+        )
+        .unwrap();
+        std::fs::write(gh.join(format!("log-{id}.txt")), log).unwrap();
+    }
+    std::fs::write(
+        gh.join("runs.json"),
+        format!("{{\"workflow_runs\":[{}]}}", runs.join(",")),
+    )
+    .unwrap();
+}
+
+#[test]
+fn each_command_of_a_parallel_step_counts_on_its_own() {
+    use std::os::unix::fs::PermissionsExt;
+    let r = Repo::new("parallel");
+    let exec =
+        |p: &Path| std::fs::set_permissions(p, std::fs::Permissions::from_mode(0o755)).unwrap();
+    r.write(".github/workflows/ci.yml", PARALLEL_WORKFLOW);
+    r.write("scripts/ci/run-all.sh", RUN_ALL);
+    r.write("lint.sh", "#!/bin/sh\ngrep -qx clean lint.txt\n");
+    r.write("lint.txt", "clean\n");
+    exec(&r.repo().join("scripts/ci/run-all.sh"));
+    exec(&r.repo().join("lint.sh"));
+    std::fs::write(r.root.join("bin/gh"), GH_WITH_LOGS).unwrap();
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "parallel checks"]);
+    let _ = r.vc(&["adopt", "--no-github"]);
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let good = r.git(&["rev-parse", "HEAD"]);
+    r.write("lint.txt", "dirty\n");
+    r.git(&["commit", "-qam", "lint broken"]);
+    let lint = r.git(&["rev-parse", "HEAD"]);
+    r.write("note.txt", "more\n");
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "note"]);
+    let other = r.git(&["rev-parse", "HEAD"]);
+    // CI's log names which command failed: Lint where lint broke, and
+    // Unit, by chance, at `other`, where vibecheck fails only Lint.
+    parallel_ci_said(
+        &r,
+        &[
+            (
+                1002,
+                &other,
+                "failure",
+                "FAILED Unit (exit 1, 3s)\npassed Lint (exit 0, 1s)\n",
+            ),
+            (
+                1001,
+                &lint,
+                "failure",
+                "passed Unit (exit 0, 3s)\nFAILED Lint (exit 1, 1s)\n",
+            ),
+            (1000, &good, "success", "passed Unit\npassed Lint\n"),
+        ],
+    );
+    let (_, text) = r.vc(&[
+        "adopt",
+        "--replay-commit",
+        &other,
+        "--replay-commit",
+        &lint,
+        "--replay-commit",
+        &good,
+        "--need",
+        "1",
+    ]);
+    let run = |c: &str| {
+        text.lines()
+            .find(|l| l.trim_start().starts_with(&c[..7]))
+            .unwrap_or("(no line)")
+            .to_string()
+    };
+    assert!(
+        run(&lint).contains("CI failed, vibecheck failed: agrees")
+            && run(&other).contains("DISAGREES")
+            && text.contains("\"Run checks in parallel / Unit\""),
+        "CLAIM-FAILED: a parallel step's commands were judged as one, so failures at different commands agreed:\n{text}"
+    );
+}
+
+#[test]
+fn a_replays_database_is_found_through_pg_config() {
+    use std::os::unix::fs::PermissionsExt;
+    let r = Repo::new("pgconfig");
+    // PostgreSQL's server programs only where pg_config says, as on Debian.
+    let pgbin = r.root.join("pgbin");
+    std::fs::create_dir_all(&pgbin).unwrap();
+    let started = r.root.join("started");
+    for p in ["initdb", "pg_ctl", "createuser"] {
+        let path = pgbin.join(p);
+        std::fs::write(&path, format!("#!/bin/sh\ntouch {}\n", started.display())).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let cfg = r.root.join("bin/pg_config");
+    std::fs::write(&cfg, format!("#!/bin/sh\necho {}\n", pgbin.display())).unwrap();
+    std::fs::set_permissions(&cfg, std::fs::Permissions::from_mode(0o755)).unwrap();
+    // No other PostgreSQL on PATH.
+    let path = std::env::join_paths(
+        std::iter::once(r.root.join("bin")).chain(
+            std::env::split_paths(&std::env::var_os("PATH").unwrap())
+                .filter(|d| !d.join("initdb").exists()),
+        ),
+    )
+    .unwrap();
+    let vc = |args: &[&str]| {
+        let out = r.command(BIN, args).env("PATH", &path).output().unwrap();
+        format!(
+            "{}\n--- stderr ---\n{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        )
+    };
+    let _ = vc(&["adopt", "--no-github"]);
+    let config = std::fs::read_to_string(r.repo().join("vibecheck.toml")).unwrap();
+    r.write(
+        "vibecheck.toml",
+        &config.replacen("pass = [", "pass = [\"PGPORT\", ", 1),
+    );
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let good = r.git(&["rev-parse", "HEAD"]);
+    let bad = r.commit("broken\n");
+    r.ci_said(&[(&bad, "failure"), (&good, "success")]);
+    let text = vc(&["adopt", "--replay-commit", &bad, "--need", "1"]);
+    assert!(
+        started.exists() && !text.contains("shared this machine's database"),
+        "CLAIM-FAILED: the PostgreSQL pg_config names was not used for a replay's own database:\n{text}"
     );
 }

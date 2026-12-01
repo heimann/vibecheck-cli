@@ -259,10 +259,34 @@ impl Host for RealHost {
     }
 }
 
-/// Runs one of PostgreSQL's programs from PATH; on failure, the last lines
-/// it printed.
+/// Where one of PostgreSQL's server programs is: on PATH, or else in the
+/// directory `pg_config --bindir` names, as on Debian, which keeps
+/// `initdb` and `pg_ctl` in /usr/lib/postgresql/<version>/bin and puts
+/// only the clients and `pg_config` on PATH.
+fn postgres_program(program: &str) -> std::ffi::OsString {
+    let on_path = std::env::var_os("PATH")
+        .is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(program).is_file()));
+    if on_path {
+        return program.into();
+    }
+    let bindir = Command::new("pg_config")
+        .arg("--bindir")
+        .stdin(Stdio::null())
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .filter(|d| !d.is_empty());
+    match bindir {
+        Some(d) => Path::new(&d).join(program).into_os_string(),
+        None => program.into(),
+    }
+}
+
+/// Runs one of PostgreSQL's programs, found by `postgres_program`; on
+/// failure, the last lines it printed.
 fn postgres(program: &str, args: &[&std::ffi::OsStr]) -> Fallible<()> {
-    let out = Command::new(program)
+    let out = Command::new(postgres_program(program))
         .args(args)
         .stdin(Stdio::null())
         .output()

@@ -24,7 +24,8 @@ pub trait Host {
         bytes: &[u8],
     ) -> Fallible<String>;
     /// Starts an empty PostgreSQL server for one replay, with the
-    /// PostgreSQL programs on PATH (`initdb`, `pg_ctl`, `createuser`):
+    /// PostgreSQL programs (`initdb`, `pg_ctl`, `createuser`) on PATH, or
+    /// in the directory `pg_config --bindir` names:
     /// each of `users` is a superuser, any password is accepted, and it
     /// listens on localhost at a free port. Returns the port, and the
     /// directory it lives in.
