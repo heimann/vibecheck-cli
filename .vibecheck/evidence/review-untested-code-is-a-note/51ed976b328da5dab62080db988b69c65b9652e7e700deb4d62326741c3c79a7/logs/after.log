@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0bcff33899f5-d6b8001e329eb6fa/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
+     Running tests/review_untested_note.rs (target/debug/build/vibecheck/5d82b4da2a9206d0/out/review_untested_note-5d82b4da2a9206d0)
+
+running 1 test
+test new_code_no_claim_tests_is_a_note_and_never_blocks ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+

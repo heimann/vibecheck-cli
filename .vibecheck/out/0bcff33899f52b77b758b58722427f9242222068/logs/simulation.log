@@ -1,0 +1,42 @@
+vibecheck-sim: base seed 919654990531585880, 2000 cases per property, 1 kept failures
+  | 
+  | running 1 test
+  | .
+  | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 12.39s
+  | 
+vibecheck-sim-report: {"t":"start","property":"verify-keeps-invariants","runner":"vibecheck-sim-rust","seed":"1226006931","cases":2000}
+vibecheck-sim-report: {"t":"regression","property":"verify-keeps-invariants","id":"ad8e9594320d8642","outcome":"pass"}
+vibecheck-sim-report: {"t":"end","property":"verify-keeps-invariants","passed":2000,"discarded":0,"failed":0,"labels":{"exit:0":39,"exit:1":386,"exit:130":156,"exit:2":201,"exit:3":101,"exit:4":868,"exit:crashed":249,"fault:ClockJump":137,"fault:Crash":249,"fault:DiskFullMidLog":180,"fault:EditsTree":301,"fault:Hang":156,"fault:Interrupt":188,"fault:Killed":135,"fault:LogLimit":129,"fault:OpError":908,"fault:PartialWrite":43,"fault:RenameFails":7,"fault:SignalExit":152,"fault:WorktreeAddFails":15,"fault:WorktreeRemoveFails":16},"digest":"1c53db19b6a5e658ed523155f499beab522c81d00018e3b3eee61c755f4f8f9b","checkpoints":{"1":"5a425723d71f4c5a7ca7dec17a50655f8372858e3983c5f77729138b1fcd1dee","10":"141d8e67101ead9e684a01d3d2a1ecee5e8c4e6467bb04824df383a84f3936ff","100":"ce160224196e745b31b5faeec10f249729d0bd90caf1d079ec9f5c4e5abbc43e","1000":"2055b6667bae6dbafcefd0663ce203bae15cfb8a21cba90096ebc9fd634b3cbb"}}
+vibecheck-sim: rerunning 100 cases with the same seed
+  | 
+  | running 1 test
+  | .
+  | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 0.46s
+  | 
+vibecheck-sim-rerun: {"t":"start","property":"verify-keeps-invariants","runner":"vibecheck-sim-rust","seed":"1226006931","cases":100}
+vibecheck-sim-rerun: {"t":"regression","property":"verify-keeps-invariants","id":"ad8e9594320d8642","outcome":"pass"}
+vibecheck-sim-rerun: {"t":"end","property":"verify-keeps-invariants","passed":100,"discarded":0,"failed":0,"labels":{"exit:0":2,"exit:1":19,"exit:130":7,"exit:2":11,"exit:3":7,"exit:4":44,"exit:crashed":10,"fault:ClockJump":7,"fault:Crash":10,"fault:DiskFullMidLog":11,"fault:EditsTree":17,"fault:Hang":9,"fault:Interrupt":7,"fault:Killed":9,"fault:LogLimit":6,"fault:OpError":51,"fault:SignalExit":9,"fault:WorktreeAddFails":1,"fault:WorktreeRemoveFails":1},"digest":"ce160224196e745b31b5faeec10f249729d0bd90caf1d079ec9f5c4e5abbc43e","checkpoints":{"1":"5a425723d71f4c5a7ca7dec17a50655f8372858e3983c5f77729138b1fcd1dee","10":"141d8e67101ead9e684a01d3d2a1ecee5e8c4e6467bb04824df383a84f3936ff","100":"ce160224196e745b31b5faeec10f249729d0bd90caf1d079ec9f5c4e5abbc43e"}}
+vibecheck-sim: verify-keeps-invariants (vibecheck-sim-rust, seed 1226006931): 2000 passed, 0 discarded
+vibecheck-sim:     exit:0: 39
+vibecheck-sim:     exit:1: 386
+vibecheck-sim:     exit:130: 156
+vibecheck-sim:     exit:2: 201
+vibecheck-sim:     exit:3: 101
+vibecheck-sim:     exit:4: 868
+vibecheck-sim:     exit:crashed: 249
+vibecheck-sim:     fault:ClockJump: 137
+vibecheck-sim:     fault:Crash: 249
+vibecheck-sim:     fault:DiskFullMidLog: 180
+vibecheck-sim:     fault:EditsTree: 301
+vibecheck-sim:     fault:Hang: 156
+vibecheck-sim:     fault:Interrupt: 188
+vibecheck-sim:     fault:Killed: 135
+vibecheck-sim:     fault:LogLimit: 129
+vibecheck-sim:     fault:OpError: 908
+vibecheck-sim:     fault:PartialWrite: 43
+vibecheck-sim:     fault:RenameFails: 7
+vibecheck-sim:     fault:SignalExit: 152
+vibecheck-sim:     fault:WorktreeAddFails: 15
+vibecheck-sim:     fault:WorktreeRemoveFails: 16
+vibecheck-sim: holds; 1 kept failures replayed
+vibecheck-inputs: 2000

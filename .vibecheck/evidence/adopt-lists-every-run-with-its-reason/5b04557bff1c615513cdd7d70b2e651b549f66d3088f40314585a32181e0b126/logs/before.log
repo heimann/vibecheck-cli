@@ -1,0 +1,70 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/62f5b72ff9011e7b/out/claim_adopt-62f5b72ff9011e7b)
+
+running 1 test
+test every_run_is_listed_with_its_result_and_why ... FAILED
+
+failures:
+
+---- every_run_is_listed_with_its_result_and_why stdout ----
+
+thread 'every_run_is_listed_with_its_result_and_why' (1645488) panicked at crates/vibecheck/tests/claim_adopt.rs:1879:5:
+CLAIM-FAILED: the report does not say, run by run, what each side did and why:
+vibecheck adopt: 2 CI jobs that check merges; 1 mirrored by vibecheck, 0 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [X] DISAGREES           ci.yml / Unit tests
+      at 8394b62: CI failed at "Run actions/cache@v4" (a step vibecheck leaves out); vibecheck passed every step it mirrors
+        CI: https://github.com/example/app/actions/runs/1000/job/1
+        vibecheck: .vibecheck/adopt/8394b6236e23
+      2 runs agree (1 of them a failure both caught); 1 needed
+  [-] KEEP IN CI          ci.yml / release
+      deploys (environment "production")
+  [ ] NOT MIRRORED        ci.yml / docs
+      - step "Run someone/publish-docs@v2": it uses the action someone/publish-docs, which vibecheck can't run; add a [[check]] that does the same by hand
+Left out, since they can't fail a change: 1 checkout step, 1 cache step
+
+CI's results
+  3 finished CI runs read from github.com/example/app; 3 on code vibecheck also ran (3 replayed here)
+  GitHub's pull request runs are left out: they test a merge with the base, but name the pull request's commit
+  --replay-commit 8394b6236e23: no finished CI run of it found
+  --replay-commit 1b0ac9e9eee8: no finished CI run of it found
+  --replay-commit ea9abd1f44d5: no finished CI run of it found
+
+Files
+  kept vibecheck.toml (already there; vibecheck adopt never rewrites it)
+  kept claims.toml (already there)
+  kept AGENTS.md (its vibecheck section is current)
+
+Next
+  1. For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.
+  2. Read each DISAGREES line: a job stays in CI until vibecheck and CI agree on every run compared.
+  3. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+  4. Until claims.toml has a claim that holds, `vibecheck gate` reads NOT READY, so merges cannot be gated on vibecheck yet: the first claim, with a test that fails on the old code, is what makes it ready.
+
+--- stderr ---
+vibecheck adopt: replaying CI's commit 8394b6236e23 with this vibecheck.toml
+vibecheck: checking d190313a7158 on a clean copy in /tmp/vibecheck-claim-adopt-byrun-1645487/home/.cache/vibecheck/worktrees/vibecheck-d190313a7158-35ecddee7395f311
+vibecheck: running run-the-tests: export MODE=strict && ./check.sh
+vibecheck adopt: replaying CI's commit 1b0ac9e9eee8 with this vibecheck.toml
+vibecheck: checking e2065c1b763c on a clean copy in /tmp/vibecheck-claim-adopt-byrun-1645487/home/.cache/vibecheck/worktrees/vibecheck-e2065c1b763c-110c49ab8100d1e7
+vibecheck: running run-the-tests: export MODE=strict && ./check.sh
+vibecheck adopt: replaying CI's commit ea9abd1f44d5 with this vibecheck.toml
+vibecheck: checking 35a4b0d8042a on a clean copy in /tmp/vibecheck-claim-adopt-byrun-1645487/home/.cache/vibecheck/worktrees/vibecheck-35a4b0d8042a-36e48aa59b70497f
+vibecheck: running run-the-tests: export MODE=strict && ./check.sh
+
+--- json ---
+{"assumptions":[],"files":["kept vibecheck.toml (already there; vibecheck adopt never rewrites it)","kept claims.toml (already there)","kept AGENTS.md (its vibecheck section is current)"],"github":{"compared":3,"no_vibecheck_run":0,"read":true,"replay_problems":[],"replayed":0,"repo":"github.com/example/app","runs":3},"jobs":[{"agree":2,"agree_fail":1,"disagree":[{"agrees":false,"ci":"fail","ci_url":"https://github.com/example/app/actions/runs/1000/job/1","commit":"8394b6236e23b14b61b170c5ff55135da4405524","detail":"CI failed at \"Run actions/cache@v4\" (a step vibecheck leaves out); vibecheck passed every step it mirrors","replayed":true,"same_failure":false,"vibecheck":"pass","vibecheck_run":".vibecheck/adopt/8394b6236e23"}],"job":"Unit tests","latest":{"agrees":false,"ci":"fail","ci_url":"https://github.com/example/app/actions/runs/1000/job/1","commit":"8394b6236e23b14b61b170c5ff55135da4405524","detail":"CI failed at \"Run actions/cache@v4\" (a step vibecheck leaves out); vibecheck passed every step it mirrors","replayed":true,"same_failure":false,"vibecheck":"pass","vibecheck_run":".vibecheck/adopt/8394b6236e23"},"need":1,"not_compared":0,"not_compared_why":null,"notes":[],"reasons":[],"verdict":"disagrees","workflow":".github/workflows/ci.yml"},{"agree":0,"agree_fail":0,"disagree":[],"job":"release","latest":null,"need":1,"not_compared":0,"not_compared_why":null,"notes":[],"reasons":["deploys (environment \"production\")"],"verdict":"keep_in_ci","workflow":".github/workflows/ci.yml"},{"agree":0,"agree_fail":0,"disagree":[],"job":"docs","latest":null,"need":1,"not_compared":3,"not_compared_why":"not mirrored there: step \"Run someone/publish-docs@v2\": it uses the action someone/publish-docs, which vibecheck can't run; add a [[check]] that does the same by hand","notes":[],"reasons":["step \"Run someone/publish-docs@v2\": it uses the action someone/publish-docs, which vibecheck can't run; add a [[check]] that does the same by hand"],"verdict":"not_mirrored","workflow":".github/workflows/ci.yml"}],"left_out":["1 checkout step","1 cache step"],"next":["For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.","Read each DISAGREES line: a job stays in CI until vibecheck and CI agree on every run compared.","Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.","Until claims.toml has a claim that holds, `vibecheck gate` reads NOT READY, so merges cannot be gated on vibecheck yet: the first claim, with a test that fails on the old code, is what makes it ready."],"not_proven":["that this machine has what CI's machine had: runs that agree show it did for those commits, not that it always will","that vibecheck catches every failure CI would: a job is safe only once both caught a failure, and one is not all","that a check found by its command in a hand-written vibecheck.toml runs with CI's variables and services","that the key that signed vibecheck's runs was not used to forge them, as for every vibecheck run"],"notes":[],"schema":"vibecheck/adopt/v0","unread":[],"workflows":[".github/workflows/ci.yml"]}
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    every_run_is_listed_with_its_result_and_why
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 42 filtered out; finished in 1.15s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`

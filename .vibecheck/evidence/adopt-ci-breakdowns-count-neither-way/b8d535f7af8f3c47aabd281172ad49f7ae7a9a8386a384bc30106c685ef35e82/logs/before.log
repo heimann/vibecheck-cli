@@ -1,0 +1,67 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0bcff33899f5-d6b8001e329eb6fa-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0bcff33899f5-d6b8001e329eb6fa-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0bcff33899f5-d6b8001e329eb6fa-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0bcff33899f5-d6b8001e329eb6fa-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0bcff33899f5-d6b8001e329eb6fa-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0bcff33899f5-d6b8001e329eb6fa-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0bcff33899f5-d6b8001e329eb6fa-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0bcff33899f5-d6b8001e329eb6fa-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-0bcff33899f5-d6b8001e329eb6fa-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 16.12s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/62f5b72ff9011e7b/out/claim_adopt-62f5b72ff9011e7b)
+
+running 1 test
+test a_ci_breakdown_counts_neither_way ... FAILED
+
+failures:
+
+---- a_ci_breakdown_counts_neither_way stdout ----
+
+thread 'a_ci_breakdown_counts_neither_way' (1645185) panicked at crates/vibecheck/tests/claim_adopt.rs:1839:5:
+CLAIM-FAILED: CI breaking on its own machine counted against vibecheck:
+vibecheck adopt: 2 CI jobs that check merges; 1 mirrored by vibecheck, 0 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [X] DISAGREES           ci.yml / Unit tests
+      at eded3e5: CI failed at "Run actions/cache@v4" (a step vibecheck leaves out); vibecheck passed every step it mirrors
+        CI: https://github.com/example/app/actions/runs/1000/job/1
+        vibecheck: .vibecheck/adopt/eded3e5f1509
+      0 runs agree (none of them a failure both caught); 1 needed
+  [-] KEEP IN CI          ci.yml / release
+      deploys (environment "production")
+  [ ] NOT MIRRORED        ci.yml / docs
+      - step "Run someone/publish-docs@v2": it uses the action someone/publish-docs, which vibecheck can't run; add a [[check]] that does the same by hand
+Left out, since they can't fail a change: 1 checkout step, 1 cache step
+
+CI's results
+  2 finished CI runs read from github.com/example/app; 1 on code vibecheck also ran (1 replayed here)
+  1 on code vibecheck has no run of
+  GitHub's pull request runs are left out: they test a merge with the base, but name the pull request's commit
+  --replay-commit eded3e5f1509: no finished CI run of it found
+
+Files
+  kept vibecheck.toml (already there; vibecheck adopt never rewrites it)
+  kept claims.toml (already there)
+  kept AGENTS.md (its vibecheck section is current)
+
+Next
+  1. For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.
+  2. Read each DISAGREES line: a job stays in CI until vibecheck and CI agree on every run compared.
+  3. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+  4. Until claims.toml has a claim that holds, `vibecheck gate` reads NOT READY, so merges cannot be gated on vibecheck yet: the first claim, with a test that fails on the old code, is what makes it ready.
+
+--- stderr ---
+vibecheck adopt: replaying CI's commit eded3e5f1509 with this vibecheck.toml
+vibecheck: checking 8911cc47c26f on a clean copy in /tmp/vibecheck-claim-adopt-breakdown-1645184/home/.cache/vibecheck/worktrees/vibecheck-8911cc47c26f-313373e6e175de4f
+vibecheck: running run-the-tests: export MODE=strict && ./check.sh
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_ci_breakdown_counts_neither_way
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 42 filtered out; finished in 0.51s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`
