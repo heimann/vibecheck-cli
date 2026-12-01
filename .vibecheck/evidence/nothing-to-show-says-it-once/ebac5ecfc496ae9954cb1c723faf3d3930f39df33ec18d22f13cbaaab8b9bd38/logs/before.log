@@ -1,0 +1,35 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running tests/claim_sermon_setup.rs (target/debug/build/vibecheck/2bd52afb14178718/out/claim_sermon_setup-2bd52afb14178718)
+
+running 1 test
+test nothing_to_show_does_not_also_say_the_change_is_unproven ... FAILED
+
+failures:
+
+---- nothing_to_show_does_not_also_say_the_change_is_unproven stdout ----
+
+thread 'nothing_to_show_does_not_also_say_the_change_is_unproven' (2523952) panicked at crates/vibecheck/tests/claim_sermon_setup.rs:55:5:
+CLAIM-FAILED: a run with a reason to show nothing still said the change is unproven (exit 0):
+vibecheck: PASSED, no claims.toml yet
+  a7e3e2ff1e0a compared with 44c682285c4c: 1 files, +1 -1
+  ok           ok                0.0s  required  logs/ok.log
+  no new claim: adds vibecheck
+not proven:
+  - that the change really has nothing to show (the reason is not checked)
+  - that the change does what it was meant to do
+not proven by any run: vibecheck explain lists it
+
+--- stderr ---
+vibecheck: checking a7e3e2ff1e0a on a clean copy in /tmp/vibecheck-claim-nothing-to-show-2523951/home/.cache/vibecheck/worktrees/vibecheck-a7e3e2ff1e0a-95a1f1ff41ce6f39
+vibecheck: running ok: echo ok
+vibecheck: record committed as af72bd009b6f
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    nothing_to_show_does_not_also_say_the_change_is_unproven
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.11s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_sermon_setup`

@@ -1,0 +1,29 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f92f31799dc1-028506a5f221cabc-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+     Running tests/claim_review_no_setup.rs (target/debug/build/vibecheck/f180e05b1cedb4c4/out/claim_review_no_setup-f180e05b1cedb4c4)
+
+running 1 test
+test a_review_with_no_claim_to_break_runs_no_setup ... FAILED
+
+failures:
+
+---- a_review_with_no_claim_to_break_runs_no_setup stdout ----
+
+thread 'a_review_with_no_claim_to_break_runs_no_setup' (2524268) panicked at crates/vibecheck/tests/claim_review_no_setup.rs:15:5:
+CLAIM-FAILED: a review with no claim to break ran setup first (exit 2):
+
+--- stderr ---
+vibecheck review: reviewing 18d3d94 "change" on a clean copy in /tmp/vibecheck-claim-review-no-setup-2524267/home/.cache/vibecheck/worktrees/vibecheck-review-18d3d949a71c-8d0a123177e57259
+vibecheck review: setup: exit 3
+vibecheck: setup step "exit 3" failed in the review worktree; the end of its log:
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_review_with_no_claim_to_break_runs_no_setup
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_review_no_setup`

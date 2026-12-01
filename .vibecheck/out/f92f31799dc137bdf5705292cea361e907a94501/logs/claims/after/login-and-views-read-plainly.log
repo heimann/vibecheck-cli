@@ -1,0 +1,10 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f92f31799dc1-028506a5f221cabc/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.25s
+     Running tests/claim_plain_views.rs (target/debug/build/vibecheck/8f65861067dbd33a/out/claim_plain_views-8f65861067dbd33a)
+
+running 2 tests
+test signing_in_names_the_person_and_team_without_token_ids ... ok
+test history_covers_and_runs_leave_out_what_says_nothing ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+

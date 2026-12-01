@@ -1,0 +1,40 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f92f31799dc1-028506a5f221cabc-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+     Running tests/claim_change_card.rs (target/debug/build/vibecheck/622f5d5c493246e9/out/claim_change_card-622f5d5c493246e9)
+
+running 1 test
+test a_passing_run_attacks_its_new_promise_and_the_card_shows_only_what_ran ... FAILED
+
+failures:
+
+---- a_passing_run_attacks_its_new_promise_and_the_card_shows_only_what_ran stdout ----
+
+thread 'a_passing_run_attacks_its_new_promise_and_the_card_shows_only_what_ran' (2524652) panicked at crates/vibecheck/tests/claim_change_card.rs:47:5:
+CLAIM-FAILED: plain vibecheck (exit 0) printed:
+vibecheck: PASSED, change shown
+  8e20c302d2c8 compared with 7db9fec091a2: 3 files, +17 -0
+  ok           ok                0.0s  required  logs/ok.log
+  [+] SHOWN / SELF-SIGNED  new claim big-orders-discounted: Orders of 100 or more get 10 off.
+      before (base)  failed, as it should: AssertionError: 150 != 140
+      after          ok
+not proven:
+  - that each claim's test checks what its sentence says (the same agent wrote both)
+not proven by any run: vibecheck explain lists it
+
+--- stderr ---
+vibecheck: checking 8e20c302d2c8 on a clean copy in /tmp/vibecheck-claim-change-card-2524650/home/.cache/vibecheck/worktrees/vibecheck-8e20c302d2c8-1ce80d24e2cdd396
+vibecheck: running ok: echo ok
+vibecheck: running big-orders-discounted: python3 -B -m unittest -q test_big
+vibecheck: checking claims against the base 7db9fec091a2 in /tmp/vibecheck-claim-change-card-2524650/home/.cache/vibecheck/worktrees/vibecheck-8e20c302d2c8-1ce80d24e2cdd396-base
+vibecheck: running big-orders-discounted: python3 -B -m unittest -q test_big
+vibecheck: record committed as ba7e9cf0de41
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_passing_run_attacks_its_new_promise_and_the_card_shows_only_what_ran
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_change_card`

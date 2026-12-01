@@ -1,0 +1,36 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f92f31799dc1-028506a5f221cabc-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+     Running tests/claim_lookup_record_commit.rs (target/debug/build/vibecheck/e62033569d719771/out/claim_lookup_record_commit-e62033569d719771)
+
+running 1 test
+test a_lookup_of_vibechecks_own_commit_does_not_lead_with_its_message ... FAILED
+
+failures:
+
+---- a_lookup_of_vibechecks_own_commit_does_not_lead_with_its_message stdout ----
+
+thread 'a_lookup_of_vibechecks_own_commit_does_not_lead_with_its_message' (2525102) panicked at crates/vibecheck/tests/claim_lookup_record_commit.rs:21:5:
+CLAIM-FAILED: the lookup of vibecheck's own commit (exit 0) printed:
+d28e43d8d6ae "vibecheck: pass for b05073c80d42"  by t, 2026-12-01 04:49 UTC
+  same code as b05073c80d42 "change" (only .vibecheck/ differs)
+[+] PASSED: the latest run of this code passed, and its record checks out here
+  1 of 1 required checks passed · 0.0s of check time · finished 2026-12-01 04:49 UTC
+  no new claim: docs only
+  change:  1 file, +1 -0 against 88d846ed0bc1 · check list unchanged
+  signed with this machine's own key
+not proven:
+  - that the change really has nothing to show (the reason is not checked)
+  - that the change does what it was meant to do
+not proven by any run: vibecheck explain lists it
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_lookup_of_vibechecks_own_commit_does_not_lead_with_its_message
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_lookup_record_commit`

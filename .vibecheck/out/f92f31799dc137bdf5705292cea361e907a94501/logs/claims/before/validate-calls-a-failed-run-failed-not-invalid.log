@@ -1,0 +1,39 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running tests/claim_sermon_setup.rs (target/debug/build/vibecheck/2bd52afb14178718/out/claim_sermon_setup-2bd52afb14178718)
+
+running 1 test
+test validate_calls_an_authentic_failed_run_failed ... FAILED
+
+failures:
+
+---- validate_calls_an_authentic_failed_run_failed stdout ----
+
+thread 'validate_calls_an_authentic_failed_run_failed' (2523791) panicked at crates/vibecheck/tests/claim_sermon_setup.rs:44:5:
+CLAIM-FAILED: validate made an authentic failed run read as invalid (exit 1):
+ok: schema and canonical form
+ok: signature checked against the public key in the bundle
+ok: result recomputed from the recorded checks
+ok: every log matches its hash
+ok: tree 1a9ea77892fc5a93cf043ac175c7c3c033806024 matches 7ada9cd97068d15000c1e77ab50584f01f42e92f
+signer: key 8289271c66695bbd9c73fc2c93495fe8dd9585bdb3ea2bc9b337d09932f57bfd, signed by this machine's own key
+not proven:
+  - that the tests test anything (one that asserts nothing still passes)
+  - that nobody holding this machine's signing key forged the record
+  - that this machine matches CI (tools, network and caches can differ)
+  - who ran it: the run says so itself
+  - that the change to vibecheck.toml did not weaken the checks
+  - that the change really has nothing to show (the reason is not checked)
+  - that the change does what it was meant to do
+INVALID: the bundle is authentic, but its result is fail
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    validate_calls_an_authentic_failed_run_failed
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.15s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_sermon_setup`
