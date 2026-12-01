@@ -2260,3 +2260,17 @@ run = "cargo test -p vibecheck --test claim_gate_note_count --locked"
 files = ["crates/vibecheck/tests/claim_gate_note_count.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+# Asked for when vibecheck.help went live invite only.
+
+[[claim]]
+id = "operator-invites-by-github-login"
+says = "vibecheck invite <login> asks the team server to let a GitHub login sign in while it is invite only, and says who was invited and how they sign in; someone already invited is reported with nothing changed; and when the server refuses, as it does anyone who does not run it, it says REFUSED with the server's reason and exits non-zero."
+depends_on = ["crates/vibecheck-core/src/flow/login.rs", "crates/vibecheck/src/login_cmd.rs", "crates/vibecheck/src/main.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_invite --locked"
+files = ["crates/vibecheck/tests/claim_invite.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

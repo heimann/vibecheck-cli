@@ -44,3 +44,13 @@ made it with `vibecheck login --create-team`) runs
 
 and the teammate signs in with `vibecheck login --server <url> --team <team>`.
 Only the owner can add people; anyone else is refused.
+
+While a team server is invite only (vibecheck.help is, for now), only the
+people who run it and the people they invite can sign in and start a team.
+Whoever runs it invites someone with
+
+    vibecheck invite <their GitHub login>
+
+and that person then signs in with GitHub on the web app or with
+`vibecheck login`. A teammate an owner added with `vibecheck team add` can
+sign in to that team without an invite, but can't start a team of their own.

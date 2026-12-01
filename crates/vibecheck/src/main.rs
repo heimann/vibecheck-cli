@@ -66,6 +66,7 @@ const USAGE: &str = "usage:
   vibecheck whoami [--server <url>]
   vibecheck token create <label> [--days <n>] [--read-only] [--server <url>]   an agent token for your team
   vibecheck team add <github-login> [--server <url>]   the team's owner adds a teammate as a member
+  vibecheck invite <github-login> [--server <url>]     while the team server is invite only, whoever runs it lets someone sign in
   vibecheck watch <export url> [--environment production] [--ref main] [--every <minutes>] [--export-token-file <file>] [--server <url>]
   vibecheck watch check [<app>] [--server <url>]   checks a watched app now: live use and outside checks, on the team server
                    the team's owner has the team server check a running app's signed records against the claims
@@ -100,6 +101,7 @@ enum Command {
     Whoami(vibecheck_core::flow::login::ServerArgs),
     TokenCreate(vibecheck_core::flow::login::TokenArgs),
     TeamAdd(vibecheck_core::flow::login::TeamAddArgs),
+    Invite(vibecheck_core::flow::login::InviteArgs),
     Watch(vibecheck_core::flow::login::WatchArgs),
     WatchCheck(vibecheck_core::flow::login::WatchCheckArgs),
     Version,
@@ -165,6 +167,7 @@ fn run(command: &Command) -> Exit {
         Command::Whoami(a) => flow::login::run_whoami(&world, a),
         Command::TokenCreate(a) => flow::login::run_token_create(&world, a),
         Command::TeamAdd(a) => flow::login::run_team_add(&world, a),
+        Command::Invite(a) => flow::login::run_invite(&world, a),
         Command::Help(text) => Exit {
             code: flow::EXIT_PASS,
             stdout: (*text).to_string(),
@@ -210,6 +213,7 @@ fn parse(args: &[String]) -> Result<Command, String> {
         "whoami" => login_cmd::parse_server(rest, "whoami").map(Command::Whoami),
         "token" => login_cmd::parse_token(rest).map(Command::TokenCreate),
         "team" => login_cmd::parse_team(rest).map(Command::TeamAdd),
+        "invite" => login_cmd::parse_invite(rest).map(Command::Invite),
         "watch" if rest.first().is_some_and(|a| a == "check") => {
             login_cmd::parse_watch_check(&rest[1..]).map(Command::WatchCheck)
         }

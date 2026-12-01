@@ -84,6 +84,9 @@ pub struct TeamAddArgs {
     pub login: String,
 }
 
+/// `vibecheck invite`: the same shape as `team add`.
+pub type InviteArgs = TeamAddArgs;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WatchCheckArgs {
     pub server: Option<String>,
@@ -151,6 +154,10 @@ pub fn run_watch_check(w: &World, args: &WatchCheckArgs) -> Exit {
 
 pub fn run_team_add(w: &World, args: &TeamAddArgs) -> Exit {
     finish(w, team_add(w, args))
+}
+
+pub fn run_invite(w: &World, args: &InviteArgs) -> Exit {
+    finish(w, invite(w, args))
 }
 
 fn finish(w: &World, result: Result<Exit, Stop>) -> Exit {
@@ -435,6 +442,32 @@ fn team_add(w: &World, args: &TeamAddArgs) -> Result<Exit, Stop> {
         Ok(pass(format!(
             "added @{login} to team {team} on {url} as a member; they join by running \
              `vibecheck login --server {url} --team {team}`\n"
+        )))
+    })
+}
+
+/// While a team server is invite only, the people who run it invite others
+/// by GitHub login; the server refuses anyone else.
+fn invite(w: &World, args: &InviteArgs) -> Result<Exit, Stop> {
+    let all = load(w)?;
+    let url = pick_server(&all, args.server.as_deref())?;
+    let login = check_login(&args.login)?;
+    let token = token_for(w, &url)?;
+    with_work(w, Some(&token), |s| {
+        let request = json!({ "login": login });
+        let target = format!("{url}/v1/invites");
+        let (status, body) = call(w, s, "invite", "POST", &target, Some(&request))?;
+        if !(200..300).contains(&status) {
+            return Ok(refused(&format!("to invite @{login}"), status, &body));
+        }
+        if json_of(&body)?["already"] == true {
+            return Ok(pass(format!(
+                "@{login} was already invited to {url}; nothing changed\n"
+            )));
+        }
+        Ok(pass(format!(
+            "invited @{login} to {url}; they sign in with GitHub on the web app, or by \
+             running `vibecheck login --server {url}`\n"
         )))
     })
 }
