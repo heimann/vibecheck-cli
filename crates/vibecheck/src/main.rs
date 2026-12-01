@@ -73,7 +73,7 @@ const USAGE: &str = "usage:
   vibecheck watch <export url> [--environment production] [--ref main] [--every <minutes>] [--export-token-file <file>] [--server <url>]
                    the team's owner has the team server check a running app's signed records against the claims
   vibecheck watch check [<app>] [--server <url>]   checks a watched app now: live use and outside checks, on the team server
-  vibecheck adopt [--replay <n>] [--replay-commit <sha>]... [--need <n>] [--runs <n>] [--repo <owner/name>] [--main <branch>]
+  vibecheck adopt [--replay <n>] [--replay-commit <sha>]... [--replay-again] [--need <n>] [--runs <n>] [--repo <owner/name>] [--main <branch>]
                   [--matrix <key=value>]... [--gate [--vibecheck-rev <commit>]] [--no-github] [--json]
                    from CI to vibecheck: read .github/workflows, write the checks, compare both, say what can switch off
   vibecheck review [--base <ref>] [--head <ref>] [--session <id>] [--max-mutants <n>]
@@ -601,6 +601,7 @@ fn parse_adopt(rest: &[String]) -> Result<vibecheck_adopt::run::AdoptArgs, Strin
         repo: None,
         replay: 0,
         commits: Vec::new(),
+        again: false,
         need: DEFAULT_NEED,
         runs: DEFAULT_RUNS,
         gate: false,
@@ -618,6 +619,7 @@ fn parse_adopt(rest: &[String]) -> Result<vibecheck_adopt::run::AdoptArgs, Strin
         match arg.as_str() {
             "--replay" => a.replay = count(&mut it, arg, MAX_REPLAYS)?,
             "--replay-commit" => a.commits.push(full_commit(&mut it, a.commits.len())?),
+            "--replay-again" => a.again = true,
             "--need" => a.need = count(&mut it, arg, MAX_NEED)?.max(1),
             "--runs" => a.runs = count(&mut it, arg, MAX_RUNS)?.max(1),
             "--repo" => a.repo = Some(take_value(&mut it, arg)?.into()),
@@ -654,6 +656,11 @@ fn parse_adopt(rest: &[String]) -> Result<vibecheck_adopt::run::AdoptArgs, Strin
         || a.vibecheck_rev.as_deref().is_some_and(|r| !plain(r))
     {
         return Err("adopt: --main and --vibecheck-rev take a plain branch or commit name".into());
+    }
+    if a.again && a.commits.is_empty() {
+        return Err(
+            "adopt: --replay-again goes with --replay-commit, naming the replays to redo".into(),
+        );
     }
     if a.vibecheck_rev.is_some() && !a.gate {
         return Err("adopt: --vibecheck-rev goes with --gate".into());

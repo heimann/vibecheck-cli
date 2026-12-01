@@ -40,8 +40,14 @@ fn run(repo: &Path, args: &[&str], env: &[(&str, &str)], input: Option<&[u8]>) -
 
 impl Host for RealHost {
     fn github(&self, path: &str) -> Fallible<Vec<u8>> {
-        let out = Command::new("gh")
-            .args(["api", "-H", "Accept: application/vnd.github+json", path])
+        let mut gh = Command::new("gh");
+        gh.args(["api", "-H", "Accept: application/vnd.github+json"]);
+        // A CI job's log is coloured; gh prints it only when told to.
+        if path.ends_with("/logs") {
+            gh.arg("--allow-escape-sequences");
+        }
+        let out = gh
+            .arg(path)
             .stdin(Stdio::null())
             .output()
             .map_err(|e| format!("cannot run the GitHub CLI (gh): {e}"))?;

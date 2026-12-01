@@ -7,7 +7,7 @@
 //! step that can decide the result has a vibecheck step that runs it.
 
 use crate::github::{CiJob, CiRun};
-use crate::translate::{Fate, JobPlan, Role};
+use crate::translate::{Fate, JobPlan, Role, StepPlan};
 
 /// One vibecheck step as its run recorded it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -143,6 +143,10 @@ pub struct Skipped {
     pub commit: String,
     pub workflow: String,
     pub job: String,
+    /// CI's result for the job, as CI words it, such as `failure`.
+    pub ci: String,
+    /// Whether vibecheck's run there passed every step.
+    pub vc_passed: bool,
     pub why: String,
 }
 
@@ -175,6 +179,11 @@ pub fn compare(s: &Sample) -> (Vec<Comparison>, Vec<Skipped>) {
                 commit: s.run.head_sha.clone(),
                 workflow: s.run.workflow_path.clone(),
                 job: job.name.clone(),
+                ci: job
+                    .conclusion
+                    .clone()
+                    .unwrap_or_else(|| "did not finish".into()),
+                vc_passed: s.vc.steps.iter().all(|v| v.ok),
                 why,
             }),
             None => {}
@@ -472,7 +481,9 @@ fn compare_job(s: &Sample, job: &CiJob) -> Option<Result<Comparison, String>> {
     } else {
         Outcome::Fail
     };
-
+    if let Some(why) = ci_failed_off_the_checks(job, plan, vc_fail.is_empty()) {
+        return Some(Err(why));
+    }
     let same_failure = ci == Outcome::Fail
         && vc == Outcome::Fail
         && ci_failed_step.is_some_and(|n| vc_fail.iter().any(|(m, _)| *m == n));
@@ -539,6 +550,73 @@ fn failed_apart(
             vc_fail.iter().map(|(_, s)| s.as_str()).collect::<Vec<_>>().join(", ")
         )
     })
+}
+
+/// The parts of the step CI's job failed at: one, or one per line a
+/// step hands a runner script.
+fn failed_parts<'a>(job: &CiJob, plan: &'a JobPlan) -> Vec<&'a StepPlan> {
+    let n = failed_step(job, plan).map_or(0, |(n, _)| n);
+    plan.steps
+        .iter()
+        .filter(|p| n > 0 && p.number == n)
+        .collect()
+}
+
+fn is_check(p: &&StepPlan) -> bool {
+    matches!(p.fate, Fate::Check(_))
+}
+
+/// CI's job failed at a step that runs a check beside setup, such as a
+/// runner script building dependencies in parallel with a compile: only
+/// its log tells which part failed.
+pub fn needs_ci_log(job: &CiJob, plan: &JobPlan) -> bool {
+    let parts = failed_parts(job, plan);
+    parts.iter().any(is_check) && !parts.iter().all(is_check)
+}
+
+/// Why a run where CI failed and vibecheck passed says nothing either
+/// way: CI failed at a step that is no check vibecheck runs, such as one
+/// setting up CI's own machine, or, at a step running setup beside a
+/// check, its log names only a setup part as failing. `None` when CI may
+/// have failed at a check: then vibecheck passing it contradicts CI.
+fn ci_failed_off_the_checks(job: &CiJob, plan: &JobPlan, vc_passed: bool) -> Option<String> {
+    if !vc_passed || job.conclusion.as_deref() != Some("failure") {
+        return None;
+    }
+    let parts = failed_parts(job, plan);
+    if parts.is_empty() || parts.iter().all(is_check) {
+        return None;
+    }
+    let label = |p: &&StepPlan| {
+        p.display
+            .rsplit(" / ")
+            .next()
+            .unwrap_or("")
+            .trim()
+            .to_lowercase()
+    };
+    let named = |p: &&StepPlan| {
+        let l = label(p);
+        !l.is_empty() && job.failed_lines.iter().any(|f| f.contains(&l))
+    };
+    let what = if !parts.iter().any(is_check) {
+        "no check vibecheck runs".to_string()
+    } else {
+        let (checks, setup): (Vec<&StepPlan>, Vec<&StepPlan>) =
+            parts.iter().copied().partition(is_check);
+        let failed: Vec<String> = setup.iter().filter(|p| named(p)).map(label).collect();
+        if failed.is_empty() || checks.iter().any(named) {
+            return None;
+        }
+        format!(
+            "whose log says only its setup part {} failed, not the check vibecheck runs",
+            failed.join(", ")
+        )
+    };
+    Some(format!(
+        "CI failed at {}, {what}; vibecheck passed every check it mirrors, so the run counts neither way",
+        failed_at(job, plan)
+    ))
 }
 
 /// CI's job failed at a step vibecheck runs as a check, so a replay of it
@@ -630,6 +708,9 @@ pub struct JobReport {
     pub skipped: usize,
     /// The most common reason runs were not compared.
     pub skipped_why: Option<String>,
+    /// Every run, compared or not, newest first, so each can be checked.
+    pub compared: Vec<Comparison>,
+    pub not_compared: Vec<Skipped>,
     pub notes: Vec<String>,
 }
 
@@ -702,6 +783,8 @@ pub fn verdicts(
             latest: mine.first().map(|c| (*c).clone()),
             skipped: skips.len(),
             skipped_why: most_common(skips.iter().map(|s| s.why.as_str())),
+            compared: mine.iter().map(|c| (*c).clone()).collect(),
+            not_compared: skips.iter().map(|s| (*s).clone()).collect(),
             notes,
         });
     }
@@ -773,6 +856,7 @@ mod tests {
                     ),
                 })
                 .collect(),
+            failed_lines: Vec::new(),
         }
     }
 
@@ -809,7 +893,7 @@ mod tests {
     #[test]
     fn a_failure_vibecheck_missed_is_a_disagreement_naming_the_step() {
         let (plans, run) = setup();
-        let jobs = [job("failure", Some(3))];
+        let jobs = [job("failure", Some(5))];
         let v = vc(true);
         let (c, _) = compare(&Sample {
             run: &run,
@@ -820,10 +904,23 @@ mod tests {
         assert!(!c[0].agrees());
         assert!(
             c[0].detail
-                .contains("\"step 3\" (a step vibecheck assumes of this machine)"),
+                .contains("CI failed at \"step 5\"; vibecheck passed"),
             "{}",
             c[0].detail
         );
+        // CI failing while setting up its own machine (step 3) or
+        // installing (step 4) counts neither way.
+        for n in [3, 4] {
+            let jobs = [job("failure", Some(n))];
+            let (c, s) = compare(&Sample {
+                run: &run,
+                jobs: &jobs,
+                plans: &plans,
+                vc: &v,
+            });
+            assert!(c.is_empty(), "{c:?}");
+            assert!(s[0].why.contains("counts neither way"), "{}", s[0].why);
+        }
     }
 
     #[test]

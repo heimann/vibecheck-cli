@@ -2,7 +2,8 @@
 
 From a repo's CI to vibecheck, in one command, with evidence for each step.
 
-    vibecheck adopt [--replay <n>] [--replay-commit <sha>]... [--need <n>] [--runs <n>]
+    vibecheck adopt [--replay <n>] [--replay-commit <sha>]... [--replay-again]
+                    [--need <n>] [--runs <n>]
                     [--repo <owner/name>]
                     [--main <branch>] [--matrix <key=value>]...
                     [--gate [--vibecheck-rev <commit>]] [--no-github] [--json]
@@ -143,7 +144,10 @@ Run it in the repo. It:
    asks each CI for its runs of exactly that commit (GitHub's push and merge
    queue runs, GitLab's push and merge request pipelines; CircleCI's API
    can't be asked by commit, so only its recent runs are found). Use it for
-   a failure older than the runs read.
+   a failure older than the runs read. A replay with the same
+   `vibecheck.toml` is kept and not run again; **`--replay-again`** with
+   `--replay-commit` redoes the commits it names, such as after resetting a
+   test database.
 5. **Says, job by job, what to do**, and ends with what is not proven.
 
 ## When a CI job is safe to switch off
@@ -171,9 +175,20 @@ step vibecheck never ran. A *setup* step (installing dependencies, or
 creating and migrating the test database with `mix ecto.create`,
 `ecto.migrate` or `ecto.setup`) that vibecheck did differently, often
 inside the repo's own check, neither makes the job NOT MIRRORED nor
-stops the comparison, because it cannot make the two agree falsely: a
-CI failure there is not one vibecheck had at the same step, so the run
-reads as a disagreement.
+stops the comparison, because it cannot make the two agree falsely.
+
+When CI failed at a step that is no check vibecheck runs (setting up its
+own machine, building dependencies, starting its database) and vibecheck
+passed every check, the run counts neither way: it is not compared, so
+neither does it count toward the runs needed, nor does a CI breakdown block
+switching the job off for good. A step that hands a runner script setup
+and a check side by side is read the same way only when CI's job log names
+only setup parts as failed; otherwise vibecheck passing reads as a
+disagreement.
+
+Each job's lines end with every run, one line each: the commit, both
+results, and whether it agreed, disagreed or why it was not compared
+(`runs` in `--json`), so a count can be checked run by run.
 
 A vibecheck run that could not check the code is not compared either,
 and never counts as a failure both caught or as a disagreement: when one

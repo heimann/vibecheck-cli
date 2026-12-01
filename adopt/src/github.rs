@@ -38,6 +38,9 @@ pub struct CiJob {
     pub conclusion: Option<String>,
     pub url: String,
     pub steps: Vec<CiStepResult>,
+    /// Lines of the job's log that say something failed, read only for a
+    /// job that failed at a step running a check beside setup.
+    pub failed_lines: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -108,6 +111,7 @@ pub fn jobs(bytes: &[u8]) -> Result<Vec<CiJob>, String> {
                         .collect()
                 })
                 .unwrap_or_default(),
+            failed_lines: Vec::new(),
         })
         .collect())
 }

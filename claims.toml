@@ -2574,3 +2574,44 @@ run = "cargo test -p vibecheck --test claim_adopt --locked a_replay_leaves_out_o
 files = ["crates/vibecheck/tests/claim_adopt.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+# Loosens what e1e2a53b7 did, on purpose: there a CI failure at a step that
+# is no check (CI setting up its own machine) with vibecheck passing read as
+# a disagreement, so one runner breakdown blocked switching a job off for
+# good. Such a run now counts neither way; it never counts toward agreeing,
+# so it cannot make a job safe. A failure at a check still disagrees.
+[[claim]]
+id = "adopt-ci-breakdowns-count-neither-way"
+says = "When CI failed at a step that is no check vibecheck runs, such as setting up its own machine, and vibecheck passed every check it mirrors, vibecheck adopt does not compare the run: it is neither a disagreement nor an agreeing run, and the report says so."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked a_ci_breakdown_counts_neither_way"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-lists-every-run-with-its-reason"
+says = "vibecheck adopt's report lists, under each mirrored job, every run it read with vibecheck's run beside it: the commit, CI's and vibecheck's results, and whether it agreed, disagreed or why it was not compared; --json gives the same as runs."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked every_run_is_listed_with_its_result_and_why"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-replay-again-redoes-a-kept-replay"
+says = "vibecheck adopt --replay-commit <sha> --replay-again runs that commit's replay again even when one with the same vibecheck.toml is kept, such as after resetting a test database; without it a kept replay is not redone."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked replay_again_redoes_a_kept_replay"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

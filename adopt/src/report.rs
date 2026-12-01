@@ -136,6 +136,63 @@ fn job_lines(j: &JobReport, out: &mut String) {
             out.push_str(&format!("      note: {n}\n"));
         }
     }
+    if !matches!(j.verdict, Verdict::Keep(_) | Verdict::NotMirrored(_)) {
+        run_lines(j, out);
+    }
+}
+
+fn passed(ok: bool) -> &'static str {
+    if ok {
+        "passed"
+    } else {
+        "failed"
+    }
+}
+
+/// Every run of the job, one line each, so a count can be checked run by
+/// run: the commit, each side's result, and whether it counted.
+fn run_lines(j: &JobReport, out: &mut String) {
+    let mut lines: Vec<(&str, String)> = j
+        .compared
+        .iter()
+        .map(|c| {
+            let counted = if c.agrees() { "agrees" } else { "DISAGREES" };
+            (
+                c.commit.as_str(),
+                format!(
+                    "CI {}, vibecheck {}: {counted}",
+                    passed(c.ci == Outcome::Pass),
+                    passed(c.vc == Outcome::Pass)
+                ),
+            )
+        })
+        .collect();
+    lines.extend(j.not_compared.iter().map(|s| {
+        let ci = match s.ci.as_str() {
+            "success" => "passed",
+            "failure" => "failed",
+            other => other,
+        };
+        (
+            s.commit.as_str(),
+            format!(
+                "CI {ci}, vibecheck's run {}: not compared, {}",
+                if s.vc_passed {
+                    "passed"
+                } else {
+                    "failed a step"
+                },
+                s.why
+            ),
+        )
+    }));
+    if lines.is_empty() {
+        return;
+    }
+    out.push_str("      run by run:\n");
+    for (commit, line) in lines {
+        out.push_str(&format!("        {} {line}\n", short(commit)));
+    }
 }
 
 pub fn not_proven() -> Vec<&'static str> {
@@ -252,7 +309,7 @@ pub fn text(a: &Adoption) -> String {
 fn comparison_json(c: &Comparison) -> Value {
     let o = |x: Outcome| if x == Outcome::Pass { "pass" } else { "fail" };
     json!({"commit": c.commit, "ci": o(c.ci), "vibecheck": o(c.vc), "agrees": c.agrees(), "same_failure": c.same_failure,
-           "ci_url": c.ci_url, "vibecheck_run": c.vc_source, "replayed": c.replay, "detail": c.detail})
+           "ci_url": c.ci_url, "vibecheck_run": c.vc_source, "replayed": c.replay, "detail": c.detail, "compared": true})
 }
 
 pub fn json(a: &Adoption) -> Value {
@@ -270,7 +327,12 @@ pub fn json(a: &Adoption) -> Value {
                    "reasons": reasons, "agree": j.agree, "agree_fail": j.agree_fail, "need": j.need,
                    "disagree": j.disagree.iter().map(comparison_json).collect::<Vec<_>>(),
                    "latest": j.latest.as_ref().map(comparison_json), "not_compared": j.skipped,
-                   "not_compared_why": j.skipped_why, "notes": j.notes})
+                   "not_compared_why": j.skipped_why, "notes": j.notes,
+                   "runs": j.compared.iter().map(comparison_json)
+                       .chain(j.not_compared.iter().map(|s| json!({"commit": s.commit, "ci": s.ci,
+                           "vibecheck": if s.vc_passed { "pass" } else { "fail" },
+                           "compared": false, "why": s.why})))
+                       .collect::<Vec<_>>()})
         })
         .collect();
     let github = match &a.github {

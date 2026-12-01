@@ -44,6 +44,9 @@ pub struct AdoptArgs {
     /// runs of exactly that commit, so a failure older than the runs read
     /// can be compared.
     pub commits: Vec<String>,
+    /// Replay the `commits` again even when a replay of each with this
+    /// vibecheck.toml is kept, such as after resetting a test database.
+    pub again: bool,
     /// Agreeing runs a job needs.
     pub need: usize,
     /// CI runs to read.
@@ -1024,15 +1027,27 @@ fn compare_runs(
             notes.push(format!("compared only the newest {MAX_COMPARED_RUNS} runs"));
             break;
         }
-        let jobs: Vec<CiJob> = match source_for(srcs, r).map(|src| src.jobs(host, r)) {
-            Some(Ok(j)) => j,
-            Some(Err(e)) => {
+        let Some(src) = source_for(srcs, r) else {
+            continue;
+        };
+        let mut jobs: Vec<CiJob> = match src.jobs(host, r) {
+            Ok(j) => j,
+            Err(e) => {
                 notes.push(format!("CI run {}: {e}", r.url));
                 continue;
             }
-            None => continue,
         };
         let plans = plans_at(w, &cx.repo, &r.head_sha, &r.workflow_path, &args.matrix);
+        // Only a job that failed at a step running a check beside setup
+        // needs its log, to tell which part failed.
+        for j in &mut jobs {
+            if plans
+                .iter()
+                .any(|p| p.ci_name == j.name && compare::needs_ci_log(j, p))
+            {
+                j.failed_lines = src.failed_lines(host, j);
+            }
+        }
         let (c, s) = compare::compare(&compare::Sample {
             run: r,
             jobs: &jobs,
@@ -1253,7 +1268,7 @@ fn pick_replays<'a>(
     cx: &Context,
     srcs: &[Source],
     comparable: &[&JobPlan],
-    (n, commits, config): (usize, &[String], &[u8]),
+    (n, commits, again, config): (usize, &[String], bool, &[u8]),
     runs: &[&'a CiRun],
 ) -> (Vec<&'a CiRun>, Vec<String>) {
     let mut problems = Vec::new();
@@ -1299,6 +1314,7 @@ fn pick_replays<'a>(
             vibecheck_run(w, host, cx, &cx.trust, &r.head_sha),
             Ok(Some(_))
         ) && !stale_replay(w, &cx.repo, &r.head_sha, config)
+            && !(again && commits.contains(&r.head_sha))
         {
             continue;
         }
@@ -1431,7 +1447,7 @@ fn replay(
         cx,
         srcs,
         comparable,
-        (args.replay, &args.commits, &config),
+        (args.replay, &args.commits, args.again, &config),
         runs,
     );
     for r in picked {

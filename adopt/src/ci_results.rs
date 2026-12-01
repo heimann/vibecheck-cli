@@ -257,6 +257,33 @@ impl Source {
         }
     }
 
+    /// The lines of a failed GitHub job's log that say something failed,
+    /// lower-cased; empty for other CIs or when the log can't be read.
+    pub fn failed_lines(&self, host: &dyn Host, job: &CiJob) -> Vec<String> {
+        let Source::GitHub(slug) = self else {
+            return Vec::new();
+        };
+        let Some(id) = job
+            .url
+            .rsplit("/job/")
+            .next()
+            .filter(|i| i.bytes().all(|b| b.is_ascii_digit()) && !i.is_empty())
+        else {
+            return Vec::new();
+        };
+        let Ok(log) = host.github(&format!("repos/{slug}/actions/jobs/{id}/logs")) else {
+            return Vec::new();
+        };
+        if log.len() as u64 > MAX_CI_LOG_BYTES {
+            return Vec::new();
+        }
+        String::from_utf8_lossy(&log)
+            .lines()
+            .map(|l| plain(l).to_lowercase())
+            .filter(|l| l.contains("fail"))
+            .collect()
+    }
+
     /// The jobs of one run, each failed one with the step it failed at
     /// when its CI says.
     pub fn jobs(&self, host: &dyn Host, run: &CiRun) -> Result<Vec<CiJob>, String> {
@@ -374,6 +401,7 @@ pub fn gitlab_jobs(bytes: &[u8]) -> Result<Vec<CiJob>, String> {
                 conclusion: Some(conclusion),
                 url: j["web_url"].as_str().unwrap_or("").to_string(),
                 steps: Vec::new(),
+                failed_lines: Vec::new(),
             }
         })
         .collect())
@@ -513,6 +541,7 @@ pub fn circle_jobs(bytes: &[u8], vcs: &str, slug: &str) -> Result<Vec<CiJob>, St
                 conclusion: Some(conclusion),
                 url: format!("https://circleci.com/{short}/{slug}/{num}"),
                 steps: Vec::new(),
+                failed_lines: Vec::new(),
             }
         })
         .collect())

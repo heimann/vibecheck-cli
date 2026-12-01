@@ -7,7 +7,8 @@
 //! `adopt-compares-gitlab-merge-request-pipelines`, `adopt-uses-circlecis-job-names`
 //! `adopt-agents-run-tests-the-repos-way`, `adopt-keeps-a-repos-own-agent-instructions`,
 //! `adopt-follows-the-scripts-ci-runs-checks-through`, `adopt-claim-tests-run-whole-not-one-partition`
-//! and `adopt-next-steps-say-the-gate-waits-for-a-claim`
+//! `adopt-next-steps-say-the-gate-waits-for-a-claim`, `adopt-ci-breakdowns-count-neither-way`,
+//! `adopt-lists-every-run-with-its-reason` and `adopt-replay-again-redoes-a-kept-replay`
 //! (claims.toml). A scratch repo with a GitHub Actions workflow, and a fake
 //! `gh` on PATH that answers GitHub's API from files the test writes, so
 //! CI's results are whatever each test says they were.
@@ -1820,5 +1821,109 @@ fn agents_learn_how_this_repo_runs_its_tests() {
     assert!(
         agents.contains("runs its tests as `MIX_ENV=test mise exec -- mix test --cover`"),
         "CLAIM-FAILED: AGENTS.md does not tell agents how this repo runs its tests:\n{agents}\n{text}"
+    );
+}
+
+#[test]
+fn a_ci_breakdown_counts_neither_way() {
+    let r = Repo::new("breakdown");
+    let _ = r.vc(&["adopt", "--no-github"]);
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let good = r.git(&["rev-parse", "HEAD"]);
+    let machine = r.commit("ok\nagain\n");
+    // CI's own machine broke (its cache step failed) on code whose tests
+    // pass; vibecheck passes them.
+    r.ci_said(&[(&machine, "failure@cache"), (&good, "success")]);
+    let (_, text) = r.vc(&["adopt", "--replay-commit", &machine, "--need", "1"]);
+    assert!(
+        !text.contains("DISAGREES")
+            && line_for(&text, "Unit tests").contains("[~] NOT YET")
+            && text.contains("counts neither way"),
+        "CLAIM-FAILED: CI breaking on its own machine counted against vibecheck:\n{text}"
+    );
+}
+
+#[test]
+fn every_run_is_listed_with_its_result_and_why() {
+    let r = Repo::new("byrun");
+    let _ = r.vc(&["adopt", "--no-github"]);
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let good = r.git(&["rev-parse", "HEAD"]);
+    let bad = r.commit("broken\n");
+    let machine = r.commit("ok\nagain\n");
+    r.ci_said(&[
+        (&machine, "failure@cache"),
+        (&bad, "failure"),
+        (&good, "success"),
+    ]);
+    let (_, text) = r.vc(&[
+        "adopt",
+        "--replay-commit",
+        &machine,
+        "--replay-commit",
+        &bad,
+        "--replay-commit",
+        &good,
+        "--need",
+        "1",
+    ]);
+    let (_, json) = r.vc(&["adopt", "--json", "--need", "1"]);
+    let run = |c: &str| {
+        text.lines()
+            .find(|l| l.trim_start().starts_with(&c[..7]))
+            .unwrap_or("(no line)")
+            .to_string()
+    };
+    assert!(
+        text.contains("run by run:")
+            && run(&good).contains("CI passed, vibecheck passed: agrees")
+            && run(&bad).contains("CI failed, vibecheck failed: agrees")
+            && run(&machine).contains("not compared, CI failed at \"Run actions/cache@v4\"")
+            && json.contains("\"runs\":"),
+        "CLAIM-FAILED: the report does not say, run by run, what each side did and why:\n{text}\n--- json ---\n{json}"
+    );
+}
+
+#[test]
+fn replay_again_redoes_a_kept_replay() {
+    let r = Repo::new("redo");
+    // A setup step reading state outside the repo, as a test database is:
+    // dirty, it fails.
+    let dirty = r.root.join("dirty-db");
+    std::fs::write(&dirty, "left over\n").unwrap();
+    let _ = r.vc(&["adopt", "--no-github"]);
+    let config = std::fs::read_to_string(r.repo().join("vibecheck.toml")).unwrap();
+    r.write(
+        "vibecheck.toml",
+        &format!(
+            "{config}\n[[setup]]\nrun = \"test ! -e {}\"\n",
+            dirty.display()
+        ),
+    );
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let good = r.git(&["rev-parse", "HEAD"]);
+    let bad = r.commit("broken\n");
+    r.ci_said(&[(&bad, "failure"), (&good, "success")]);
+    let (_, first) = r.vc(&["adopt", "--replay-commit", &bad, "--need", "1"]);
+    // The database reset: without --replay-again the kept replay stands.
+    std::fs::remove_file(&dirty).unwrap();
+    let (_, kept) = r.vc(&["adopt", "--replay-commit", &bad, "--need", "1"]);
+    let (_, again) = r.vc(&[
+        "adopt",
+        "--replay-commit",
+        &bad,
+        "--replay-again",
+        "--need",
+        "1",
+    ]);
+    assert!(
+        first.contains("setup failed")
+            && kept.contains("setup failed")
+            && again.contains("again with this vibecheck.toml")
+            && again.contains("runs agree (1 of them a failure both caught)"),
+        "CLAIM-FAILED: a kept replay could not be redone:\n--- first ---\n{first}\n--- kept ---\n{kept}\n--- again ---\n{again}"
     );
 }
