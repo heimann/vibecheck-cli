@@ -1181,7 +1181,7 @@ fn pick_replays<'a>(
     cx: &Context,
     srcs: &[Source],
     comparable: &[&JobPlan],
-    (n, commits): (usize, &[String]),
+    (n, commits, config): (usize, &[String], &[u8]),
     runs: &[&'a CiRun],
 ) -> Vec<&'a CiRun> {
     let mut order: Vec<&CiRun> = runs.to_vec();
@@ -1219,12 +1219,21 @@ fn pick_replays<'a>(
         if matches!(
             vibecheck_run(w, host, cx, &cx.trust, &r.head_sha),
             Ok(Some(_))
-        ) {
+        ) && !stale_replay(w, &cx.repo, &r.head_sha, config)
+        {
             continue;
         }
         picked.push(r);
     }
     picked
+}
+
+/// The commit's replay ran another vibecheck.toml than `config`, so it
+/// says nothing about the checks as they are now: it is replayed again.
+fn stale_replay(w: &World, repo: &Path, commit: &str, config: &[u8]) -> bool {
+    let kept = replay_dir(repo, commit).join("vibecheck.toml");
+    w.fs.read(&kept, MAX_CONFIG_BYTES)
+        .is_ok_and(|old| old != config)
 }
 
 /// What a replay of the run can show, best first: 1 when a job vibecheck
@@ -1265,9 +1274,16 @@ fn replay_one(
         config,
     )?;
     let dir = replay_dir(&cx.repo, commit);
+    // A replay with an earlier vibecheck.toml is replaced; git history
+    // keeps it.
+    let again = w.fs.exists(&dir)?;
+    if again {
+        w.fs.remove_dir_all(&dir)?;
+    }
     w.proc.stderr_line(&format!(
-        "vibecheck adopt: replaying CI's commit {} with this vibecheck.toml",
-        &commit[..12]
+        "vibecheck adopt: replaying CI's commit {}{} with this vibecheck.toml",
+        &commit[..12],
+        if again { " again" } else { "" }
     ));
     let exit = verify::run(
         w,
@@ -1336,7 +1352,7 @@ fn replay(
         cx,
         srcs,
         comparable,
-        (args.replay, &args.commits),
+        (args.replay, &args.commits, &config),
         runs,
     ) {
         match replay_one(w, host, cx, args, &r.head_sha, &config) {

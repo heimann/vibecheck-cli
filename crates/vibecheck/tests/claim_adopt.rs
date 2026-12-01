@@ -334,6 +334,36 @@ fn replays_skip_failures_on_cis_own_machine() {
     );
 }
 
+#[test]
+fn a_replay_runs_again_when_vibecheck_toml_changed() {
+    let r = Repo::new("again");
+    let _ = r.vc(&["adopt", "--no-github"]);
+    // A setup step that fails on every commit: replays say nothing.
+    let config = std::fs::read_to_string(r.repo().join("vibecheck.toml")).unwrap();
+    r.write(
+        "vibecheck.toml",
+        &format!("{config}\n[[setup]]\nrun = \"false\"\n"),
+    );
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let good = r.git(&["rev-parse", "HEAD"]);
+    let bad = r.commit("broken\n");
+    r.ci_said(&[(&bad, "failure"), (&good, "success")]);
+    let (_, first) = r.vc(&["adopt", "--replay-commit", &bad, "--need", "1"]);
+    // The setup step fixed: the replay of `bad` runs again and now
+    // catches the failure CI caught.
+    r.write("vibecheck.toml", &config);
+    r.git(&["commit", "-qam", "fix setup"]);
+    let (_, second) = r.vc(&["adopt", "--replay-commit", &bad, "--need", "1"]);
+    assert!(
+        first.contains("setup failed")
+            && second.contains("1 run agrees (1 of them a failure both caught)")
+            && second.contains("again with this vibecheck.toml"),
+        "CLAIM-FAILED: a replay made with an earlier vibecheck.toml was not run again:\n\
+         --- first ---\n{first}\n--- second ---\n{second}"
+    );
+}
+
 /// A hand-written vibecheck.toml whose only check runs `run`.
 fn hand_written(r: &Repo, run: &str) {
     r.write(

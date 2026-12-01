@@ -2484,3 +2484,15 @@ run = "cargo test -p vibecheck --test claim_adopt --locked replays_skip_failures
 files = ["crates/vibecheck/tests/claim_adopt.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "adopt-replays-again-when-vibecheck-toml-changed"
+says = "When the vibecheck.toml kept with a commit's replay differs from the committed one, vibecheck adopt treats that replay as out of date: a --replay or --replay-commit that picks the commit replays it again with the current vibecheck.toml and compares that run, so fixing a setup step lets a run that said nothing count."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked a_replay_runs_again_when_vibecheck_toml_changed"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
