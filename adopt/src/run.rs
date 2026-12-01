@@ -1114,10 +1114,9 @@ fn side_by_side(
     let done: Vec<&CiRun> = runs.iter().filter(|r| r.conclusion.is_some()).collect();
     let cx = evidence::context(w, repo, trust.clone());
     let replayed = if args.replay > 0 || !args.commits.is_empty() {
-        let comparable: Vec<String> = plans
+        let comparable: Vec<&JobPlan> = plans
             .iter()
             .filter(|p| p.role == Role::MergeCheck && p.gaps().is_empty())
-            .map(|p| p.ci_name.clone())
             .collect();
         replay(w, host, &cx, (&srcs, &comparable), args, &done, notes)?
     } else {
@@ -1171,20 +1170,21 @@ fn committed_config(w: &World, repo: &Path) -> Result<Option<Vec<u8>>, Stop> {
     Ok(committed.filter(|_| !dirty))
 }
 
-/// CI's commits with no vibecheck run yet, failures first, fetched when
-/// this clone lacks them.
+/// CI's commits with no vibecheck run yet, fetched when this clone lacks
+/// them: the commits asked for first, then failures at a check vibecheck
+/// runs, then passes. A failure on CI's own machine, before any check
+/// ran, can never be a failure both caught, so it is replayed only when
+/// asked for.
 fn pick_replays<'a>(
     w: &World,
     host: &dyn Host,
     cx: &Context,
     srcs: &[Source],
-    comparable: &[String],
+    comparable: &[&JobPlan],
     (n, commits): (usize, &[String]),
     runs: &[&'a CiRun],
 ) -> Vec<&'a CiRun> {
-    let mut picked: Vec<&CiRun> = Vec::new();
     let mut order: Vec<&CiRun> = runs.to_vec();
-    // The commits asked for first, then CI's failures.
     order.sort_by_key(|r| {
         (
             !commits.contains(&r.head_sha),
@@ -1194,18 +1194,24 @@ fn pick_replays<'a>(
     let want = n
         .saturating_add(commits.len())
         .min(crate::limits::MAX_REPLAYS);
-    // Each candidate costs one API call; stop after a bounded number.
-    let mut looked = 0;
-    for r in order {
-        if picked.len() == want || looked == want.saturating_mul(4) {
+    // Each candidate costs one API call; look at a bounded number.
+    let mut ranked: Vec<(u8, &CiRun)> = Vec::new();
+    for r in order.into_iter().take(want.saturating_mul(4)) {
+        if ranked.iter().any(|(_, p)| p.head_sha == r.head_sha) {
+            continue;
+        }
+        let asked = commits.contains(&r.head_sha);
+        match replay_rank(host, srcs, comparable, r) {
+            Some(_) if asked => ranked.push((0, r)),
+            Some(rank) if rank < 3 => ranked.push((rank, r)),
+            _ => {}
+        }
+    }
+    ranked.sort_by_key(|(rank, _)| *rank);
+    let mut picked: Vec<&CiRun> = Vec::new();
+    for (_, r) in ranked {
+        if picked.len() == want {
             break;
-        }
-        if picked.iter().any(|p| p.head_sha == r.head_sha) {
-            continue;
-        }
-        looked += 1;
-        if !has_finished_job(host, srcs, comparable, r) {
-            continue;
         }
         if !is_here(w, &cx.repo, &r.head_sha) && host.fetch_commit(&cx.repo, &r.head_sha).is_err() {
             continue;
@@ -1221,19 +1227,24 @@ fn pick_replays<'a>(
     picked
 }
 
-/// Whether some job vibecheck can compare (`comparable`, by the name
-/// GitHub shows) passed or failed in the run. A run whose jobs were
-/// cancelled or skipped has nothing to compare, even when GitHub calls the
-/// run a failure.
-fn has_finished_job(host: &dyn Host, srcs: &[Source], comparable: &[String], r: &CiRun) -> bool {
-    source_for(srcs, r)
-        .and_then(|src| src.jobs(host, r).ok())
-        .is_some_and(|jobs| {
-            jobs.iter().any(|j| {
-                comparable.contains(&j.name)
-                    && matches!(j.conclusion.as_deref(), Some("success" | "failure"))
-            })
+/// What a replay of the run can show, best first: 1 when a job vibecheck
+/// can compare failed at a step vibecheck checks, 2 when one passed, 3
+/// when they only failed on CI's own machine; `None` when none passed or
+/// failed (cancelled or skipped jobs have nothing to compare, even when
+/// GitHub calls the run a failure).
+fn replay_rank(host: &dyn Host, srcs: &[Source], comparable: &[&JobPlan], r: &CiRun) -> Option<u8> {
+    let jobs = source_for(srcs, r).and_then(|src| src.jobs(host, r).ok())?;
+    jobs.iter()
+        .filter_map(|j| {
+            let plan = comparable.iter().find(|p| p.ci_name == j.name)?;
+            match j.conclusion.as_deref() {
+                Some("failure") if crate::compare::failed_at_a_check(j, plan) => Some(1),
+                Some("success") => Some(2),
+                Some("failure") => Some(3),
+                _ => None,
+            }
         })
+        .min()
 }
 
 /// Runs vibecheck on one CI commit plus `config`; the directory to
@@ -1306,7 +1317,7 @@ fn replay(
     w: &World,
     host: &dyn Host,
     cx: &Context,
-    (srcs, comparable): (&[Source], &[String]),
+    (srcs, comparable): (&[Source], &[&JobPlan]),
     args: &AdoptArgs,
     runs: &[&CiRun],
     notes: &mut Vec<String>,

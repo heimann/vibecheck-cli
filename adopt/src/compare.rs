@@ -406,6 +406,19 @@ fn failed_apart(
     })
 }
 
+/// CI's job failed at a step vibecheck runs as a check, so a replay of it
+/// can show a failure both caught. A failure on CI's own machine, before
+/// any check ran, never can.
+pub fn failed_at_a_check(job: &CiJob, plan: &JobPlan) -> bool {
+    failed_step(job, plan).is_some_and(|(n, _)| {
+        n > 0
+            && plan
+                .steps
+                .iter()
+                .any(|p| p.number == n && matches!(p.fate, Fate::Check(_)))
+    })
+}
+
 /// The step CI's job failed at, as the job's own step number and the name
 /// CI gave it. GitHub numbers it; GitLab and CircleCI name the command or
 /// step instead, and it is the one step of the job that name matches, or

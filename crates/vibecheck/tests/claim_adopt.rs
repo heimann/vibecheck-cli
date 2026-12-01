@@ -133,6 +133,7 @@ impl Repo {
             let id = 1000 - i;
             // "failure/cancelled": the run failed, its job was cancelled.
             let (conclusion, job_c) = said.split_once('/').unwrap_or((said, said));
+            let conclusion = conclusion.trim_end_matches("@cache");
             list.push(format!(
                 "{{\"id\":{id},\"path\":\".github/workflows/ci.yml\",\"event\":\"push\",\"head_sha\":\"{sha}\",\
                  \"conclusion\":\"{conclusion}\",\"run_attempt\":1,\"html_url\":\"https://github.com/example/app/actions/runs/{id}\"}}"
@@ -276,7 +277,7 @@ fn a_job_is_safe_to_switch_off_only_after_agreeing_runs_including_a_failure() {
 }
 
 #[test]
-fn failures_at_different_steps_are_not_agreement() {
+fn failures_on_cis_machine_neither_agree_nor_use_replays() {
     let r = Repo::new("apart");
     let _ = r.vc(&["adopt", "--no-github"]);
     r.git(&["add", "-A"]);
@@ -285,19 +286,51 @@ fn failures_at_different_steps_are_not_agreement() {
     let bad = r.commit("broken\n");
     let good2 = r.commit("ok\n");
     // CI failed on its own machine (a cache step) before its tests ran;
-    // vibecheck failed the tests.
+    // vibecheck fails the tests there.
     r.ci_said(&[
         (&good2, "success"),
         (&bad, "failure@cache"),
         (&good1, "success"),
     ]);
-    let (_, text) = r.vc(&["adopt", "--replay", "5", "--need", "2"]);
+    let (_, unasked) = r.vc(&["adopt", "--replay", "5", "--need", "2"]);
+    let replays = r.git(&["ls-tree", "-r", "--name-only", "HEAD", ".vibecheck/adopt"]);
+    // Asked for, it is replayed, and still does not agree.
+    let (_, asked) = r.vc(&["adopt", "--replay-commit", &bad, "--need", "2"]);
     assert!(
-        text.contains("2 runs agree (none of them a failure both caught)")
-            && !text.contains("3 runs agree")
-            && text.contains("which CI never reached there")
-            && line_for(&text, "Unit tests").contains("[~] NOT YET"),
-        "CLAIM-FAILED: two failures at different steps counted as agreeing:\n{text}"
+        !replays.contains(&format!(".vibecheck/adopt/{bad}/"))
+            && unasked.contains("2 runs agree (none of them a failure both caught)")
+            && asked.contains("2 runs agree (none of them a failure both caught)")
+            && !asked.contains("3 runs agree")
+            && asked.contains("which CI never reached there")
+            && line_for(&asked, "Unit tests").contains("[~] NOT YET"),
+        "CLAIM-FAILED: a failure on CI's own machine was replayed unasked or counted as agreeing:\n\
+         --- unasked ---\n{unasked}\n--- replays ---\n{replays}\n--- asked ---\n{asked}"
+    );
+}
+
+#[test]
+fn replays_skip_failures_on_cis_own_machine() {
+    let r = Repo::new("pick");
+    let _ = r.vc(&["adopt", "--no-github"]);
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let good = r.git(&["rev-parse", "HEAD"]);
+    let bad = r.commit("broken\n");
+    let machine = r.commit("ok\nagain\n");
+    // Newest first: CI failed on its own machine at `machine`, failed its
+    // tests at `bad`, and passed `good`.
+    r.ci_said(&[
+        (&machine, "failure@cache"),
+        (&bad, "failure"),
+        (&good, "success"),
+    ]);
+    let (_, text) = r.vc(&["adopt", "--replay", "1", "--replay-commit", &good]);
+    let replays = r.git(&["ls-tree", "-r", "--name-only", "HEAD", ".vibecheck/adopt"]);
+    let has = |c: &str| replays.contains(&format!(".vibecheck/adopt/{}", &c[..12]));
+    assert!(
+        has(&good) && has(&bad) && !has(&machine),
+        "CLAIM-FAILED: replays went to a failure on CI's own machine instead of one a check caught:\n\
+         {replays}\n{text}"
     );
 }
 

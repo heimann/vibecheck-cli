@@ -2455,14 +2455,32 @@ files = ["crates/vibecheck/tests/claim_lookup_record_commit.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
+# Replaces adopt-failures-at-different-steps-do-not-agree, whose test let
+# --replay pick a commit CI failed on its own machine. adopt now replays such
+# a commit only when --replay-commit names it (see
+# adopt-replays-pick-runs-that-can-show-something), on purpose. This claim
+# keeps the old case, asked for by name, and adds that it is not replayed
+# unasked.
 [[claim]]
-id = "adopt-failures-at-different-steps-do-not-agree"
-says = "vibecheck adopt counts a run where CI and vibecheck both failed as agreeing only when they failed at the same step; when CI failed at a step before any vibecheck failure and not one vibecheck checks, such as on CI's own machine, the run is not compared, so it never counts toward the runs needed to switch a job off."
+id = "adopt-machine-failures-neither-agree-nor-use-replays"
+says = "vibecheck adopt counts a run where CI and vibecheck both failed as agreeing only when they failed at the same step; a commit CI failed on its own machine, before any step vibecheck checks, is replayed only when --replay-commit names it, and then is not compared, so it never counts toward the runs needed to switch a job off."
 depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
 required_strength = "shown"
 
 [claim.test]
-run = "cargo test -p vibecheck --test claim_adopt --locked failures_at_different_steps_are_not_agreement"
+run = "cargo test -p vibecheck --test claim_adopt --locked failures_on_cis_machine_neither_agree_nor_use_replays"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-replays-pick-runs-that-can-show-something"
+says = "vibecheck adopt --replay replays the commits --replay-commit names first, then CI's failures at a step vibecheck runs as a check, then passes, and never spends a replay on a failure on CI's own machine before any check ran unless that commit is asked for."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked replays_skip_failures_on_cis_own_machine"
 files = ["crates/vibecheck/tests/claim_adopt.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
