@@ -859,7 +859,16 @@ pub fn receipt_trust(raw: &RawRecord, pinned: &[TrustedKey]) -> (Trust, Option<S
         Err(e) => (Trust::SelfSigned, Some(e)),
         Ok(r) => {
             let has = |w: &str| r.ledger_checked.iter().any(|c| c == w);
-            if !(has("producer_signature") && has("outcome_recomputed")) {
+            let disagreed = r
+                .rerun
+                .as_ref()
+                .is_some_and(|(outcome, _)| outcome == "disagrees");
+            if disagreed {
+                // The team server ran it itself and got another result: never
+                // a countersignature, whatever level the reader asks for.
+                let why = "the team server re-ran it and got another result";
+                (Trust::SelfSigned, Some(why.into()))
+            } else if !(has("producer_signature") && has("outcome_recomputed")) {
                 let why = "the receipt does not say the ledger checked the signature and outcome";
                 (Trust::SelfSigned, Some(why.into()))
             } else if r.re_ran() {

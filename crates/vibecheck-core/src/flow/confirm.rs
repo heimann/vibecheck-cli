@@ -70,7 +70,14 @@ pub fn confirm(w: &World, ledger: &str, team: Option<&str>, run: &Run) -> Result
         )));
     }
     let rerun = rerun_of(w, &url, &sha, run, &pinned);
-    let (countersigned, line) = rerun_line(&r.submitter, rerun.as_ref());
+    // Only asked when there is no re-run: whether the team server re-runs
+    // this repo at all. Unknown reads as it might.
+    let reruns_repo = match rerun {
+        None => crate::flow::login::fetch_reruns(w, &url)
+            .map(|list| list.contains(&run.bundle.subject.repo)),
+        Some(_) => None,
+    };
+    let (countersigned, line) = rerun_line(&r.submitter, rerun.as_ref(), reruns_repo);
     Ok(Answer {
         countersigned,
         json: json!({
@@ -108,7 +115,11 @@ fn rerun_of(
 }
 
 /// Whether the run counts, and the line that says so, given its re-run.
-fn rerun_line(team: &str, rerun: Option<&(String, String, bool)>) -> (bool, String) {
+fn rerun_line(
+    team: &str,
+    rerun: Option<&(String, String, bool)>,
+    reruns_repo: Option<bool>,
+) -> (bool, String) {
     let server = format!("team server {team}");
     match rerun {
         Some((_, _, true)) => (
@@ -125,6 +136,12 @@ fn rerun_line(team: &str, rerun: Option<&(String, String, bool)>) -> (bool, Stri
         Some((_, why, false)) => (
             true,
             format!("COUNTERSIGNED by {server}; its re-run could not run: {why}"),
+        ),
+        None if reruns_repo == Some(false) => (
+            true,
+            format!(
+                "COUNTERSIGNED by {server}, not re-run: it doesn't re-run checks for this repo"
+            ),
         ),
         None => (
             true,

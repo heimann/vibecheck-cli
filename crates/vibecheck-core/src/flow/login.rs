@@ -126,6 +126,10 @@ pub struct Saved {
     pub member: Option<String>,
     pub scopes: Vec<String>,
     pub expires_at: Option<String>,
+    /// The repos the team server said at login it re-runs (`GET /v1/rerun`),
+    /// exactly as runs name them; empty when it re-runs none. `None` when
+    /// unknown, which keeps the gate requiring re-run.
+    pub reruns: Option<Vec<String>>,
 }
 
 pub fn run_login(w: &World, args: &LoginArgs) -> Exit {
@@ -218,7 +222,7 @@ fn login(w: &World, args: &LoginArgs) -> Result<Exit, Stop> {
             session_public.as_deref().unwrap_or_default(),
         ),
     })?;
-    let (saved, statement) = match got {
+    let (mut saved, statement) = match got {
         Ok(got) => got,
         Err(refused) => return Ok(refused),
     };
@@ -230,15 +234,54 @@ fn login(w: &World, args: &LoginArgs) -> Result<Exit, Stop> {
             saved.scopes.join(", ")
         )));
     }
+    saved.reruns = fetch_reruns(w, &url);
     let mut all = load(w)?;
     all.insert(url.clone(), saved.clone());
     save(w, &all)?;
     let mut out = format!("Signed in to {url} as {}.\n", describe(&saved));
+    if saved.reruns.as_ref().is_some_and(Vec::is_empty) {
+        out.push_str(&format!(
+            "Team server {} does not re-run checks, so runs it countersigns count as \
+             countersigned, not re-run.\n",
+            saved.team
+        ));
+    }
     if let Some(key) = &session_key {
         out.push_str(&keep_session(w, key, statement.as_ref(), &saved)?);
     }
     out.push_str(&keep_server_key(w, &url, &saved.team, statement.as_ref())?);
     Ok(pass(out))
+}
+
+/// Which repos the team server at `url` re-runs, from its public
+/// `GET /v1/rerun` (`{enabled, repos}`): empty when re-runs are off. Any
+/// failure, odd answer or answer over the limits is `None`, unknown, never
+/// "does not re-run".
+pub fn fetch_reruns(w: &World, url: &str) -> Option<Vec<String>> {
+    let (status, body) = with_work(w, None, |s| {
+        call(w, s, "rerun", "GET", &format!("{url}/v1/rerun"), None)
+    })
+    .ok()?;
+    if status != 200 {
+        return None;
+    }
+    let v = json_of(&body).ok()?;
+    let repos = v["repos"].as_array()?;
+    if repos.len() > crate::limits::MAX_RERUN_REPOS {
+        return None;
+    }
+    let repos = repos
+        .iter()
+        .map(|r| {
+            r.as_str()
+                .filter(|r| r.len() <= crate::limits::MAX_RERUN_REPO_BYTES)
+                .map(str::to_string)
+        })
+        .collect::<Option<Vec<_>>>()?;
+    match v["enabled"].as_bool()? {
+        false => Some(Vec::new()),
+        true => Some(repos),
+    }
 }
 
 /// Saves the team server's public key to the shared `ledger_keys` file, so
@@ -1251,6 +1294,7 @@ fn save(w: &World, all: &BTreeMap<String, Saved>) -> Result<PathBuf, Stop> {
                     "expires_at": s.expires_at,
                     "kind": s.kind,
                     "member": s.member,
+                    "reruns": s.reruns,
                     "scopes": s.scopes,
                     "team": s.team,
                     "token": s.token,
@@ -1320,6 +1364,13 @@ fn parse_token_info(v: &Value, with_token: bool) -> Result<Saved, Stop> {
             _ => text(v, name, 256).map(Some),
         }
     };
+    let reruns = match &v["reruns"] {
+        Value::Array(list) if list.len() <= crate::limits::MAX_RERUN_REPOS => list
+            .iter()
+            .map(|r| r.as_str().map(str::to_string))
+            .collect::<Option<Vec<_>>>(),
+        _ => None,
+    };
     Ok(Saved {
         token,
         token_id: text(v, "token_id", 128)?,
@@ -1328,6 +1379,7 @@ fn parse_token_info(v: &Value, with_token: bool) -> Result<Saved, Stop> {
         member: optional("member")?,
         scopes,
         expires_at: optional("expires_at")?,
+        reruns,
     })
 }
 

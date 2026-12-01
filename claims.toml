@@ -2286,3 +2286,50 @@ run = "cargo test -p vibecheck --test claim_invite --locked"
 files = ["crates/vibecheck/tests/claim_invite.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+# Asked for by the links setup (item 1): dmeh's team server does not re-run
+# checks, by choice, so plain submit always ended in NOT RE-RUN and the
+# signed-in gate was never ready. Agreed with the countersigning thread: no
+# server change; GET /v1/rerun {enabled, repos} says which repos it re-runs.
+
+[[claim]]
+id = "a-team-server-that-never-re-runs-is-countersigned-not-re-run"
+says = "Signed in to a team server whose GET /v1/rerun says it does not re-run this repo, plain vibecheck submit does not wait and ends well saying countersigned, not re-run, and plain gate is ready on countersigned records, saying so; an unknown answer still waits and requires re-run, a re-run that disagreed still fails, and a record whose re-run disagreed never counts as countersigned."
+depends_on = ["crates/vibecheck-core/src/flow/login.rs", "crates/vibecheck-core/src/flow/submit.rs", "crates/vibecheck-core/src/evidence.rs", "crates/vibecheck/src/claims_cmd.rs", "crates/vibecheck/src/main.rs", "gate/**"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_no_rerun_server --locked"
+files = ["crates/vibecheck/tests/claim_no_rerun_server.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# Asked for by the links setup (item 3): the gate said "run vibecheck again"
+# when the only claims in the way were ones only the running app can show.
+
+[[claim]]
+id = "gate-says-a-live-only-claim-needs-the-running-app"
+says = "When a claim with a live-use part and no test has no record of this code, vibecheck gate says it is shown only by the running app and that running vibecheck again cannot show it, instead of telling you to run vibecheck again."
+depends_on = ["gate/core/src/report.rs", "gate/core/src/graph.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_gate_live_and_lookup --locked a_claim_only_the_running_app"
+files = ["crates/vibecheck/tests/claim_gate_live_and_lookup.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+# Asked for by the links setup (item 4): vibecheck <commit> named the change's
+# code commit first, not the commit asked about.
+
+[[claim]]
+id = "lookup-names-the-commit-asked-about-first"
+says = "vibecheck <commit> names the commit asked about on its first line and, when only vibecheck's own commits sit on the change, says on the next line which commit has the same code."
+depends_on = ["crates/vibecheck-core/src/flow/lookup.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_gate_live_and_lookup --locked a_lookup_names_the_commit_asked_about"
+files = ["crates/vibecheck/tests/claim_gate_live_and_lookup.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

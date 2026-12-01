@@ -435,6 +435,16 @@ fn plain_line(id: &str, state: &str, view: &ClaimView) -> (String, Option<String
             )),
         ),
         "weak" => weak_line(id, view),
+        "stale" | "unproven" if view.live_only => (
+            format!(
+                "{id} is shown only by the running app, and there is no live-use record of \
+                 this exact code"
+            ),
+            Some(format!(
+                "running vibecheck again cannot show {id}: give it a test, or add \
+                 vibecheck-runtime records from the app running this code"
+            )),
+        ),
         "stale" => (
             format!("{id} has records only for another version of it or its code"),
             Some("run vibecheck again".into()),

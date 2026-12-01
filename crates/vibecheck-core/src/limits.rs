@@ -74,6 +74,10 @@ pub const LEDGER_TIMEOUT_SECS: u64 = 60;
 pub const MAX_CREDENTIALS_BYTES: u64 = 64 * 1024;
 /// Servers one `credentials.json` keeps a login for.
 pub const MAX_SAVED_LOGINS: usize = 32;
+/// Repos a team server may list as ones it re-runs, and each one's length;
+/// a longer answer reads as unknown.
+pub const MAX_RERUN_REPOS: usize = 256;
+pub const MAX_RERUN_REPO_BYTES: usize = 2048;
 /// A server token, or a GitHub token sent to exchange for one.
 pub const MAX_TOKEN_BYTES: usize = 4096;
 /// A GitHub Actions ID token (a JWT).

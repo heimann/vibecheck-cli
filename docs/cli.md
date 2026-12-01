@@ -133,7 +133,10 @@ Plain `vibecheck submit` sends the run of the change you are on (vibecheck's
 own commits, which change nothing outside `.vibecheck/`, skipped) to the team server you signed in to, waits up to 30
 minutes for it to run the checks again itself, and commits everything the
 team server signed in one commit named for the change. With `--ledger <url>`
-it waits only when given `--wait <secs>`.
+it waits only when given `--wait <secs>`. A team server that says, at its
+public `GET /v1/rerun`, that it does not re-run checks for this repo is not
+waited for: submit ends well with one line saying the run is countersigned,
+not re-run. When that answer can't be read, submit waits as before.
 
 `submit` sends a record and its logs to your team server, checks the
 countersigned receipt it returns, and saves it as `receipt.json` beside the
@@ -153,7 +156,12 @@ step by hand. It takes the key on trust from the team server it signed in to,
 and refuses one that did not sign the login's session. While signed in,
 `claims` and `gate` read that file when no `--ledger-key` is given, and
 plain `vibecheck gate` requires re-run (the team server ran the checks
-itself) and says so; `--require` still picks the level.
+itself) and says so; `--require` still picks the level. Login also saves
+which repos the team server re-runs. When it said it does not re-run this
+repo, plain `gate` requires countersigned instead and says "requiring
+countersigned, not re-run". A record whose re-run got another result never
+counts, at any level. The lookup with `--ledger` says COUNTERSIGNED, not
+re-run, for such a repo.
 
 `vibecheck watch <export url>` has the team server watch a running app:
 every 5 minutes (`--every`) it fetches the app's signed evidence export and

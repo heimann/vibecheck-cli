@@ -39,6 +39,10 @@ pub struct ClaimView {
     /// What is still missing, in plain words. Empty when it holds.
     pub missing: Vec<String>,
     pub not_proven: Vec<String>,
+    /// It has a `[claim.runtime]` part and no test: only live use of the
+    /// exact code that is running can show it.
+    #[serde(skip)]
+    pub live_only: bool,
 }
 
 pub fn state_str(s: ClaimState) -> &'static str {
@@ -374,6 +378,7 @@ fn view(
         not_proven.push("that depends_on lists everything it depends on".to_string());
     }
     ClaimView {
+        live_only: claim.def.test.is_none() && claim.def.runtime.is_some(),
         id: claim.id().to_string(),
         says: claim.def.says.clone(),
         state: String::new(),

@@ -240,11 +240,22 @@ fn lookup(w: &World, args: &LookupArgs) -> Result<Exit, Stop> {
     if let Some(b) = &branch {
         out.push_str(&b.header);
     }
-    out.push_str(&lookup_text(
-        &code_target(w, &cx, &target, &f)?,
-        &f,
-        &earlier,
-    ));
+    // The commit asked about comes first; when only vibecheck's own commits
+    // (records, receipts) sit on the change, the next line names its code.
+    let same = code_target(w, &cx, &target, &f)?;
+    let mut text = lookup_text(&target, &f, &earlier);
+    if same.commit != target.commit {
+        let subject: String = same.info.subject.chars().take(60).collect();
+        let at = text.find('\n').map_or(text.len(), |i| i + 1);
+        text.insert_str(
+            at,
+            &format!(
+                "  same code as {} \"{subject}\" (only .vibecheck/ differs)\n",
+                short(&same.commit)
+            ),
+        );
+    }
+    out.push_str(&text);
     if let Some(a) = &answer {
         let mark = if a.countersigned { "[+]" } else { "[X]" };
         out.push_str(&format!("{mark} {}\n", a.line));

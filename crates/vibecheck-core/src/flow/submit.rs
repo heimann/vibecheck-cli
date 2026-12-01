@@ -213,7 +213,16 @@ fn send(
     let mut exit = accepted(&plan.url, &r, plan.wait_secs.is_some());
     let (said, sent) = send_records(w, plan, bundle, pinned);
     exit.stdout.push_str(&said);
-    if let Some(secs) = plan.wait_secs {
+    let wait = match plan.wait_secs {
+        Some(_) if !reruns_repo(w, plan, bundle, &mut exit.stdout) => {
+            if !r.pinned {
+                exit.code = EXIT_FAIL;
+            }
+            None
+        }
+        wait => wait,
+    };
+    if let Some(secs) = wait {
         exit = wait_rerun(w, plan, bundle, bytes, pinned, secs, exit)?;
         if exit.code == EXIT_PASS {
             exit.stdout.push_str(&rerun_records(w, plan, &sent, pinned));
@@ -536,6 +545,36 @@ fn wait_rerun(
     Ok(rerun_verdict(out, &r, bundle.result))
 }
 
+/// Whether to wait for the team server's re-run of this run: false only when
+/// it says now, at `GET /v1/rerun`, that it does not re-run the run's repo,
+/// and the login did not see it re-run that repo before. Then says so in one
+/// line: the run is countersigned and was not re-run. An unknown answer
+/// waits, as before, and never reads as "does not re-run".
+fn reruns_repo(w: &World, plan: &Plan, bundle: &Attestation, out: &mut String) -> bool {
+    let repo = &bundle.subject.repo;
+    let Some(now) = login::fetch_reruns(w, &plan.url) else {
+        return true;
+    };
+    if now.contains(repo) {
+        return true;
+    }
+    let before = login::load(w)
+        .ok()
+        .and_then(|all| all.get(&plan.url).and_then(|s| s.reruns.clone()));
+    if before.is_some_and(|b| b.contains(repo)) {
+        out.push_str(
+            "warning: the team server re-ran this repo when you signed in and now says it \
+             does not; waiting for its re-run anyway (vibecheck login again to accept that)\n",
+        );
+        return true;
+    }
+    out.push_str(
+        "Not re-run: this team server does not re-run checks for this repo, so the run is \
+         countersigned, not re-run.\n",
+    );
+    false
+}
+
 /// Strict when any ledger key is pinned; otherwise only checks the shape.
 fn check_receipt(
     receipt_bytes: &[u8],
@@ -632,13 +671,13 @@ fn accepted(url: &str, r: &Receipt, waiting: bool) -> Exit {
         s.push_str(": countersigned.\n");
     } else {
         s.push_str(&format!(
-            ".\nwarning: the team server's key is not trusted here, so its countersignature \\
+            ".\nwarning: the team server's key is not trusted here, so its countersignature \
              proves nothing yet; run vibecheck login, or pass --ledger-key (it saves to {LEDGER_KEYS_FILE})\n"
         ));
     }
     if !waiting && !r.re_ran() {
         s.push_str(
-            "not proven: that the checks really ran; countersigned shows only that the team \\
+            "not proven: that the checks really ran; countersigned shows only that the team \
              server received the run. Plain vibecheck submit waits for its re-run.\n",
         );
     }

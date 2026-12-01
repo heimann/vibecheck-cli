@@ -95,8 +95,24 @@ fn settled(w: &World, args: &mut ClaimsArgs) -> Result<(String, Option<String>),
     if args.ledger_key_files.is_empty() && shared.exists() {
         args.ledger_key_files.push(shared);
     }
+    // A team server that said at login it does not re-run this repo never
+    // will: then a countersignature is all it gives, and the gate says so.
+    let repo = origin_repo();
+    let not_rerun = saved
+        .reruns
+        .as_ref()
+        .is_some_and(|list| repo.as_ref().is_some_and(|r| !list.contains(r)));
     match &args.require {
         Some(r) => Ok((r.clone(), None)),
+        None if args.gate && !args.ledger_key_files.is_empty() && not_rerun => Ok((
+            "countersigned".into(),
+            Some(format!(
+                "requiring countersigned, not re-run: team server {} doesn't re-run {}; \
+                 --require changes it\n",
+                saved.team,
+                repo.unwrap_or_default()
+            )),
+        )),
         None if args.gate && !args.ledger_key_files.is_empty() => Ok((
             "re-run".into(),
             Some(format!(
@@ -106,6 +122,18 @@ fn settled(w: &World, args: &mut ClaimsArgs) -> Result<(String, Option<String>),
         )),
         None => Ok(("self-signed".into(), None)),
     }
+}
+
+/// This repo as its runs name it: origin's URL without credentials, as
+/// `vibecheck verify` records it. `None` with no origin.
+fn origin_repo() -> Option<String> {
+    let out = std::process::Command::new("git")
+        .args(["config", "--get", "remote.origin.url"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())?;
+    let url = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    Some(vibecheck_core::flow::verify::strip_credentials(&url))
 }
 
 /// The gate's text with the person's change named under its first line, and
