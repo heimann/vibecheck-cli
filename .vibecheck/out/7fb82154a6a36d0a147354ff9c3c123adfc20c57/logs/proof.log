@@ -1,0 +1,448 @@
++ cargo verus focus -- --no-cheating --output-json --time-expanded   (in crates/vibecheck-result)
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling verus_prettyplease v0.0.0-2026-11-01-0251
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling verus_syn v0.0.0-2026-11-01-0251
+   Compiling syn v2.0.119
+   Compiling synstructure v0.13.2
+   Compiling indexmap v2.14.2
+   Compiling convert_case v0.4.0
+   Compiling vstd v0.0.0-2026-11-22-0344
+   Compiling verus_builtin_macros v0.0.0-2026-11-22-0344
+   Compiling verus_state_machines_macros v0.0.0-2026-11-22-0344
+    Checking verus_builtin v0.0.0-2026-11-22-0344
+    Checking vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-7fb82154a6a3-35ed513a0dd16ea7/crates/vibecheck-result)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 02s
+--- verus --output-json ---
+{
+  "func-details": {
+    "vstd::raw_ptr::ptrs_mut_eq": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::pervasive::strictly_cloned": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::view::impl&%20::view": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vibecheck_result::NewClaim::clone": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::seq::Seq::len": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vibecheck_result::shown_means_shown": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vibecheck_result::Evidence::clone": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::seq::lemma_seq_index_decreases": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::seq::Seq::update": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::function::axiom_fn_mut_call_opens_invariants": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::std_specs::option::impl&%0::arrow_0": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::view::impl&%6::view": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vibecheck_result::all_new_fail_before": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::function::axiom_fn_mut_call_ensures": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::slice::axiom_spec_slice_index": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vibecheck_result::clone_clause_autoderived%": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vibecheck_result::all_new_pass_after": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::std_specs::option::is_none": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vibecheck_result::outcome": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::seq::lemma_seq_update_different": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::slice::spec_slice_index": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::std_specs::option::OptionAdditionalFns::arrow_0": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::std_specs::option::spec_unwrap": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::raw_ptr::impl&%3::view": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::seq::lemma_seq_update_len": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::seq::lemma_seq_ext_equal": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vibecheck_result::passes": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vibecheck_result::any_pass_needs_checks": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::raw_ptr::view_reverse_for_eq_sized": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::pervasive::cloned": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "core::option::impl&%6::clone": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vibecheck_result::StepOutcome::clone": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::slice::spec_slice_update": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "verus_builtin::impl&%17::clone": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::view::impl&%2::view": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vibecheck_result::compute_pass": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vibecheck_result::all_hold": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::slice::impl&%0::view": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "core::clone::impls::impl&%28::clone": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::view::impl&%0::view": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::slice::axiom_slice_ext_equal": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vibecheck_result::compute_outcome": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "core::clone::Clone::clone": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::seq::lemma_seq_update_same": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::std_specs::option::is_some": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vibecheck_result::succeeded": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::slice::SliceAdditionalSpecFns::spec_index": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::slice::lemma_slice_index_decreases": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::raw_ptr::impl&%2::view": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "core::slice::impl&%0::returns_clause_autospec%len": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "core::clone::impls::impl&%10::clone": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::slice::axiom_spec_len": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::view::impl&%8::view": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::seq::impl&%2::spec_index": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::raw_ptr::ptrs_mut_eq_sized": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::function::axiom_fn_mut_call_requires": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::view::View::view": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::slice::axiom_spec_slice_update": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::seq::Seq::index": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "core::clone::impls::impl&%42::clone": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "verus_builtin::impl&%15::clone": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::slice::axiom_slice_has_resolved": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::view::impl&%36::view": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::raw_ptr::view_reverse_for_eq": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::slice::impl&%2::spec_index": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::slice::axiom_slice_decreases_to_seq": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "core::slice::impl&%0::len": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "core::clone::impls::impl&%6::clone": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::seq::lemma_seq_ext_equal_deep": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::view::impl&%26::view": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    },
+    "vstd::slice::spec_slice_len": {
+      "obligation_proof_notes": [],
+      "failed_proof_notes": []
+    }
+  },
+  "verification-results": {
+    "encountered-error": false,
+    "encountered-vir-error": false,
+    "success": true,
+    "verified": 10,
+    "errors": 0,
+    "is-verifying-entire-crate": true
+  },
+  "times-ms": {
+    "verus-build": {
+      "profile": "release",
+      "version": "0.2026.11.22.1ce6a59"
+    },
+    "num-threads": 1,
+    "total": 1679,
+    "estimated-cpu-time": 1679,
+    "rust": {
+      "total": 197,
+      "init-and-types": 53,
+      "trait-conflicts": 81,
+      "compile": 63
+    },
+    "verification": {
+      "total": 1102,
+      "vir": {
+        "total": 717,
+        "hir": 0,
+        "import": 459,
+        "rust-to-vir": 98
+      }
+    },
+    "total-verify": 342,
+    "total-verify-module-times": [
+      {
+        "module": "",
+        "time": 342
+      }
+    ],
+    "air": {
+      "total": 211,
+      "module-times": [
+        {
+          "module": "",
+          "time": 211
+        }
+      ]
+    },
+    "smt": {
+      "total": 61,
+      "smt-init": 0,
+      "rlimit-init": 1851,
+      "smt-init-module-times": [
+        {
+          "module": "",
+          "time": 0,
+          "time-micros": 128,
+          "rlimit": 1851
+        }
+      ],
+      "smt-run": 61,
+      "rlimit-run": 124371,
+      "smt-run-module-times": [
+        {
+          "module": "",
+          "time": 61,
+          "time-micros": 61846,
+          "rlimit": 124371,
+          "function-breakdown": [
+            {
+              "function": "vibecheck_result::compute_pass",
+              "mode:": "exec",
+              "time": 15,
+              "time-micros": 15026,
+              "rlimit": 40755,
+              "success": true
+            },
+            {
+              "function": "vibecheck_result::compute_outcome",
+              "mode:": "exec",
+              "time": 43,
+              "time-micros": 43757,
+              "rlimit": 78015,
+              "success": true
+            },
+            {
+              "function": "vibecheck_result::shown_means_shown",
+              "mode:": "proof",
+              "time": 0,
+              "time-micros": 671,
+              "rlimit": 2886,
+              "success": true
+            },
+            {
+              "function": "vibecheck_result::any_pass_needs_checks",
+              "mode:": "proof",
+              "time": 0,
+              "time-micros": 644,
+              "rlimit": 2601,
+              "success": true
+            },
+            {
+              "function": "vibecheck_result::StepOutcome::clone",
+              "mode:": "exec",
+              "time": 1,
+              "time-micros": 1685,
+              "rlimit": 38,
+              "success": true
+            },
+            {
+              "function": "vibecheck_result::NewClaim::clone",
+              "mode:": "exec",
+              "time": 0,
+              "time-micros": 34,
+              "rlimit": 38,
+              "success": true
+            },
+            {
+              "function": "vibecheck_result::Evidence::clone",
+              "mode:": "exec",
+              "time": 0,
+              "time-micros": 26,
+              "rlimit": 38,
+              "success": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "verus": {
+    "profile": "release",
+    "version": "0.2026.11.22.1ce6a59",
+    "platform": {
+      "os": "linux",
+      "arch": "x86_64"
+    },
+    "toolchain": "1.100.0-x86_64-unknown-linux-gnu (overridden by environment variable RUSTUP_TOOLCHAIN)",
+    "commit": "1ce6a59bd72713cf486a7660097fe5ac57519617"
+  }
+}
+
+--- end verus --output-json ---
