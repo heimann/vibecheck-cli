@@ -1,0 +1,10 @@
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f51f672bcf4c-54a8b9de29bbee3d/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.52s
+     Running tests/claim_plain_screens.rs (target/debug/build/vibecheck/2f344c2320583671/out/claim_plain_screens-2f344c2320583671)
+
+running 1 test
+test a_run_and_its_lookup_on_a_terminal_are_plain_text ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+

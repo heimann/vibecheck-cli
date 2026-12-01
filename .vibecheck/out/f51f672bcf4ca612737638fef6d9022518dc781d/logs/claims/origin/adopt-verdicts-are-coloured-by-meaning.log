@@ -1,0 +1,17 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f51f672bcf4c-54a8b9de29bbee3d-origin-1/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f51f672bcf4c-54a8b9de29bbee3d-origin-1/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f51f672bcf4c-54a8b9de29bbee3d-origin-1/gate/decide)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f51f672bcf4c-54a8b9de29bbee3d-origin-1/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f51f672bcf4c-54a8b9de29bbee3d-origin-1/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f51f672bcf4c-54a8b9de29bbee3d-origin-1/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f51f672bcf4c-54a8b9de29bbee3d-origin-1/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f51f672bcf4c-54a8b9de29bbee3d-origin-1/reviewer)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f51f672bcf4c-54a8b9de29bbee3d-origin-1/crates/vibecheck)
+error: couldn't read `crates/vibecheck/tests/../../../github/vibecheck.yml`: No such file or directory (os error 2)
+   --> crates/vibecheck/tests/claim_adopt.rs:424:9
+    |
+424 |         include_str!("../../../github/vibecheck.yml"),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: could not compile `vibecheck` (test "claim_adopt") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
