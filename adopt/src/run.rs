@@ -675,6 +675,16 @@ fn next_steps(w: &World, repo: &Path, args: &AdoptArgs, a: &Adoption) -> Result<
         ));
     }
     next.push("Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.".into());
+    let claims = read_text(
+        w,
+        &repo.join("claims.toml"),
+        vibecheck_core::limits::MAX_CLAIMS_BYTES,
+    )?;
+    if claims
+        .is_none_or(|t| vibecheck_core::claims::parse(t.as_bytes()).is_ok_and(|c| c.is_empty()))
+    {
+        next.push("Until claims.toml has a claim that holds, `vibecheck gate` reads NOT READY, so merges cannot be gated on vibecheck yet: the first claim, with a test that fails on the old code, is what makes it ready.".into());
+    }
     Ok(next)
 }
 

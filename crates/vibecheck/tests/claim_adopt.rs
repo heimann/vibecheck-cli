@@ -5,7 +5,9 @@
 //! `adopt-database-setup-does-not-block-comparing`, `adopt-counts-failures-in-jobs-with-services`,
 //! `adopt-setup-crashes-are-not-evidence`, `adopt-compares-gitlab-and-circleci-results`,
 //! `adopt-compares-gitlab-merge-request-pipelines`, `adopt-uses-circlecis-job-names`
-//! `adopt-agents-run-tests-the-repos-way` and `adopt-keeps-a-repos-own-agent-instructions`
+//! `adopt-agents-run-tests-the-repos-way`, `adopt-keeps-a-repos-own-agent-instructions`,
+//! `adopt-follows-the-scripts-ci-runs-checks-through`, `adopt-claim-tests-run-whole-not-one-partition`
+//! and `adopt-next-steps-say-the-gate-waits-for-a-claim`
 //! (claims.toml). A scratch repo with a GitHub Actions workflow, and a fake
 //! `gh` on PATH that answers GitHub's API from files the test writes, so
 //! CI's results are whatever each test says they were.
@@ -800,6 +802,105 @@ fn adopt_adds_no_second_copy_of_a_repos_own_agent_instructions() {
             && text.contains("added only what it leaves out: changes with nothing to show"),
         "CLAIM-FAILED: adopt added more than the instructions leave out:\n\
          {text}\n--- AGENTS.md ---\n{agents}"
+    );
+}
+
+/// A job whose checks run as lines a here-document feeds a runner script,
+/// after a script that only starts CI's database and a step that only
+/// hands a version to CI's setup action, as Sermon's web job does.
+const FED_WORKFLOW: &str = "name: CI\non: [push, pull_request]\njobs:\n  checks:\n    runs-on: ubuntu-latest\n    steps:\n\
+\x20     - uses: actions/checkout@v4\n      - name: Start the database\n        run: ./scripts/ci/start-db.sh\n\
+\x20     - id: versions\n        run: echo \"node=22\" >> \"$GITHUB_OUTPUT\"\n\
+\x20     - uses: actions/setup-node@v4\n        with:\n          node-version: ${{ steps.versions.outputs.node }}\n\
+\x20     - name: Run checks in parallel\n        env:\n          MODE: strict\n        run: |\n\
+\x20         exec ./scripts/ci/run-all.sh 2 <<'CHECKS'\n          Unit: ./check.sh\n\
+\x20         Scratch space: test -n \"$RUNNER_TEMP\" && touch \"$RUNNER_TEMP/x\" && test -f \"$GITHUB_WORKSPACE/status.txt\"\n\
+\x20         CHECKS\n\
+\x20 other:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n\
+\x20     - run: |\n          ./scripts/ci/mystery.sh <<'EOF'\n          ./check.sh\n          EOF\n";
+
+/// Runs each `name: command` line it reads, as Sermon's run-parallel.sh does.
+const RUN_ALL: &str = "#!/usr/bin/env bash\nfailed=0\nwhile IFS= read -r line; do\n\
+\x20 bash -c \"${line#*: }\" || failed=1\ndone\nexit \"$failed\"\n";
+
+/// Only starts CI's database.
+const START_DB: &str = "#!/usr/bin/env bash\n# Start PostgreSQL.\nset -euo pipefail\n\
+if ! systemctl cat postgresql.service >/dev/null 2>&1; then\n  echo \"installing; please wait\"\n\
+\x20 sudo apt-get install -y postgresql-16\nfi\nsudo systemctl start postgresql.service\n\
+major=$(sudo -u postgres psql -tAc 'SHOW server_version_num' | cut -c1-2)\n";
+
+#[test]
+fn adopt_follows_the_scripts_ci_runs_its_checks_through() {
+    use std::os::unix::fs::PermissionsExt;
+    let r = Repo::new("fed");
+    r.write(".github/workflows/ci.yml", FED_WORKFLOW);
+    for (path, text) in [
+        ("scripts/ci/run-all.sh", RUN_ALL),
+        ("scripts/ci/start-db.sh", START_DB),
+        ("scripts/ci/mystery.sh", "#!/bin/sh\ncat\n"),
+    ] {
+        r.write(path, text);
+        std::fs::set_permissions(r.repo().join(path), std::fs::Permissions::from_mode(0o755))
+            .unwrap();
+    }
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "checks through scripts"]);
+    let (_, text) = r.vc(&["adopt", "--no-github"]);
+    let config = std::fs::read_to_string(r.repo().join("vibecheck.toml")).unwrap_or_default();
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let (vcode, verify) = r.vc(&[
+        "verify",
+        "--base",
+        "HEAD~1",
+        "--nothing-to-show",
+        "adopting CI",
+    ]);
+    assert!(
+        line_for(&text, "checks").contains("[~] NOT YET")
+            && config.contains("id = \"unit\"")
+            && config.contains("id = \"scratch-space\"")
+            && text.contains("runs scripts/ci/start-db.sh, which only sets up CI's machine")
+            && text.contains("through $GITHUB_OUTPUT")
+            && line_for(&text, "other").contains("[ ] NOT MIRRORED")
+            && text.contains(
+                "it hands its lines to ./scripts/ci/mystery.sh, which vibecheck could not follow"
+            )
+            && vcode == 0,
+        "CLAIM-FAILED: adopt did not follow the scripts CI runs its checks through (verify exit {vcode}):\n\
+         {text}\n--- vibecheck.toml ---\n{config}\n{verify}"
+    );
+}
+
+#[test]
+fn agents_run_a_claims_test_whole_not_one_partition() {
+    let r = only_ci(
+        "partitions",
+        ".github/workflows/ci.yml",
+        "name: CI\non: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n\
+         \x20     - uses: actions/checkout@v4\n      - run: MIX_ENV=test MIX_TEST_PARTITION=2 mix test --partitions 2\n",
+    );
+    let _ = r.vc(&["adopt", "--no-github"]);
+    let agents = std::fs::read_to_string(r.repo().join("AGENTS.md")).unwrap_or_default();
+    assert!(
+        agents.contains("runs its tests as `MIX_ENV=test mix test`")
+            && !agents.contains("partition"),
+        "CLAIM-FAILED: AGENTS.md tells agents to run a claim's test as one partition:\n{agents}"
+    );
+}
+
+#[test]
+fn adopt_says_the_gate_waits_for_a_first_claim() {
+    let r = Repo::new("first-claim");
+    let (_, text) = r.vc(&["adopt", "--no-github"]);
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let (_, gate) = r.vc(&["gate", "--base", "HEAD~1"]);
+    assert!(
+        text.contains("Until claims.toml has a claim that holds, `vibecheck gate` reads NOT READY")
+            && gate.contains("NOT READY")
+            && gate.contains("no claims yet"),
+        "CLAIM-FAILED: adopt's next steps do not say the gate waits for a first claim:\n{text}\n--- gate ---\n{gate}"
     );
 }
 

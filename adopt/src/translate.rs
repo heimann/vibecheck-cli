@@ -23,6 +23,8 @@ pub enum Fate {
     Outside(String),
     /// Could not be translated; the reason says why.
     Untranslated(String),
+    /// CI does not run it in this job: its condition is false here.
+    Skipped(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -207,6 +209,8 @@ struct Scope<'a> {
     combo: &'a [(String, String)],
     /// The repo's files at the code being planned.
     files: ActionSource<'a>,
+    /// The steps this step runs among: the job's, or a local action's.
+    steps: &'a [CiStep],
 }
 
 /// The matrix combination vibecheck runs: `prefer`'s values where they are
@@ -297,13 +301,7 @@ fn plan_steps(
             notes: Vec::new(),
         });
     }
-    let mut env = w.env.clone();
-    overlay(&mut env, &j.env);
-    if w.provider == crate::workflow::Provider::GitLab {
-        // GitLab hands matrix values to scripts as variables; CircleCI's
-        // are parameters, filled in when the config is read.
-        overlay(&mut env, combo);
-    }
+    let env = job_env(w, j, combo);
     // GitHub numbers steps after "Set up job", and after "Initialize
     // containers" when the job starts services or runs in a container.
     let first = if j.services.is_empty() && j.container.is_none() {
@@ -333,10 +331,11 @@ fn plan_steps(
             inputs: Vec::new(),
             combo,
             files: actions,
+            steps: &j.steps,
         };
         overlay(&mut scope.env, &s.env);
-        if let Some(path) = s.uses.as_deref().filter(|u| u.starts_with("./")) {
-            steps.extend(composite(&scope, s, path, number, actions));
+        if let Some(many) = expanded(&scope, s, number, actions) {
+            steps.extend(many);
             continue;
         }
         let (fate, notes) = step_fate(&scope, s, &j.defaults);
@@ -353,6 +352,33 @@ fn plan_steps(
         prepares_only(&mut steps, &why);
     }
     steps
+}
+
+/// The job's environment: the workflow's, the job's, and on GitLab the
+/// matrix values.
+fn job_env(w: &Workflow, j: &Job, combo: &[(String, String)]) -> Vec<(String, String)> {
+    let mut env = w.env.clone();
+    overlay(&mut env, &j.env);
+    if w.provider == crate::workflow::Provider::GitLab {
+        // GitLab hands matrix values to scripts as variables; CircleCI's
+        // are parameters, filled in when the config is read.
+        overlay(&mut env, combo);
+    }
+    env
+}
+
+/// A step that stands for several: a local composite action's steps, or
+/// the lines it feeds a script that runs each.
+fn expanded(sc: &Scope, s: &CiStep, number: usize, actions: ActionSource) -> Option<Vec<StepPlan>> {
+    if let Some(path) = s.uses.as_deref().filter(|u| u.starts_with("./")) {
+        return Some(composite(sc, s, path, number, actions));
+    }
+    let fed = s
+        .run
+        .as_deref()
+        .filter(|_| s.uses.is_none())
+        .and_then(fed_lines)?;
+    Some(fed_steps(sc, s, &fed, number, &sc.j.defaults))
 }
 
 /// The steps before a checkout of other code only prepare for comparing
@@ -386,6 +412,7 @@ fn plan_job(w: &Workflow, j: &Job, actions: ActionSource, prefer: &[(String, Str
         inputs: Vec::new(),
         combo: &combo,
         files: actions,
+        steps: &j.steps,
     };
     let template = j.name.clone().filter(|n| n.contains("${{"));
     let display = match &template {
@@ -477,6 +504,7 @@ fn composite(
             inputs: inputs.clone(),
             combo: scope.combo,
             files: scope.files,
+            steps: &action.steps,
         };
         overlay(&mut sc.env, &inner.env);
         let (fate, notes) = step_fate(&sc, inner, &Defaults::default());
@@ -602,20 +630,18 @@ fn script_of(sc: &Scope, s: &CiStep, run: &str) -> Result<String, Fate> {
                     "runs only after an earlier step failed".into(),
                 ))
             }
-            Cond::Other => return Err(Fate::Untranslated(format!("CI runs it only when `{c}`"))),
+            Cond::Other => match comparison(sc, c) {
+                Some(true) => {}
+                Some(false) => {
+                    return Err(Fate::Skipped(format!("CI skips it here: `{c}` is false")))
+                }
+                None => return Err(Fate::Untranslated(format!("CI runs it only when `{c}`"))),
+            },
         }
     }
     let script = fill(sc, run).map_err(Fate::Untranslated)?;
-    let github_files = [
-        "GITHUB_ENV",
-        "GITHUB_OUTPUT",
-        "GITHUB_PATH",
-        "GITHUB_STEP_SUMMARY",
-    ];
-    if let Some(var) = github_files.iter().find(|v| script.contains(*v)) {
-        return Err(Fate::Untranslated(format!(
-            "it writes to ${var}, which only GitHub provides"
-        )));
+    if let Some(fate) = github_files_fate(sc, &script) {
+        return Err(fate);
     }
     if puts_tool_on_path(&script) {
         return Err(Fate::Machine(format!(
@@ -634,9 +660,8 @@ fn script_of(sc: &Scope, s: &CiStep, run: &str) -> Result<String, Fate> {
         .map(str::trim)
         .filter(|l| !l.is_empty())
         .collect();
-    let machine = lines.iter().filter(|l| only_machine(l)).count();
     let touches = lines.iter().filter(|l| changes_machine(l)).count();
-    if machine == lines.len() && machine > 0 {
+    if only_sets_up_machine(&script) {
         return Err(Fate::Machine(format!(
             "changes CI's machine (`{}`); vibecheck assumes this machine already has it",
             lines.join("; ")
@@ -647,7 +672,197 @@ fn script_of(sc: &Scope, s: &CiStep, run: &str) -> Result<String, Fate> {
             "it mixes machine changes such as sudo with other commands".into(),
         ));
     }
+    // One level into a repo script the step runs: one that only sets up
+    // CI's machine, such as starting its database, is that, not a check.
+    if let Some(path) = called_script(&script, s.working_directory.as_deref()) {
+        if (sc.files)(&path).is_some_and(|src| only_sets_up_machine(&src)) {
+            return Err(Fate::Machine(format!(
+                "runs {path}, which only sets up CI's machine (such as sudo and apt-get); vibecheck assumes this machine already has it"
+            )));
+        }
+    }
     Ok(script)
+}
+
+/// The fate of a script that writes to a file only GitHub provides.
+fn github_files_fate(sc: &Scope, script: &str) -> Option<Fate> {
+    let github_files = [
+        "GITHUB_ENV",
+        "GITHUB_OUTPUT",
+        "GITHUB_PATH",
+        "GITHUB_STEP_SUMMARY",
+    ];
+    let var = github_files.iter().find(|v| script.contains(*v))?;
+    if github_files
+        .iter()
+        .all(|v| *v == "GITHUB_OUTPUT" || !script.contains(v))
+        && !outputs_read_by_commands(sc.steps)
+    {
+        return Some(Fate::Machine(
+            "it only hands values to CI's own setup steps through $GITHUB_OUTPUT; vibecheck uses this machine as it is".into(),
+        ));
+    }
+    Some(Fate::Untranslated(format!(
+        "it writes to ${var}, which only GitHub provides"
+    )))
+}
+
+/// Some step reads another step's outputs in a command, a variable or a
+/// condition, rather than only in a setup action's `with:`.
+fn outputs_read_by_commands(steps: &[CiStep]) -> bool {
+    let reads = |t: &str| t.contains("steps.") && t.contains(".outputs");
+    steps.iter().any(|s| {
+        s.run.as_deref().is_some_and(reads)
+            || s.if_cond.as_deref().is_some_and(reads)
+            || s.env.iter().any(|(_, v)| reads(v))
+    })
+}
+
+/// `a == b` or `a != b` of values vibecheck knows, as GitHub compares
+/// them (ignoring case); `None` for anything else.
+fn comparison(sc: &Scope, c: &str) -> Option<bool> {
+    let c = c.trim();
+    let c = c
+        .strip_prefix("${{")
+        .and_then(|x| x.strip_suffix("}}"))
+        .unwrap_or(c)
+        .trim();
+    if c.contains("&&") || c.contains("||") {
+        return None;
+    }
+    let (sides, equal) = match (split_top(c, "!=").as_slice(), split_top(c, "==").as_slice()) {
+        ([a, b], _) => ((*a, *b), false),
+        (_, [a, b]) => ((*a, *b), true),
+        _ => return None,
+    };
+    let a = atom(sc, sides.0.trim()).ok()?.unwrap_or_default();
+    let b = atom(sc, sides.1.trim()).ok()?.unwrap_or_default();
+    Some(a.eq_ignore_ascii_case(&b) == equal)
+}
+
+/// A script fed lines through a here-document, such as
+/// `exec ./scripts/ci/run-parallel.sh 4 <<'CHECKS'`, and those lines.
+struct Fed {
+    script: String,
+    lines: Vec<String>,
+}
+
+/// The step's script when it is only a repo script fed a here-document.
+fn fed_lines(run: &str) -> Option<Fed> {
+    let lines: Vec<&str> = run
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect();
+    let (first, rest) = lines.split_first()?;
+    let (call, tag) = first.split_once("<<")?;
+    let tag = tag
+        .trim()
+        .trim_start_matches('-')
+        .trim_matches(|c| c == '\'' || c == '"');
+    if tag.is_empty() || !tag.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+        return None;
+    }
+    let script = call
+        .split_whitespace()
+        .find(|w| !matches!(*w, "exec" | "bash" | "sh"))?;
+    if !script.contains('/') || script.contains('$') {
+        return None;
+    }
+    // The here-document closes on the step's last line.
+    let (last, body) = rest.split_last()?;
+    if *last != tag || body.contains(&tag) {
+        return None;
+    }
+    Some(Fed {
+        script: script.to_string(),
+        lines: body.iter().map(|l| (*l).to_string()).collect(),
+    })
+}
+
+/// A repo-relative path for a script a step names, from its directory.
+fn repo_path(script: &str, wd: Option<&str>) -> String {
+    let script = script.trim_start_matches("./");
+    match wd.map(|d| d.trim_start_matches("./").trim_end_matches('/')) {
+        Some(d) if !d.is_empty() && d != "." => format!("{d}/{script}"),
+        _ => script.to_string(),
+    }
+}
+
+/// The repo script a one-command step runs, such as
+/// `./scripts/ci/start-postgres.sh`.
+fn called_script(script: &str, wd: Option<&str>) -> Option<String> {
+    let line = script.trim();
+    if line.contains('\n') || ["&&", "||", ";", "|", "$"].iter().any(|s| line.contains(s)) {
+        return None;
+    }
+    let first = line
+        .split_whitespace()
+        .find(|w| !matches!(*w, "exec" | "bash" | "sh"))?;
+    first.contains('/').then(|| repo_path(first, wd))
+}
+
+/// Whether a script runs each line it reads as a command, and whether it
+/// first takes a `name: ` label off the line, as `${line#*: }` does.
+fn follow(sc: &Scope, path: &str) -> Result<bool, String> {
+    let src = (sc.files)(path).ok_or_else(|| "vibecheck cannot read it".to_string())?;
+    let reads = src.contains("read ");
+    let runs = ["bash -c ", "sh -c ", "eval "]
+        .iter()
+        .any(|r| src.contains(r));
+    if !(reads && runs) {
+        return Err("it does not plainly run each line it reads as a command".into());
+    }
+    Ok(src.contains("#*: }"))
+}
+
+/// The lines a step feeds a repo script that runs each as a command
+/// (often in parallel), each planned as a step of its own.
+fn fed_steps(
+    sc: &Scope,
+    s: &CiStep,
+    fed: &Fed,
+    number: usize,
+    defaults: &Defaults,
+) -> Vec<StepPlan> {
+    let display = fill(sc, &s.display()).unwrap_or_else(|_| s.display());
+    let wd = s
+        .working_directory
+        .as_deref()
+        .or(defaults.working_directory.as_deref());
+    let labelled = match follow(sc, &repo_path(&fed.script, wd)) {
+        Ok(l) => l,
+        Err(why) => {
+            return vec![StepPlan {
+                number,
+                display,
+                fate: Fate::Untranslated(format!(
+                    "it hands its lines to {}, which vibecheck could not follow: {why}",
+                    fed.script
+                )),
+                notes: Vec::new(),
+            }]
+        }
+    };
+    fed.lines
+        .iter()
+        .map(|line| {
+            let (label, command) = match line.split_once(": ") {
+                Some((l, c)) if labelled => (l, c),
+                _ => (line.as_str(), line.as_str()),
+            };
+            let mut one = s.clone();
+            one.name = Some(label.to_string());
+            one.run = Some(command.to_string());
+            let (fate, notes) = step_fate(sc, &one, defaults);
+            StepPlan {
+                number,
+                display: format!("{display} / {label}"),
+                fate,
+                notes,
+            }
+        })
+        .collect()
 }
 
 fn command_of(
@@ -661,11 +876,28 @@ fn command_of(
         .clone()
         .or_else(|| job_defaults.shell.clone())
         .or_else(|| sc.w.defaults.shell.clone());
-    let wd = s
+    let wd = match s
         .working_directory
         .clone()
         .or_else(|| job_defaults.working_directory.clone())
-        .or_else(|| sc.w.defaults.working_directory.clone());
+        .or_else(|| sc.w.defaults.working_directory.clone())
+    {
+        // Steps start in the checkout, which GitHub calls the workspace.
+        Some(d) => {
+            let d = fill(sc, &d).map_err(Fate::Untranslated)?;
+            match d.strip_prefix("$GITHUB_WORKSPACE") {
+                Some("") => None,
+                Some(rest) => Some(rest.trim_start_matches('/').to_string()),
+                None if d.contains('$') => {
+                    return Err(Fate::Untranslated(format!(
+                        "its working directory {d} names a variable"
+                    )))
+                }
+                None => Some(d),
+            }
+        }
+        None => None,
+    };
     let mut env = Vec::new();
     for (k, v) in &sc.env {
         let v =
@@ -1233,6 +1465,10 @@ fn value_of(sc: &Scope, expr: &str) -> Result<Value, Option<String>> {
     if expr == "runner.os" {
         return Ok(Some("Linux".into()));
     }
+    if expr == "github.workspace" {
+        // `command` sets it to the run's checkout.
+        return Ok(Some("$GITHUB_WORKSPACE".into()));
+    }
     unknown()
 }
 
@@ -1298,9 +1534,110 @@ fn changes_machine(line: &str) -> bool {
     parts(line).any(|p| MACHINE.iter().any(|m| p.starts_with(m)))
 }
 
-/// Every command on the line changes CI's machine.
-fn only_machine(line: &str) -> bool {
-    parts(line).all(|p| MACHINE.iter().any(|m| p.starts_with(m)))
+/// Commands that change CI's machine beyond `MACHINE`'s installs.
+const MACHINE_MORE: &[&str] = &[
+    "systemctl ",
+    "service ",
+    "pg_ctlcluster ",
+    "pg_createcluster ",
+];
+
+/// Commands that only look at CI's machine, as setup scripts do before
+/// changing it. `psql` here asks the machine's database server.
+const MACHINE_QUERIES: &[&str] = &[
+    "command -v ",
+    "which ",
+    "dpkg ",
+    "dpkg-query ",
+    "apt-cache ",
+    "psql ",
+    "pg_isready",
+];
+
+/// The commands of a line, split at `&&`, `||` and `;` outside quotes.
+fn commands_of(line: &str) -> Vec<&str> {
+    let b = line.as_bytes();
+    let mut out = Vec::new();
+    let (mut start, mut i, mut quote) = (0, 0, None);
+    while i < b.len() {
+        let c = b[i];
+        match quote {
+            Some(q) if c == q => quote = None,
+            Some(_) => {}
+            None if c == b'\'' || c == b'"' => quote = Some(c),
+            None if c == b';'
+                || (i + 1 < b.len() && (&b[i..i + 2] == b"&&" || &b[i..i + 2] == b"||")) =>
+            {
+                out.push(line[start..i].trim());
+                i += if c == b';' { 1 } else { 2 };
+                start = i;
+                continue;
+            }
+            None => {}
+        }
+        i += 1;
+    }
+    out.push(line[start..].trim());
+    out.retain(|p| !p.is_empty());
+    out
+}
+
+/// `Some(true)` when the command changes CI's machine, `Some(false)` when
+/// it only looks at it or is shell glue (a keyword, `echo`, a test, a
+/// plain variable), `None` for anything else.
+fn machine_command(p: &str) -> Option<bool> {
+    let mut p = p.trim();
+    for k in ["if ", "elif ", "while ", "until ", "! "] {
+        p = p.strip_prefix(k).unwrap_or(p).trim_start();
+    }
+    if MACHINE.iter().chain(MACHINE_MORE).any(|m| p.starts_with(m)) {
+        return Some(true);
+    }
+    let glue = matches!(
+        p,
+        "then" | "else" | "fi" | "do" | "done" | "true" | ":" | "echo"
+    ) || ["echo ", "set -", "exit", "[ ", "[[ ", "test "]
+        .iter()
+        .any(|g| p.starts_with(g));
+    if glue || MACHINE_QUERIES.iter().any(|q| p.starts_with(q)) {
+        return Some(false);
+    }
+    let (name, value) = p.split_once('=')?;
+    if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+        return None;
+    }
+    // A variable set from a command: what that command does.
+    match value.strip_prefix("$(").and_then(|v| v.rsplit_once(')')) {
+        Some((inner, "")) => {
+            let mut changes = false;
+            for c in commands_of(inner) {
+                changes |= machine_command(c)?;
+            }
+            Some(changes)
+        }
+        Some(_) => None,
+        None => (!value.contains(' ') && !value.contains('`')).then_some(false),
+    }
+}
+
+/// Every command of the script only looks at or changes CI's machine,
+/// and some command changes it: installing packages or starting a
+/// database, as setup steps and scripts do. Comments are skipped.
+fn only_sets_up_machine(script: &str) -> bool {
+    let mut changes = false;
+    for line in script
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+    {
+        for c in commands_of(line) {
+            match machine_command(c) {
+                Some(ch) => changes |= ch,
+                None => return false,
+            }
+        }
+    }
+    changes
 }
 
 const INSTALLS: &[&str] = &[
@@ -1333,11 +1670,35 @@ const INSTALLS: &[&str] = &[
     "mix ecto.setup",
 ];
 
+/// The line only installs dependencies, maybe in a directory and with
+/// variables, as `cd web && MIX_ENV=dev mix deps.compile exla` does.
 fn installs(line: &str) -> bool {
-    line == "yarn"
-        || INSTALLS
-            .iter()
-            .any(|p| line == *p || line.starts_with(&format!("{p} ")))
+    let one = |c: &str| {
+        c == "yarn"
+            || INSTALLS
+                .iter()
+                .any(|p| c == *p || c.starts_with(&format!("{p} ")))
+    };
+    let mut any = false;
+    for p in parts(line) {
+        if p.starts_with("cd ") {
+            continue;
+        }
+        let bare = p
+            .split_whitespace()
+            .skip_while(|w| {
+                w.split_once('=').is_some_and(|(k, _)| {
+                    !k.is_empty() && k.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+                })
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
+        if !one(&bare) {
+            return false;
+        }
+        any = true;
+    }
+    any
 }
 
 fn kind_of(script: &str) -> &'static str {
@@ -1416,6 +1777,24 @@ pub fn command(
         || BASHISMS.iter().any(|b| script.contains(b))
         || (explicit_bash && piped);
     let mut out = String::new();
+    // GitHub's checkout and its job's temporary directory: the run's
+    // checkout, and a directory in the run's own git directory, shared by
+    // the run's steps and removed with it.
+    let mut github = Vec::new();
+    if script.contains("GITHUB_WORKSPACE") {
+        github.push("GITHUB_WORKSPACE=\"$PWD\"");
+    }
+    if script.contains("RUNNER_TEMP") {
+        github.push("RUNNER_TEMP=\"$(git rev-parse --absolute-git-dir)/runner-temp\"");
+    }
+    let mut prefix = String::new();
+    if !github.is_empty() {
+        prefix = format!("export {}", github.join(" "));
+        if script.contains("RUNNER_TEMP") {
+            prefix.push_str(" && mkdir -p \"$RUNNER_TEMP\"");
+        }
+        prefix.push_str(" && ");
+    }
     for (k, v) in env {
         if !k.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
             return Err(format!(
@@ -1428,6 +1807,7 @@ pub fn command(
     if !out.is_empty() {
         out.push_str(" && ");
     }
+    out.insert_str(0, &prefix);
     if let Some(d) = wd {
         out.push_str(&format!("cd {} && ", quote(d)));
     }
@@ -1673,7 +2053,8 @@ mod tests {
         );
         assert!(matches!(&p.steps[0].fate, Fate::Check(t) if t.script == "tox -e py3.11"));
         assert!(matches!(p.steps[1].fate, Fate::Outside(_)));
-        assert!(matches!(p.steps[2].fate, Fate::Untranslated(_)));
+        // vibecheck runs the ubuntu-latest combination, where CI runs it too.
+        assert!(matches!(&p.steps[2].fate, Fate::Check(t) if t.script == "./only-linux.sh"));
         let w = read(
             "ci.yml",
             &src.replace(

@@ -113,7 +113,45 @@ fn example(plans: &[JobPlan]) -> &'static Example {
 /// wrapper, variables and services.
 pub fn test_command(plans: &[JobPlan], commands: &[String]) -> Option<String> {
     let (word, _) = example_of(plans)?;
-    commands.iter().find(|c| c.contains(word)).cloned()
+    commands
+        .iter()
+        .find(|c| c.contains(word))
+        .map(|c| whole_run(c))
+}
+
+/// Variables that pick one part of a test run CI splits across machines.
+const PART_VARS: [&str; 4] = [
+    "MIX_TEST_PARTITION=",
+    "CI_NODE_INDEX=",
+    "CI_NODE_TOTAL=",
+    "CIRCLE_NODE_INDEX=",
+];
+
+/// The command without what runs only part of the tests, such as
+/// `MIX_TEST_PARTITION=2 mix test --partitions 2` or `--shard=1/3`: a
+/// claim's test runs its whole file.
+fn whole_run(command: &str) -> String {
+    let mut out: Vec<&str> = Vec::new();
+    let mut words = command.split_whitespace();
+    while let Some(w) = words.next() {
+        if w == "--partitions" || w == "--shard" {
+            words.next();
+            continue;
+        }
+        if w.starts_with("--partitions=")
+            || w.starts_with("--shard=")
+            || PART_VARS.iter().any(|v| w.starts_with(v))
+        {
+            continue;
+        }
+        // `export` left with no variables, and the `&&` after it.
+        if w == "&&" && out.last() == Some(&"export") {
+            out.pop();
+            continue;
+        }
+        out.push(w);
+    }
+    out.join(" ")
 }
 
 fn claim_toml(e: &Example, comment: &str) -> String {
@@ -423,6 +461,18 @@ mod tests {
             "{b}"
         );
         assert!(upsert(Some(START), &s1).is_err());
+    }
+
+    #[test]
+    fn a_claim_test_runs_the_whole_file_not_a_part() {
+        assert_eq!(
+            whole_run("cd web && MIX_ENV=test MIX_TEST_PARTITION=2 mix test --partitions 2"),
+            "cd web && MIX_ENV=test mix test"
+        );
+        assert_eq!(
+            whole_run("export MIX_TEST_PARTITION=1 && npx jest --shard=1/3 --ci"),
+            "npx jest --ci"
+        );
     }
 
     #[test]

@@ -17,7 +17,16 @@ Run it in the repo. It:
      working directory, and bash where CI used bash; `CI=true`, as GitHub sets
      it, once for every step in `[env] set`; verify gives each run a global git
      config of its own, copied from this machine's, so a CI script that sets the
-     git identity globally sets it for that run only);
+     git identity globally sets it for that run only). A step that feeds a
+     here-document to a repo script, as `exec ./scripts/ci/run-parallel.sh 4
+     <<'CHECKS'`, becomes one check per line when the script runs each line
+     it reads (taking off a `name: ` label when it does); a script adopt
+     cannot follow is named in one line. `$GITHUB_WORKSPACE` is the run's
+     checkout and `$RUNNER_TEMP` a directory in the run's own git directory;
+   - assumed of this machine: toolchain installs, `sudo` and `apt-get`
+     steps, a repo script the step runs that only sets up CI's machine (such
+     as starting its database), and a step that only hands values to CI's
+     setup actions through `$GITHUB_OUTPUT`;
    - left out because it decides nothing: checkout of the change (vibecheck
      uses a clean worktree), caches, uploads. A checkout of other code (another
      repository, another `ref:`, or a copy at `path:`) makes the job not
@@ -95,7 +104,8 @@ Run it in the repo. It:
    `vibecheck.toml` (each step names the CI job and step it came from),
    `claims.toml` with no claims and one example in the repo's own test
    language, a section of `AGENTS.md` telling agents how to check a change
-   and write a claim (between markers; later runs replace only that
+   and write a claim (its test command without CI's partition or shard
+   settings, so a claim's test runs whole; between markers; later runs replace only that
    section), and `.vibecheck/` in `.gitignore`. When the repo's own
    `AGENTS.md` already tells agents how to check a change with vibecheck
    (claims, the old-code rule, `--nothing-to-show`, `vibecheck verify`,

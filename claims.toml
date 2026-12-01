@@ -1067,6 +1067,42 @@ fails_with = "CLAIM-FAILED"
 timeout_secs = 900
 
 [[claim]]
+id = "adopt-follows-the-scripts-ci-runs-checks-through"
+says = "When a GitHub step feeds a here-document to a repo script that runs each line it reads, vibecheck adopt mirrors each line as its own check, with GITHUB_WORKSPACE and RUNNER_TEMP of the run's own; a script that only sets up CI's machine and a step that only hands values to setup actions through GITHUB_OUTPUT are machine setup; a script it cannot follow is named in one line."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked adopt_follows_the_scripts_ci_runs_its_checks_through"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-claim-tests-run-whole-not-one-partition"
+says = "The test command the AGENTS.md section vibecheck adopt writes tells agents to run a claim's test with leaves out what runs only part of the tests, such as MIX_TEST_PARTITION and --partitions or --shard."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked agents_run_a_claims_test_whole_not_one_partition"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "adopt-next-steps-say-the-gate-waits-for-a-claim"
+says = "When claims.toml has no claims, vibecheck adopt's next steps say that vibecheck gate reads NOT READY until it has a claim that holds, so merges cannot be gated on vibecheck before a first claim."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked adopt_says_the_gate_waits_for_a_first_claim"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
 id = "adopt-keeps-a-repos-own-agent-instructions"
 says = "When a repo's AGENTS.md already tells agents, in its own words, how to check a change with vibecheck and write a claim, vibecheck adopt leaves it as it is and says so; when those instructions leave points out, it adds only those points and names them, never a second copy of the rest."
 depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
