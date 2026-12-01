@@ -1,0 +1,60 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/62f5b72ff9011e7b/out/claim_adopt-62f5b72ff9011e7b)
+
+running 1 test
+test a_replays_database_is_found_through_pg_config ... FAILED
+
+failures:
+
+---- a_replays_database_is_found_through_pg_config stdout ----
+
+thread 'a_replays_database_is_found_through_pg_config' (2366103) panicked at crates/vibecheck/tests/claim_adopt.rs:2138:5:
+CLAIM-FAILED: the PostgreSQL pg_config names was not used for a replay's own database:
+vibecheck adopt: 2 CI jobs that check merges; 1 mirrored by vibecheck, 1 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [+] SAFE TO SWITCH OFF  ci.yml / Unit tests
+      1 run agrees (1 of them a failure both caught); 1 needed
+      latest at 82996ae: both failed; CI https://github.com/example/app/actions/runs/1000/job/1, vibecheck .vibecheck/adopt/82996aefd3cf
+      run by run:
+        82996ae CI failed, vibecheck failed: agrees
+  [-] KEEP IN CI          ci.yml / release
+      deploys (environment "production")
+  [ ] NOT MIRRORED        ci.yml / docs
+      - step "Run someone/publish-docs@v2": it uses the action someone/publish-docs, which vibecheck can't run; add a [[check]] that does the same by hand
+Left out, since they can't fail a change: 1 checkout step, 1 cache step
+
+CI's results
+  2 finished CI runs read from github.com/example/app; 1 on code vibecheck also ran (1 replayed here)
+  1 on code vibecheck has no run of
+  GitHub's pull request runs are left out: they test a merge with the base, but name the pull request's commit
+  --replay-commit 82996aefd3cf: no finished CI run of it found
+  replay of 82996ae shared this machine's database: starting one of its own failed (cannot run initdb: No such file or directory (os error 2)). Reset the database and redo it with --replay-commit 82996ae --replay-again
+
+Files
+  kept vibecheck.toml (already there; vibecheck adopt never rewrites it)
+  kept claims.toml (already there)
+  kept AGENTS.md (its vibecheck section is current)
+
+Next
+  1. For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.
+  2. Switch off "Unit tests": delete it from its CI file and from the checks merges require (GitHub's branch protection or ruleset, or GitLab's "pipelines must succeed"), and require the "vibecheck" check instead (`vibecheck adopt --gate` writes that workflow).
+  3. Merge queue: require "vibecheck" for the queue too. It passes only when the queued code is code vibecheck ran on, so a pull request must already be on top of main when it enters the queue, and batches larger than one will fail.
+  4. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+  5. Until claims.toml has a claim that holds, `vibecheck gate` reads NOT READY, so merges cannot be gated on vibecheck yet: the first claim, with a test that fails on the old code, is what makes it ready.
+
+--- stderr ---
+vibecheck adopt: replaying CI's commit 82996aefd3cf with this vibecheck.toml
+vibecheck: checking 6aef895d3d11 on a clean copy in /tmp/vibecheck-claim-adopt-pgconfig-2366102/home/.cache/vibecheck/worktrees/vibecheck-6aef895d3d11-da0465bbd4bdf101
+vibecheck: running run-the-tests: export MODE=strict && ./check.sh
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_replays_database_is_found_through_pg_config
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 45 filtered out; finished in 0.46s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`
