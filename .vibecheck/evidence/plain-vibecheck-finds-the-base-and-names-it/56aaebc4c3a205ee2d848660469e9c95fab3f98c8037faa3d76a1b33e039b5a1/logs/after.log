@@ -1,0 +1,11 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c44d00901b3d-4a6e59b14446590f/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+     Running tests/claim_default_base_named.rs (target/debug/build/vibecheck/82644989564488b9/out/claim_default_base_named-82644989564488b9)
+
+running 3 tests
+test a_change_on_main_with_nothing_upstream_is_refused_not_compared_with_itself ... ok
+test a_repo_whose_main_branch_is_master_compares_against_master ... ok
+test uncommitted_changes_are_refused_before_any_base_question ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+

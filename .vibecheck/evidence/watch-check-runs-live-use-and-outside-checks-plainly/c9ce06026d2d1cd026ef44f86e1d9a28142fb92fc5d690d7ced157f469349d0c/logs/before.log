@@ -1,0 +1,34 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c44d00901b3d-4a6e59b14446590f-origin-2/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c44d00901b3d-4a6e59b14446590f-origin-2/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c44d00901b3d-4a6e59b14446590f-origin-2/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c44d00901b3d-4a6e59b14446590f-origin-2/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c44d00901b3d-4a6e59b14446590f-origin-2/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c44d00901b3d-4a6e59b14446590f-origin-2/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c44d00901b3d-4a6e59b14446590f-origin-2/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c44d00901b3d-4a6e59b14446590f-origin-2/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c44d00901b3d-4a6e59b14446590f-origin-2/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.34s
+     Running tests/claim_watch_check.rs (target/debug/build/vibecheck/ce5ca08dd9100b90/out/claim_watch_check-ce5ca08dd9100b90)
+
+running 1 test
+test watch_check_says_plainly_what_live_use_and_outside_checks_found ... FAILED
+
+failures:
+
+---- watch_check_says_plainly_what_live_use_and_outside_checks_found stdout ----
+
+thread 'watch_check_says_plainly_what_live_use_and_outside_checks_found' (1430006) panicked at crates/vibecheck/tests/claim_watch_check.rs:128:5:
+CLAIM-FAILED: watch check did not run both checks and say plainly that they hold (exit 2): []
+
+--- stderr ---
+vibecheck: the app's export URL "check" is not an http(s) URL
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    watch_check_says_plainly_what_live_use_and_outside_checks_found
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_watch_check`

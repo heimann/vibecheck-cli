@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c44d00901b3d-4a6e59b14446590f/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+     Running tests/claim_gate_note_count.rs (target/debug/build/vibecheck/d17d249ee27df46b/out/claim_gate_note_count-d17d249ee27df46b)
+
+running 1 test
+test gate_counts_untested_files_as_the_one_note_the_review_shows ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+

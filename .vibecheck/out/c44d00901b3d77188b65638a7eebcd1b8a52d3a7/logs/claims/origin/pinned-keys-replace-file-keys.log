@@ -1,0 +1,24 @@
+   Compiling vibecheck-runtime v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c44d00901b3d-4a6e59b14446590f-origin-1/runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running tests/pin_cli.rs (target/debug/build/vibecheck-runtime/5345acbf024f8d6f/out/pin_cli-5345acbf024f8d6f)
+
+running 1 test
+test a_pinned_key_replaces_the_key_in_the_repo ... FAILED
+
+failures:
+
+---- a_pinned_key_replaces_the_key_in_the_repo stdout ----
+
+thread 'a_pinned_key_replaces_the_key_in_the_repo' (1428717) panicked at runtime/tests/pin_cli.rs:83:5:
+assertion `left == right` failed: CLAIM-FAILED: with --pin, the repo's key was still trusted (exit 2)
+  left: 2
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_pinned_key_replaces_the_key_in_the_repo
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p vibecheck-runtime --test pin_cli`
