@@ -827,6 +827,7 @@ fn steps_of(b: &Attestation, log: impl Fn(&str) -> Result<Vec<u8>, String>) -> V
             };
             VcStep {
                 command: s.command.clone(),
+                kind: s.kind.clone(),
                 ok: succeeded(s),
                 setup,
                 exit_code: s.exit_code,
@@ -1111,6 +1112,38 @@ fn full_commits(w: &World, repo: &Path, asked: &[String], notes: &mut Vec<String
     out
 }
 
+/// Each CI's recent finished runs, with a note for each CI that could not
+/// be read; `None`, with the reasons as the last note, when none could.
+fn recent_runs(
+    host: &dyn Host,
+    srcs: &[Source],
+    n: usize,
+    notes: &mut Vec<String>,
+) -> Option<Vec<CiRun>> {
+    let mut runs = Vec::new();
+    let mut errors = Vec::new();
+    for src in srcs {
+        match src.recent(host, n) {
+            Ok(r) => runs.extend(r),
+            Err(e) => errors.push(format!("{}: {e}", src.label())),
+        }
+    }
+    if errors.len() == srcs.len() {
+        notes.push(errors.join("; "));
+        return None;
+    }
+    notes.extend(errors);
+    Some(runs)
+}
+
+/// The merge-check jobs vibecheck mirrors whole, whose runs it can compare.
+fn comparable(plans: &[JobPlan]) -> Vec<&JobPlan> {
+    plans
+        .iter()
+        .filter(|p| p.role == Role::MergeCheck && p.gaps().is_empty())
+        .collect()
+}
+
 fn side_by_side(
     w: &World,
     host: &dyn Host,
@@ -1130,22 +1163,10 @@ fn side_by_side(
         return Ok((Github::Unavailable(why), Vec::new(), Vec::new()));
     }
     notes.extend(why_not);
-    let mut runs = Vec::new();
-    let mut errors = Vec::new();
-    for src in &srcs {
-        match src.recent(host, args.runs) {
-            Ok(r) => runs.extend(r),
-            Err(e) => errors.push(format!("{}: {e}", src.label())),
-        }
-    }
-    if errors.len() == srcs.len() {
-        return Ok((
-            Github::Unavailable(errors.join("; ")),
-            Vec::new(),
-            Vec::new(),
-        ));
-    }
-    notes.extend(errors);
+    let Some(mut runs) = recent_runs(host, &srcs, args.runs, notes) else {
+        let why = notes.pop().unwrap_or_default();
+        return Ok((Github::Unavailable(why), Vec::new(), Vec::new()));
+    };
     add_asked_runs(host, &srcs, &args.commits, &mut runs, notes);
     // CI's runs of every commit replayed before, so a failure replayed
     // from outside the runs read still counts on later runs of adopt.
@@ -1158,11 +1179,15 @@ fn side_by_side(
     let done: Vec<&CiRun> = runs.iter().filter(|r| r.conclusion.is_some()).collect();
     let cx = evidence::context(w, repo, trust.clone());
     let (replayed, replay_problems) = if args.replay > 0 || !args.commits.is_empty() {
-        let comparable: Vec<&JobPlan> = plans
-            .iter()
-            .filter(|p| p.role == Role::MergeCheck && p.gaps().is_empty())
-            .collect();
-        replay(w, host, &cx, (&srcs, &comparable), args, &done, notes)?
+        replay(
+            w,
+            host,
+            &cx,
+            (&srcs, &comparable(plans)),
+            args,
+            &done,
+            notes,
+        )?
     } else {
         (0, Vec::new())
     };

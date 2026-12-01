@@ -118,6 +118,11 @@ Run it in the repo. It:
    start with it too, so a check that wants a header on every file passes
    them. Without such a header to copy, a replay whose check fails on
    `vibecheck.toml` says so instead of counting.
+   On a replay of older code, a failed check that reads data from outside
+   the code, such as today's security advisories (`mix hex.audit`, `npm
+   audit`, `cargo audit` and the like), is not compared: it checks old code
+   against today's data. Mark any other such check `kind = "time-dependent"`
+   in `vibecheck.toml`.
 3. **Compares CI and vibecheck on the same code.** It reads CI's push and
    merge-queue runs with the GitHub CLI (`gh`). Pull request runs are left
    out: CI tests their merge with the base, not their own code. For each

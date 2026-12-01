@@ -13,6 +13,8 @@ use crate::translate::{Fate, JobPlan, Role};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VcStep {
     pub command: String,
+    /// Its kind in vibecheck.toml, as the run's record keeps it.
+    pub kind: String,
     pub ok: bool,
     /// One of vibecheck.toml's `[[setup]]` steps.
     pub setup: bool,
@@ -208,8 +210,57 @@ fn recorded(vc: &VcRun, t: &crate::translate::Translated) -> Recorded {
 /// Why a failed vibecheck step of `ix` says nothing about CI's code, when
 /// one does: it could not start a command, or it failed on the
 /// vibecheck.toml a replay added to CI's commit.
+/// The kind a repo gives a check that reads data from outside the code.
+pub const TIME_DEPENDENT: &str = "time-dependent";
+
+/// Checks that read data from outside the code, today's: security
+/// advisories, mostly. On a replay of older code they check that code
+/// against today's data, not the data CI had then.
+const TODAYS_DATA: &[&str] = &[
+    "mix hex.audit",
+    "mix deps.audit",
+    "npm audit",
+    "pnpm audit",
+    "yarn audit",
+    "yarn npm audit",
+    "bun audit",
+    "cargo audit",
+    "cargo deny",
+    "pip-audit",
+    "bundle audit",
+    "bundler-audit",
+    "govulncheck",
+    "osv-scanner",
+    "safety check",
+];
+
+/// The check reads today's data: a command adopt knows does, or one the
+/// repo marked `kind = "time-dependent"`.
+pub fn reads_todays_data(command: &str, kind: &str) -> bool {
+    let c = crate::translate::norm(command);
+    kind == TIME_DEPENDENT
+        || TODAYS_DATA.iter().any(|t| {
+            c.match_indices(t).any(|(i, _)| {
+                let before = c[..i].chars().last();
+                let after = c[i + t.len()..].chars().next();
+                before.is_none_or(|b| matches!(b, ' ' | '(' | '\'' | '"' | ';' | '&' | '|'))
+                    && after.is_none_or(|a| !(a.is_ascii_alphanumeric() || a == '-' || a == '_'))
+            })
+        })
+}
+
+const TODAYS_DATA_WHY: &str = "reads data from outside the code, such as today's security advisories, so a replay checks old code against today's data, not what CI had then; its result there says nothing about the code (adopt knows such checks by their command; mark another with kind = \"time-dependent\" in vibecheck.toml)";
+
 fn not_the_codes_failure(vc: &VcRun, ix: &[usize], first: &str) -> Option<String> {
     let failed = || ix.iter().map(|i| &vc.steps[*i]).filter(|v| !v.ok);
+    if vc.replay {
+        if let Some(v) = failed().find(|v| reads_todays_data(&v.command, &v.kind)) {
+            return Some(format!(
+                "vibecheck's `{}` {TODAYS_DATA_WHY}",
+                v.command.lines().next().unwrap_or("")
+            ));
+        }
+    }
     if let Some(v) = failed().find(|v| could_not_start(v)) {
         let why = v
             .missing
@@ -633,6 +684,7 @@ mod tests {
             replay: false,
             steps: vec![
                 VcStep {
+                    kind: String::new(),
                     command: "export CI=true && npm ci".into(),
                     ok: true,
                     setup: false,
@@ -641,6 +693,7 @@ mod tests {
                     names_config: None,
                 },
                 VcStep {
+                    kind: String::new(),
                     command: "export CI=true && npm test".into(),
                     ok: test_ok,
                     setup: false,
@@ -759,6 +812,7 @@ mod tests {
             replay: false,
             steps: vec![
                 VcStep {
+                    kind: String::new(),
                     command: check26,
                     ok: true,
                     setup: false,
@@ -767,6 +821,7 @@ mod tests {
                     names_config: None,
                 },
                 VcStep {
+                    kind: String::new(),
                     command: "export CI=true && npm test".into(),
                     ok: true,
                     setup: false,
@@ -819,6 +874,7 @@ mod tests {
         // CI failed at `mix test` (GitHub's step 3).
         let jobs = [job("failure", Some(3))];
         let step = |command: &str, ok: bool| VcStep {
+            kind: String::new(),
             command: command.into(),
             ok,
             setup: false,
@@ -884,6 +940,7 @@ mod tests {
             steps: commands
                 .iter()
                 .map(|c| VcStep {
+                    kind: String::new(),
                     command: c.clone(),
                     ok: false,
                     setup: false,

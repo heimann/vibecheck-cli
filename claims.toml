@@ -2544,3 +2544,15 @@ run = "cargo test -p vibecheck --test claim_adopt --locked a_replay_git_cannot_f
 files = ["crates/vibecheck/tests/claim_adopt.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "adopt-replays-leave-out-checks-of-todays-data"
+says = "On a replay of CI's older code, vibecheck adopt does not compare a failed check that reads data from outside the code, such as security advisories: one it knows by its command (mix hex.audit, npm audit, cargo audit and the like) or one vibecheck.toml marks kind = time-dependent; the run is not compared, with that reason, instead of counting as a disagreement."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked checks_of_todays_data_say_nothing_on_a_replay"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

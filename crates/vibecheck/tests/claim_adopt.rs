@@ -456,6 +456,49 @@ fn a_replay_git_cannot_fetch_says_so_on_its_own() {
     );
 }
 
+#[test]
+fn checks_of_todays_data_say_nothing_on_a_replay() {
+    use std::os::unix::fs::PermissionsExt;
+    // An advisory check adopt knows by its command: a fake `mix` that,
+    // like today's advisories, fails on the older code.
+    let known = Repo::new("advisories");
+    known.write(
+        ".github/workflows/ci.yml",
+        &WORKFLOW.replace("run: ./check.sh", "run: mix hex.audit"),
+    );
+    let mix = known.root.join("bin/mix");
+    std::fs::write(&mix, "#!/bin/sh\ngrep -qx ok status.txt\n").unwrap();
+    std::fs::set_permissions(&mix, std::fs::Permissions::from_mode(0o755)).unwrap();
+    // Any other check, marked by the repo.
+    let marked = Repo::new("marked");
+    marked.write(
+        "vibecheck.toml",
+        "version = 0\n\n[[check]]\nid = \"tests\"\nkind = \"time-dependent\"\nrun = \"MODE=strict ./check.sh\"\nrequired = true\n",
+    );
+    let mut texts = Vec::new();
+    for r in [&known, &marked] {
+        let _ = r.vc(&["adopt", "--no-github"]);
+        r.git(&["add", "-A"]);
+        r.git(&["commit", "-qm", "adopt"]);
+        let good = r.git(&["rev-parse", "HEAD"]);
+        let old = r.commit("broken\n");
+        r.commit("ok\n");
+        // CI passed `old` then; vibecheck, today, fails it.
+        r.ci_said(&[(&old, "success"), (&good, "success")]);
+        let (_, text) = r.vc(&["adopt", "--replay-commit", &old, "--need", "1"]);
+        texts.push(text);
+    }
+    assert!(
+        texts.iter().all(|t| {
+            line_for(t, "Unit tests").contains("[~] NOT YET")
+                && t.contains("reads data from outside the code")
+                && !t.contains("DISAGREES")
+        }),
+        "CLAIM-FAILED: a replay's check of today's data counted against CI:\n{}",
+        texts.join("\n--- marked ---\n")
+    );
+}
+
 /// A hand-written vibecheck.toml whose only check runs `run`.
 fn hand_written(r: &Repo, run: &str) {
     r.write(
