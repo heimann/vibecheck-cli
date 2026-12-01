@@ -69,7 +69,7 @@ pub fn confirm(w: &World, ledger: &str, team: Option<&str>, run: &Run) -> Result
             r.submitter
         )));
     }
-    let rerun = rerun_of(w, &url, &sha, run, &pinned, &r.submitter);
+    let rerun = rerun_of(w, &url, &sha, run, &pinned);
     let (countersigned, line) = rerun_line(&r.submitter, rerun.as_ref());
     Ok(Answer {
         countersigned,
@@ -85,21 +85,22 @@ pub fn confirm(w: &World, ledger: &str, team: Option<&str>, run: &Run) -> Result
 }
 
 /// The re-run's own receipt, when the team server has one that checks out
-/// for these bytes under a trusted key and the same team: its outcome, why,
-/// and whether it agreed. Anything else, including no answer, is no re-run.
+/// for these bytes under a trusted key: its outcome, why, and whether it
+/// agreed. Anything else, including no answer, is no re-run. The team server
+/// appends a re-run entry itself, so its sender is the server ("ledger"),
+/// not the team; the team is already pinned by the run's first receipt,
+/// which names the same bytes.
 fn rerun_of(
     w: &World,
     url: &str,
     sha: &str,
     run: &Run,
     pinned: &[TrustedKey],
-    team: &str,
 ) -> Option<(String, String, bool)> {
     fetch(w, url, &format!("{sha}/rerun?wait=0"))
         .ok()
         .filter(|(status, _)| *status == 200)
         .and_then(|(_, body)| checked(&body, &run.bytes, pinned).ok())
-        .filter(|rr| rr.submitter == team)
         .and_then(|rr| {
             let agrees = rr.re_ran();
             rr.rerun.map(|(outcome, why)| (outcome, why, agrees))

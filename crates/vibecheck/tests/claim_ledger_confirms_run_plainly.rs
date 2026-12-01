@@ -30,9 +30,11 @@ fn receipt(doc: &[u8], seed: [u8; 32], team: &str) -> Vec<u8> {
     receipt_with(doc, seed, team, None)
 }
 
-/// A re-run receipt for `doc` whose re-run had `outcome`.
+/// A re-run receipt for `doc` whose re-run had `outcome`. The team server
+/// appends re-run entries itself, so their sender is "ledger", as on the
+/// real server (store.ex `append_rerun`), not the team.
 fn rerun_receipt(doc: &[u8], outcome: &str) -> Vec<u8> {
-    receipt_with(doc, PINNED, "acme", Some(outcome))
+    receipt_with(doc, PINNED, "ledger", Some(outcome))
 }
 
 fn receipt_with(doc: &[u8], seed: [u8; 32], team: &str, rerun: Option<&str>) -> Vec<u8> {

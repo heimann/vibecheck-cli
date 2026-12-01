@@ -2228,3 +2228,20 @@ timeout_secs = 900
 # Asked for by the recording review (G5, I29, I30, G6, G7): submit made four
 # commits, needed a path built from a hash and the URL again, and printed 14
 # lines of internal labels and full hashes.
+
+# Asked for by the re-take on 16e1091c with Ticketbird's real data: the CI
+# lookup said "it has not re-run the checks itself" on a run whose re-run
+# agreed, because the team server appends re-run entries as sender "ledger"
+# and the lookup only accepted a re-run receipt sent by the team.
+
+[[claim]]
+id = "lookup-counts-the-team-servers-own-re-run-receipt"
+says = "vibecheck <commit> --ledger <url> --ledger-team <team> says COUNTERSIGNED and RE-RUN when the team server's re-run receipt for that run checks out under a trusted key, though the team server, not the team, sent that re-run entry; a re-run that disagreed still exits 8."
+depends_on = ["crates/vibecheck-core/src/flow/confirm.rs", "crates/vibecheck-core/src/flow/lookup.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_ledger_confirms_run_plainly --locked"
+files = ["crates/vibecheck/tests/claim_ledger_confirms_run_plainly.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
