@@ -51,7 +51,7 @@ jobs:
       VIBECHECK_REV: 25192324748d9ed4170d955f098dd61da7e75017
       SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ env.SHA }}
           # Full history, with file contents: vibecheck finds the run of this
@@ -64,7 +64,7 @@ jobs:
       - name: Keep only this commit's history
         run: git for-each-ref --format='%(refname)' refs/heads refs/remotes refs/tags | xargs -r -n1 git update-ref --no-deref -d
       - id: cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cargo/bin/vibecheck
           key: vibecheck-${{ runner.os }}-${{ env.VIBECHECK_REV }}
