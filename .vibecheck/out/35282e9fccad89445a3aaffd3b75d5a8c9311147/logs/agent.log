@@ -1,0 +1,10 @@
+✔ an agent specifies a claim, checks it, and digs into it (4113.817306ms)
+✔ a claim test that passes on the old code is explained, not counted (2492.574284ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8980.551661

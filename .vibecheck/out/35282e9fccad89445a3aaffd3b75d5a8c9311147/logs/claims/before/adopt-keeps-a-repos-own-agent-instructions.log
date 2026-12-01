@@ -1,0 +1,130 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-35282e9fccad-f416257b168c420c-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-35282e9fccad-f416257b168c420c-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-35282e9fccad-f416257b168c420c-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-35282e9fccad-f416257b168c420c-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-35282e9fccad-f416257b168c420c-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-35282e9fccad-f416257b168c420c-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-35282e9fccad-f416257b168c420c-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-35282e9fccad-f416257b168c420c-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-35282e9fccad-f416257b168c420c-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.12s
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/62f5b72ff9011e7b/out/claim_adopt-62f5b72ff9011e7b)
+
+running 1 test
+test adopt_adds_no_second_copy_of_a_repos_own_agent_instructions ... FAILED
+
+failures:
+
+---- adopt_adds_no_second_copy_of_a_repos_own_agent_instructions stdout ----
+
+thread 'adopt_adds_no_second_copy_of_a_repos_own_agent_instructions' (1497701) panicked at crates/vibecheck/tests/claim_adopt.rs:780:5:
+CLAIM-FAILED: adopt added a second copy of instructions AGENTS.md already gives:
+vibecheck adopt: 2 CI jobs that check merges; 1 mirrored by vibecheck, 0 safe to switch off
+read: .github/workflows/ci.yml
+
+CI jobs
+  [~] NOT YET             ci.yml / Unit tests
+      keep it in CI for now: switching it off needs 5 runs where CI and vibecheck agree, one of them a failure
+  [-] KEEP IN CI          ci.yml / release
+      deploys (environment "production")
+  [ ] NOT MIRRORED        ci.yml / docs
+      - step "Run someone/publish-docs@v2": it uses the action someone/publish-docs, which vibecheck can't run; add a [[check]] that does the same by hand
+Left out, since they can't fail a change: 1 checkout step, 1 cache step
+
+CI's results
+  not read (--no-github)
+
+Files
+  wrote vibecheck.toml: 0 setup steps and 1 check, from CI
+  added .vibecheck/ to .gitignore
+  wrote claims.toml: no claims yet, and one example
+  updated the vibecheck section of AGENTS.md: how agents check changes and write claims
+
+Next
+  1. Review what vibecheck adopt wrote and commit it (git add vibecheck.toml claims.toml AGENTS.md .gitignore), then check it with: vibecheck --nothing-to-show "adds vibecheck". Adding vibecheck changes no behavior, so it has no claim; the reason says so.
+  2. For each NOT MIRRORED step, add a [[check]] to vibecheck.toml that does the same, or leave that job in CI.
+  3. Agents: AGENTS.md now says how to check a change and write a claim. Ask yours to add the first claim with its next change.
+
+--- stderr ---
+
+--- AGENTS.md ---
+# Agent instructions
+
+## Before pushing
+
+1. Add a claim to `claims.toml` whose test fails on the old code.
+2. Nothing to show? Add `--nothing-to-show "<why>"`.
+3. Run `vibecheck verify --base origin/main`.
+4. Never weaken a claim, edit `vibecheck.toml` to pass, or touch `.vibecheck/`.
+
+<!-- vibecheck adopt: start. `vibecheck adopt` rewrites this section; edit outside it. -->
+## Checking changes with vibecheck
+
+This repo uses [vibecheck](https://github.com/heimann/vibecheck-cli) as the shared
+record of what holds. Every agent and person works from the same two files:
+
+- `vibecheck.toml`: the checks every change must pass, copied from the project's CI;
+- `claims.toml`: what the code promises, one plain sentence per behavior, each
+with a test. Every claim is checked again on every change.
+
+vibecheck runs them on a clean copy of the commit and commits a signed record of
+what ran beside the code, so anyone can re-check it instead of taking it on
+trust. A false pass is the worst outcome.
+
+Before you push:
+
+1. Commit your change. vibecheck checks commits, not files on disk.
+2. If the change makes the code do something new or different, add a claim to
+`claims.toml`: one plain sentence, and a test in its own file that fails on
+the old code and passes on the new (example below).
+3. Run `vibecheck`. It runs every check, your new claim's test on the old code
+and the new, and every earlier claim again, and commits its record as a
+`vibecheck: pass for ...` commit (or `fail for`); push it with your change.
+It compares with the first of main, origin/main, origin/HEAD, master and
+origin/master that is not your change, and says which; to name the base
+yourself, run `vibecheck verify --base origin/main`.
+If there is truly nothing to show, such as a pure refactor or a docs change,
+say why instead of adding a claim: `vibecheck --nothing-to-show "<why>"`.
+4. If it fails, `vibecheck explain HEAD` gives one reason per line, and
+`vibecheck logs HEAD <check>` prints a check's log. Fix the code, commit, and
+run it again. A failed run's record stays in history; leave it there.
+
+Never:
+
+- edit `vibecheck.toml` to make a check pass (say so to a person instead);
+- delete or weaken a claim, or its test, to get a pass;
+- write or edit anything under `.vibecheck/` by hand.
+
+A claim, in your test runner:
+
+```toml
+[[claim]]
+id = "archive-keeps-collections"
+says = "Archiving an entry removes it from the inbox but not from its collections."
+depends_on = ["<the files the behavior lives in>"]   # optional: the default is the whole repo
+required_strength = "shown"
+
+[claim.test]
+run = "<the command that runs just this test>"
+files = ["<the test file>"]
+fails_with = "<text the old code's failure prints, such as AssertionError>"
+```
+
+Good claims say what a user or caller can observe ("archiving keeps
+collections"), not how the code does it. The test must check the sentence: a
+test that fails on the old code only because it imports something new shows
+nothing, and vibecheck prints how the old code failed so a reader can tell.
+
+`vibecheck adopt` shows, job by job, where CI and vibecheck agree on the same
+code, and when a CI job is safe to switch off.
+<!-- vibecheck adopt: end -->
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    adopt_adds_no_second_copy_of_a_repos_own_agent_instructions
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_adopt`
