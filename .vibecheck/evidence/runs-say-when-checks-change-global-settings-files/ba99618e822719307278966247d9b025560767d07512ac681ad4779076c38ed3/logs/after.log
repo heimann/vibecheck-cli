@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a7b0b95d44b4-0f1e246d6ad54ce2/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.42s
+     Running tests/claim_global_settings_files.rs (target/debug/build/vibecheck/f65d5b7e6a36f667/out/claim_global_settings_files-f65d5b7e6a36f667)
+
+running 1 test
+test a_check_that_writes_global_settings_files_is_named_but_still_passes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+

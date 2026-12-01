@@ -1,0 +1,10 @@
+   Compiling vibecheck-behavior v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a7b0b95d44b4-0f1e246d6ad54ce2/behavior)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.58s
+     Running tests/recompute.rs (target/debug/build/vibecheck-behavior/26bda74c4b309b12/out/recompute-26bda74c4b309b12)
+
+running 2 tests
+test the_library_names_no_os_api ... ok
+test counts_and_differences_recompute_from_the_logs_alone ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.83s
+

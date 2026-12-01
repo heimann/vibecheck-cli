@@ -1,0 +1,35 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a7b0b95d44b4-0f1e246d6ad54ce2-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.48s
+     Running tests/claim_lookup_signed_session_plainly.rs (target/debug/build/vibecheck/422c445febf31840/out/claim_lookup_signed_session_plainly-422c445febf31840)
+
+running 1 test
+test a_lookup_names_the_signed_in_session_and_whether_it_checked_out ... FAILED
+
+failures:
+
+---- a_lookup_names_the_signed_in_session_and_whether_it_checked_out stdout ----
+
+thread 'a_lookup_names_the_signed_in_session_and_whether_it_checked_out' (989191) panicked at crates/vibecheck/tests/claim_lookup_signed_session_plainly.rs:107:5:
+CLAIM-FAILED: a run by a signed-in agent does not name its session as unchecked (exit 0): "  run by:  signed-in agent session s_8f01 for team acme as octo (NOT checked: its ledger's key is not pinned here) · signed with this machine's own key"
+3064d8d59288 "change"  by t, 2026-12-01 00:23 UTC
+[+] PASSED: the latest run of this code passed, and its record checks out here
+  1 of 1 required checks passed · 0.0s of check time · finished 2026-12-01 00:23 UTC
+  no new claim: text only
+  change:  1 file, +1 -1 against a382fa25c129 · check list unchanged
+  run by:  signed-in agent session s_8f01 for team acme as octo (NOT checked: its ledger's key is not pinned here) · signed with this machine's own key
+not proven:
+  - that the change really has nothing to show (the reason is not checked)
+  - that the change does what it was meant to do
+not proven by any run: vibecheck explain lists it
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_lookup_names_the_signed_in_session_and_whether_it_checked_out
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_lookup_signed_session_plainly`

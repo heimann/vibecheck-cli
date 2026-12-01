@@ -1,0 +1,36 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a7b0b95d44b4-0f1e246d6ad54ce2-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.51s
+     Running tests/claim_ledger_confirms_run_plainly.rs (target/debug/build/vibecheck/fcc108defe58a233/out/claim_ledger_confirms_run_plainly-fcc108defe58a233)
+
+running 1 test
+test lookup_with_a_ledger_passes_only_for_a_run_it_countersigned ... FAILED
+
+failures:
+
+---- lookup_with_a_ledger_passes_only_for_a_run_it_countersigned stdout ----
+
+thread 'lookup_with_a_ledger_passes_only_for_a_run_it_countersigned' (988994) panicked at crates/vibecheck/tests/claim_ledger_confirms_run_plainly.rs:161:5:
+CLAIM-FAILED: a run the pinned team server countersigned was not confirmed plainly: 0
+27a38212a1dd "change"  by t, 2026-12-01 00:23 UTC
+[+] PASSED: the latest run of this code passed, and its record checks out here
+  1 of 1 required checks passed · 0.0s of check time · finished 2026-12-01 00:23 UTC
+  no new claim: test
+  change:  1 file, +1 -1 against 4227351ed6dd · check list unchanged
+  signed with this machine's own key
+not proven:
+  - that the change really has nothing to show (the reason is not checked)
+  - that the change does what it was meant to do
+not proven by any run: vibecheck explain lists it
+[+] COUNTERSIGNED: ledger key fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef43fb33e252ef7ff552263889 received this run at 2026-11-29T00:00:00Z, from team "acme"; it checked canonical_form, producer_signature, logs_hashed; it did not re-run the checks itself
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    lookup_with_a_ledger_passes_only_for_a_run_it_countersigned
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_ledger_confirms_run_plainly`

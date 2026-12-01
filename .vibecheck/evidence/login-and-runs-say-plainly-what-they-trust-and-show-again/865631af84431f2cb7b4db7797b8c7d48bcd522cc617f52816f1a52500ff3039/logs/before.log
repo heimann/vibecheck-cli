@@ -1,0 +1,61 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a7b0b95d44b4-0f1e246d6ad54ce2-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a7b0b95d44b4-0f1e246d6ad54ce2-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a7b0b95d44b4-0f1e246d6ad54ce2-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a7b0b95d44b4-0f1e246d6ad54ce2-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a7b0b95d44b4-0f1e246d6ad54ce2-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a7b0b95d44b4-0f1e246d6ad54ce2-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a7b0b95d44b4-0f1e246d6ad54ce2-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a7b0b95d44b4-0f1e246d6ad54ce2-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a7b0b95d44b4-0f1e246d6ad54ce2-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.67s
+     Running tests/claim_retake_words.rs (target/debug/build/vibecheck/7d3e03c32997cc35/out/claim_retake_words-7d3e03c32997cc35)
+
+running 2 tests
+test login_says_whose_signatures_it_trusts_without_a_key_id_or_path ... FAILED
+test a_run_names_its_base_briefly_and_says_when_a_claim_is_shown_again ... FAILED
+
+failures:
+
+---- login_says_whose_signatures_it_trusts_without_a_key_id_or_path stdout ----
+
+thread 'login_says_whose_signatures_it_trusts_without_a_key_id_or_path' (988501) panicked at crates/vibecheck/tests/claim_retake_words.rs:81:9:
+CLAIM-FAILED: login 1 did not say plainly that it trusts team server ticketbird, or showed a key id or path (exit 0):
+Signed in to http://127.0.0.1:42827 as an agent for @maya on team ticketbird until 2999-01-01.
+note: no session proof was saved (the server sent none); records made now cannot show which session made them
+trusting the team server's key (fe812c12f3ab) for its countersignatures, saved to /tmp/vibecheck-claim-retake-login-988499/home/.config/vibecheck/ledger_keys
+
+--- stderr ---
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_run_names_its_base_briefly_and_says_when_a_claim_is_shown_again stdout ----
+
+thread 'a_run_names_its_base_briefly_and_says_when_a_claim_is_shown_again' (988500) panicked at crates/vibecheck/tests/claim_retake_words.rs:108:5:
+CLAIM-FAILED: the run named its base by the full hash (exit 0):
+vibecheck: PASSED, change shown
+  90eecb702023 compared with b13f6808dfc9: 3 files, +10 -1
+  ok           ok                0.0s  required  logs/ok.log
+  [+] SHOWN / SELF-SIGNED  new claim names-link: Each collection name links to its collection.
+      before (base)  failed, as it should: AssertionError: no link in row
+      after          ok
+not proven:
+  - that each claim's test checks what its sentence says (the same agent wrote both)
+not proven by any run: vibecheck explain lists it
+
+--- stderr ---
+vibecheck: checking 90eecb702023 on a clean copy in /tmp/vibecheck-claim-retake-again-988499/home/.cache/vibecheck/worktrees/vibecheck-90eecb702023-ec3c60ef96b68b04
+vibecheck: running ok: echo ok
+vibecheck: running names-link: sh tests/link.sh
+vibecheck: checking claims against the base b13f6808dfc9c318e8341ad14fc02581133ad9f3 in /tmp/vibecheck-claim-retake-again-988499/home/.cache/vibecheck/worktrees/vibecheck-90eecb702023-ec3c60ef96b68b04-base
+vibecheck: running names-link: sh tests/link.sh
+vibecheck: record committed as 541e1184ff6f
+
+
+
+failures:
+    a_run_names_its_base_briefly_and_says_when_a_claim_is_shown_again
+    login_says_whose_signatures_it_trusts_without_a_key_id_or_path
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_retake_words`

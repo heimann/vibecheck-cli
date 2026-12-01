@@ -1,0 +1,43 @@
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-a7b0b95d44b4-0f1e246d6ad54ce2-base/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.72s
+     Running tests/claim_audit_offline_line.rs (target/debug/build/vibecheck-audit/297f8b8cf73a1e47/out/claim_audit_offline_line-297f8b8cf73a1e47)
+
+running 1 test
+test the_printed_offline_line_pins_the_key_the_export_used ... FAILED
+
+failures:
+
+---- the_printed_offline_line_pins_the_key_the_export_used stdout ----
+
+thread 'the_printed_offline_line_pins_the_key_the_export_used' (988818) panicked at compliance/tests/claim_audit_offline_line.rs:17:5:
+CLAIM-FAILED: the offline line does not pin the key the export used, or fails:
+Pinned the team server key that vibecheck login saved (/tmp/vibecheck-offline-line-988817/home/.config/vibecheck/ledger_keys).
+Wrote the audit pack /tmp/vibecheck-offline-line-988817/pack: 0 of 1 commits have a passed record.
+  no  every change has a passed record for its exact code
+  yes every change kept the checks in vibecheck.toml as they were
+  no  every record is signed by a signing key you pinned
+  no  a team server whose key you pinned countersigned every record
+  no  that team server re-ran every record's checks itself
+  no  a named person's approval of each change is recorded
+  no  every change is shown by a claim (its test failed on the code before and passes now), no claim is broken, and no kept claim is backed only by its old cases unless a review clears it
+Check it offline: python3 /tmp/vibecheck-offline-line-988817/pack/verify.py /tmp/vibecheck-offline-line-988817/pack
+
+VALID: every signature, hash and recomputed result in this pack checks out
+ok: signed by the signing key that made the pack (fe812c12f3ab); all 15 files match, none extra
+note: ledger keys taken from the pack itself; pass --ledger-key to choose them yourself
+ok: 1 record re-checked and counted, 0 not counted, 1 with a valid team server receipt
+ok: 3 signed statements (in-toto) match their records
+ok: 0 of 1 commits have a passed record for their exact code (recomputed)
+ok: 0 claim records re-checked (0 countersigned by the team server), 0 listed as not checking out
+note: without --repo, that each commit id holds the listed code is not checked
+ok: 31 control results recomputed (8 partly shown, 23 not shown); report.md says why
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_printed_offline_line_pins_the_key_the_export_used
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+error: test failed, to rerun pass `-p vibecheck-audit --test claim_audit_offline_line`
