@@ -12,6 +12,7 @@ pub mod config;
 pub mod github;
 pub mod limits;
 pub mod other_ci;
+pub mod replay_db;
 pub mod report;
 pub mod run;
 pub mod traits;

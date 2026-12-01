@@ -150,6 +150,36 @@ Run it in the repo. It:
    test database.
 5. **Says, job by job, what to do**, and ends with what is not proven.
 
+### A clean database for each replay
+
+Replays run old code one after another on this machine. Sharing one test
+database, old code meets tables newer code made, and its failures there
+say nothing about the code. So when vibecheck.toml passes the checks
+`PGPORT` or `PGHOST` (libpq's own variables), or a variable holding a
+`postgres://` URL, each replay gets an empty PostgreSQL server of its own,
+started with this machine's `initdb` and `pg_ctl` from PATH, on a free
+port, and those variables point at it for that replay only; it is removed
+when the replay ends. Its superusers are the user the checks connect as,
+`postgres`, and the account adopt runs as, and any password is accepted.
+Nothing to set up.
+
+When it can't, the report says so and what to do:
+
+- the checks find the database some other way (the repo's test config
+  names its own host and port, or reads a variable vibecheck.toml does not
+  pass): add `PGPORT` (and `PGHOST`) to `[env] pass` and have the test
+  config read them, or reset the database before each replay and redo it
+  with `--replay-commit <sha> --replay-again`. A repo whose checks drop
+  and recreate their own database first (`mix ecto.drop`, `dropdb`) needs
+  neither, and gets no note;
+- `initdb` or `pg_ctl` are not on PATH, or the server won't start: that
+  replay shares this machine's database, and the note names it;
+- the code needs a PostgreSQL extension the `initdb` on PATH lacks (such
+  as pgvector): the step fails as a missing tool would, and the run is not
+  compared. Put the PostgreSQL that has it first on PATH;
+- other databases (MySQL, Redis, SQLite files outside the repo) are
+  shared as before.
+
 ## When a CI job is safe to switch off
 
 A job reads `[+] SAFE TO SWITCH OFF` only when all of these hold:

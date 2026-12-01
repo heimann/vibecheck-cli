@@ -25,6 +25,7 @@ use crate::limits::{
     MAX_AGENTS_BYTES, MAX_COMPARED_RUNS, MAX_HEADER_SOURCE_BYTES, MAX_TOP_LEVEL_FILES,
     MAX_WORKFLOWS, MAX_WORKFLOW_BYTES,
 };
+use crate::replay_db;
 use crate::report::{self, Adoption, Github};
 use crate::traits::Host;
 use crate::translate::{self, Fate, JobPlan, Role};
@@ -1421,6 +1422,21 @@ fn replay_one(
     Ok(dir)
 }
 
+/// How replays reach a database of their own, from what vibecheck.toml
+/// passes the checks; when the checks seem to use PostgreSQL but say
+/// nothing of where, a note says what to do instead.
+fn replay_database(w: &World, config: &[u8], notes: &mut Vec<String>) -> Option<replay_db::Reach> {
+    let parsed = vibecheck_core::config::parse(config).ok()?;
+    let reach = replay_db::reach(&parsed.env_pass, &|n| w.proc.env_var(n));
+    if reach.is_some() {
+        return reach;
+    }
+    if replay_db::uses_postgres(&[&String::from_utf8_lossy(config)]) {
+        notes.push("replays shared this machine's test database, so one replay's tables meet the next: vibecheck.toml passes the checks no PGPORT, PGHOST or postgres:// URL to point at a database of each replay's own. Add PGPORT (and PGHOST) to [env] pass and have the test config read them; until then, reset the database before each replay and redo it with --replay-commit <sha> --replay-again".into());
+    }
+    None
+}
+
 /// Runs vibecheck on up to `args.replay` of CI's commits that have no
 /// vibecheck run yet, failures first, each as CI's code plus this
 /// checkout's committed vibecheck.toml, and commits the results.
@@ -1450,8 +1466,39 @@ fn replay(
         (args.replay, &args.commits, args.again, &config),
         runs,
     );
+    let db = replay_database(w, &config, notes);
     for r in picked {
-        match replay_one(w, host, cx, args, &r.head_sha, &config) {
+        // Each replay gets an empty PostgreSQL of its own, when the checks
+        // say where to find one; it is gone once the replay ends.
+        let server = db.as_ref().and_then(|reach| {
+            let users = reach.users(w.proc.env_var("USER"));
+            match host.start_postgres(&users) {
+                Ok((port, dir)) => Some((reach.env(port), dir)),
+                Err(e) => {
+                    notes.push(format!(
+                        "replay of {} shared this machine's database: starting one of its own failed ({e}). Reset the database and redo it with --replay-commit {} --replay-again",
+                        &r.head_sha[..7],
+                        &r.head_sha[..7]
+                    ));
+                    None
+                }
+            }
+        });
+        let result = match &server {
+            Some((env, _)) => {
+                let proc = replay_db::WithEnv {
+                    inner: w.proc,
+                    env: env.clone(),
+                };
+                let own = World { proc: &proc, ..*w };
+                replay_one(&own, host, cx, args, &r.head_sha, &config)
+            }
+            None => replay_one(w, host, cx, args, &r.head_sha, &config),
+        };
+        if let Some((_, dir)) = &server {
+            host.stop_postgres(dir);
+        }
+        match result {
             Ok(d) => dirs.push(d),
             Err(e) => problems.push(e),
         }

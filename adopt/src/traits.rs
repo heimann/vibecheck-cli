@@ -1,7 +1,7 @@
 //! The two effects `vibecheck adopt` needs beyond the core's traits. The
 //! shell implements them (crates/vibecheck/src/adopt_host.rs).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use vibecheck_core::traits::Fallible;
 
@@ -23,4 +23,12 @@ pub trait Host {
         path: &str,
         bytes: &[u8],
     ) -> Fallible<String>;
+    /// Starts an empty PostgreSQL server for one replay, with the
+    /// PostgreSQL programs on PATH (`initdb`, `pg_ctl`, `createuser`):
+    /// each of `users` is a superuser, any password is accepted, and it
+    /// listens on localhost at a free port. Returns the port, and the
+    /// directory it lives in.
+    fn start_postgres(&self, users: &[String]) -> Fallible<(u16, PathBuf)>;
+    /// Stops a server `start_postgres` started and removes its directory.
+    fn stop_postgres(&self, dir: &Path);
 }

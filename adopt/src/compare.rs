@@ -38,7 +38,8 @@ fn could_not_start(v: &VcStep) -> bool {
 
 /// The first line of a log that says a command was not found: bash's
 /// `x: command not found`, dash's `sh: 1: x: not found`, or Go's
-/// `executable file not found in $PATH`. Matching too much only ever
+/// `executable file not found in $PATH`, or PostgreSQL lacking an
+/// extension the code creates. Matching too much only ever
 /// leaves a failure uncompared.
 pub fn missing_command(log: &[u8]) -> Option<String> {
     let text = String::from_utf8_lossy(log);
@@ -48,6 +49,10 @@ pub fn missing_command(log: &[u8]) -> Option<String> {
             l.ends_with(": command not found")
                 || l.contains("executable file not found in $PATH")
                 || (l.starts_with("sh: ") && l.ends_with(": not found"))
+                // A database extension this machine's PostgreSQL lacks,
+                // such as pgvector on a replay's own server.
+                || (l.contains("extension \"") && l.contains("is not available"))
+                || l.contains("could not open extension control file")
         })
         .map(|l| l.chars().take(200).collect())
 }

@@ -2615,3 +2615,15 @@ run = "cargo test -p vibecheck --test claim_adopt --locked replay_again_redoes_a
 files = ["crates/vibecheck/tests/claim_adopt.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "adopt-each-replay-gets-its-own-database"
+says = "When vibecheck.toml passes the checks PGPORT, PGHOST or a postgres:// URL, vibecheck adopt starts an empty PostgreSQL server for each replay with the machine's own initdb and pg_ctl and points those variables at it, so one replay never meets the tables another left; the user sets nothing up."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked each_replay_gets_a_clean_database_of_its_own"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

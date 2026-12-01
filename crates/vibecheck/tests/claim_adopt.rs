@@ -8,7 +8,8 @@
 //! `adopt-agents-run-tests-the-repos-way`, `adopt-keeps-a-repos-own-agent-instructions`,
 //! `adopt-follows-the-scripts-ci-runs-checks-through`, `adopt-claim-tests-run-whole-not-one-partition`
 //! `adopt-next-steps-say-the-gate-waits-for-a-claim`, `adopt-ci-breakdowns-count-neither-way`,
-//! `adopt-lists-every-run-with-its-reason` and `adopt-replay-again-redoes-a-kept-replay`
+//! `adopt-lists-every-run-with-its-reason`, `adopt-replay-again-redoes-a-kept-replay` and
+//! `adopt-each-replay-gets-its-own-database`
 //! (claims.toml). A scratch repo with a GitHub Actions workflow, and a fake
 //! `gh` on PATH that answers GitHub's API from files the test writes, so
 //! CI's results are whatever each test says they were.
@@ -1925,5 +1926,49 @@ fn replay_again_redoes_a_kept_replay() {
             && again.contains("again with this vibecheck.toml")
             && again.contains("runs agree (1 of them a failure both caught)"),
         "CLAIM-FAILED: a kept replay could not be redone:\n--- first ---\n{first}\n--- kept ---\n{kept}\n--- again ---\n{again}"
+    );
+}
+
+#[test]
+fn each_replay_gets_a_clean_database_of_its_own() {
+    let r = Repo::new("ownsdb");
+    // Stand-ins for PostgreSQL's programs: adopt starts a server with them.
+    // A "database" is a file per port; a replay finding one already used
+    // fails setup, as old code meeting tables newer code made does.
+    for p in ["initdb", "pg_ctl", "createuser"] {
+        let path = r.root.join("bin").join(p);
+        std::fs::write(&path, "#!/bin/sh\nexit 0\n").unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let _ = r.vc(&["adopt", "--no-github"]);
+    let config = std::fs::read_to_string(r.repo().join("vibecheck.toml")).unwrap();
+    let db = r.root.join("db");
+    r.write(
+        "vibecheck.toml",
+        &format!(
+            "{}\n[[setup]]\nrun = \"f={}-${{PGPORT:-5432}}; test ! -e $f && touch $f\"\n",
+            config.replacen("pass = [", "pass = [\"PGPORT\", ", 1),
+            db.display()
+        ),
+    );
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let good = r.git(&["rev-parse", "HEAD"]);
+    let bad = r.commit("broken\n");
+    r.ci_said(&[(&bad, "failure"), (&good, "success")]);
+    let (_, text) = r.vc(&[
+        "adopt",
+        "--replay-commit",
+        &bad,
+        "--replay-commit",
+        &good,
+        "--need",
+        "2",
+    ]);
+    assert!(
+        !text.contains("setup failed")
+            && text.contains("2 runs agree (1 of them a failure both caught)"),
+        "CLAIM-FAILED: replays shared one database, so the second met the first's:\n{text}"
     );
 }
