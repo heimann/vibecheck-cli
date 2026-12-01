@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-248812bd72c9-737510aaffb9fcc6/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.97s
+     Running tests/claim_team_add.rs (target/debug/build/vibecheck/f98002ccc71cd5d6/out/claim_team_add-f98002ccc71cd5d6)
+
+running 1 test
+test an_owner_adds_a_teammate_and_anyone_else_is_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
