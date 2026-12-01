@@ -2532,3 +2532,15 @@ run = "cargo test -p vibecheck --test claim_adopt --locked vibecheck_s_own_githu
 files = ["crates/vibecheck/tests/claim_adopt.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "adopt-says-why-a-replay-could-not-run"
+says = "When a replay vibecheck adopt picked cannot run, such as when git cannot fetch CI's commit because origin points elsewhere (url.<base>.insteadOf), the report lists it under its own Replays that could not run heading, naming the commit and quoting git's error."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked a_replay_git_cannot_fetch_says_so_on_its_own"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

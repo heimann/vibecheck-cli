@@ -1157,14 +1157,14 @@ fn side_by_side(
     add_asked_runs(host, &srcs, &replayed, &mut runs, &mut Vec::new());
     let done: Vec<&CiRun> = runs.iter().filter(|r| r.conclusion.is_some()).collect();
     let cx = evidence::context(w, repo, trust.clone());
-    let replayed = if args.replay > 0 || !args.commits.is_empty() {
+    let (replayed, replay_problems) = if args.replay > 0 || !args.commits.is_empty() {
         let comparable: Vec<&JobPlan> = plans
             .iter()
             .filter(|p| p.role == Role::MergeCheck && p.gaps().is_empty())
             .collect();
         replay(w, host, &cx, (&srcs, &comparable), args, &done, notes)?
     } else {
-        0
+        (0, Vec::new())
     };
     let mut local: Vec<CiRun> = done
         .iter()
@@ -1190,6 +1190,7 @@ fn side_by_side(
         compared: f.compared,
         replayed,
         no_vibecheck_run: f.none,
+        replay_problems,
     };
     Ok((gh, f.comparisons, f.skipped))
 }
@@ -1227,7 +1228,8 @@ fn pick_replays<'a>(
     comparable: &[&JobPlan],
     (n, commits, config): (usize, &[String], &[u8]),
     runs: &[&'a CiRun],
-) -> Vec<&'a CiRun> {
+) -> (Vec<&'a CiRun>, Vec<String>) {
+    let mut problems = Vec::new();
     let mut order: Vec<&CiRun> = runs.to_vec();
     order.sort_by_key(|r| {
         (
@@ -1257,8 +1259,14 @@ fn pick_replays<'a>(
         if picked.len() == want {
             break;
         }
-        if !is_here(w, &cx.repo, &r.head_sha) && host.fetch_commit(&cx.repo, &r.head_sha).is_err() {
-            continue;
+        if !is_here(w, &cx.repo, &r.head_sha) {
+            if let Err(e) = host.fetch_commit(&cx.repo, &r.head_sha) {
+                problems.push(format!(
+                    "CI's commit {} is not in this clone, and fetching it from origin failed, so it was not replayed. Check where origin points (`git remote get-url origin`, which applies any url.<base>.insteadOf). git said: {e}",
+                    &r.head_sha[..12]
+                ));
+                continue;
+            }
         }
         if matches!(
             vibecheck_run(w, host, cx, &cx.trust, &r.head_sha),
@@ -1269,7 +1277,7 @@ fn pick_replays<'a>(
         }
         picked.push(r);
     }
-    picked
+    (picked, problems)
 }
 
 /// The commit's replay ran another vibecheck.toml than `config`, so it
@@ -1381,16 +1389,16 @@ fn replay(
     args: &AdoptArgs,
     runs: &[&CiRun],
     notes: &mut Vec<String>,
-) -> Result<usize, Stop> {
+) -> Result<(usize, Vec<String>), Stop> {
     let Some(config) = committed_config(w, &cx.repo)? else {
         notes.push(
             "not replayed: --replay needs vibecheck.toml committed and nothing else uncommitted"
                 .into(),
         );
-        return Ok(0);
+        return Ok((0, Vec::new()));
     };
     let mut dirs = Vec::new();
-    for r in pick_replays(
+    let (picked, mut problems) = pick_replays(
         w,
         host,
         cx,
@@ -1398,20 +1406,21 @@ fn replay(
         comparable,
         (args.replay, &args.commits, &config),
         runs,
-    ) {
+    );
+    for r in picked {
         match replay_one(w, host, cx, args, &r.head_sha, &config) {
             Ok(d) => dirs.push(d),
-            Err(e) => notes.push(e),
+            Err(e) => problems.push(e),
         }
     }
     let n = dirs.len();
     if n > 0 {
         let msg = format!("vibecheck adopt: replayed {n} of CI's commits");
         if let Err(e) = w.git.commit_proof(&cx.repo, &dirs, &msg) {
-            notes.push(format!(
+            problems.push(format!(
                 "replays kept in {REPLAY_DIR}/ but not committed: {e}"
             ));
         }
     }
-    Ok(n)
+    Ok((n, problems))
 }

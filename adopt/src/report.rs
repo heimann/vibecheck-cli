@@ -19,6 +19,9 @@ pub enum Github {
         replayed: usize,
         /// Runs on code vibecheck has no run of.
         no_vibecheck_run: usize,
+        /// Why replays asked for could not run, such as git failing to
+        /// fetch CI's commit, each in its own words.
+        replay_problems: Vec<String>,
     },
 }
 
@@ -176,6 +179,7 @@ fn side_by_side(a: &Adoption, out: &mut String) {
             compared,
             replayed,
             no_vibecheck_run,
+            replay_problems,
         } => {
             out.push_str(&format!(
                 "  {runs} finished CI runs read from {repo}; {compared} on code vibecheck also ran{}\n",
@@ -188,6 +192,12 @@ fn side_by_side(a: &Adoption, out: &mut String) {
             }
             if repo.contains("github.com/") {
                 out.push_str("  GitHub's pull request runs are left out: they test a merge with the base, but name the pull request's commit\n");
+            }
+            if !replay_problems.is_empty() {
+                out.push_str("\nReplays that could not run\n");
+                for p in replay_problems {
+                    out.push_str(&format!("  {p}\n"));
+                }
             }
         }
     }
@@ -272,9 +282,10 @@ pub fn json(a: &Adoption) -> Value {
             compared,
             replayed,
             no_vibecheck_run,
+            replay_problems,
         } => json!({
             "read": true, "repo": repo, "runs": runs, "compared": compared, "replayed": replayed,
-            "no_vibecheck_run": no_vibecheck_run}),
+            "no_vibecheck_run": no_vibecheck_run, "replay_problems": replay_problems}),
     };
     json!({"schema": "vibecheck/adopt/v0", "workflows": a.workflows,
            "unread": a.unread.iter().map(|(p, w)| json!({"path": p, "why": w})).collect::<Vec<_>>(),

@@ -427,6 +427,35 @@ fn vibecheck_s_own_github_check_is_not_a_job_to_mirror() {
     );
 }
 
+#[test]
+fn a_replay_git_cannot_fetch_says_so_on_its_own() {
+    let r = Repo::new("nofetch");
+    let _ = r.vc(&["adopt", "--no-github"]);
+    r.git(&["add", "-A"]);
+    r.git(&["commit", "-qm", "adopt"]);
+    let good = r.git(&["rev-parse", "HEAD"]);
+    // CI ran a commit this clone lacks, and git sends origin elsewhere.
+    let gone = "0123456789abcdef0123456789abcdef01234567";
+    r.git(&[
+        "config",
+        "url./nonexistent/.insteadOf",
+        "https://github.com/",
+    ]);
+    r.ci_said(&[(gone, "failure"), (&good, "success")]);
+    let (_, text) = r.vc(&["adopt", "--replay", "1"]);
+    let section = text
+        .split("Replays that could not run")
+        .nth(1)
+        .unwrap_or("");
+    assert!(
+        section.contains(
+            "CI's commit 0123456789ab is not in this clone, and fetching it from origin failed"
+        ) && section.contains("git said: git fetch:")
+            && text.find("Replays that could not run") < text.find("\nFiles"),
+        "CLAIM-FAILED: a replay git could not fetch was not reported on its own:\n{text}"
+    );
+}
+
 /// A hand-written vibecheck.toml whose only check runs `run`.
 fn hand_written(r: &Repo, run: &str) {
     r.write(
