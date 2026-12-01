@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e9326db5b2c1-2db3eb05fb72ca2e/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+     Running tests/review_edited_test.rs (target/debug/build/vibecheck/bcb55b6f98c6b66c/out/review_edited_test-bcb55b6f98c6b66c)
+
+running 1 test
+test an_edited_test_never_reads_holds_reviewed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.73s
+
