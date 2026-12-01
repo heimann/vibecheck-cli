@@ -499,6 +499,24 @@ fn checks_of_todays_data_say_nothing_on_a_replay() {
     );
 }
 
+#[test]
+fn a_vibecheck_toml_that_does_not_parse_is_said_with_the_files() {
+    let r = Repo::new("noparse");
+    r.write(
+        "vibecheck.toml",
+        "version = 0\n\n[[check]]\nid = \"tests\"\n",
+    );
+    let (_, text) = r.vc(&["adopt", "--no-github"]);
+    let files = text.split("\nFiles\n").nth(1).unwrap_or("");
+    let before = text.split("\nFiles\n").next().unwrap_or("");
+    assert!(
+        files.contains("vibecheck.toml does not parse, so nothing counts as mirrored")
+            && !before.contains("does not parse")
+            && text.contains("vibecheck adopt: vibecheck.toml does not parse"),
+        "CLAIM-FAILED: a vibecheck.toml that does not parse was not said with the files:\n{text}"
+    );
+}
+
 /// A hand-written vibecheck.toml whose only check runs `run`.
 fn hand_written(r: &Repo, run: &str) {
     r.write(

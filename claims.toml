@@ -2556,3 +2556,15 @@ run = "cargo test -p vibecheck --test claim_adopt --locked checks_of_todays_data
 files = ["crates/vibecheck/tests/claim_adopt.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "adopt-says-a-broken-vibecheck-toml-with-the-files"
+says = "When vibecheck.toml does not parse, vibecheck adopt says so, with the parser's reason, in the Files section of its report and on its own line as it runs, not among CI's results."
+depends_on = ["adopt/**", "crates/vibecheck/src/**", "Cargo.toml", "Cargo.lock"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_adopt --locked a_vibecheck_toml_that_does_not_parse_is_said_with_the_files"
+files = ["crates/vibecheck/tests/claim_adopt.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

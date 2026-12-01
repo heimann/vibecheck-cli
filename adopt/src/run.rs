@@ -382,9 +382,10 @@ fn write_files(
     let commands = match vibecheck_core::config::parse(config_text.as_bytes()) {
         Ok(c) => c.steps().map(|s| s.run.clone()).collect(),
         Err(e) => {
-            notes.push(format!(
-                "vibecheck.toml does not parse, so nothing counts as mirrored: {e}"
-            ));
+            // Shown with the files, and as adopt runs, not among CI's results.
+            let line = format!("vibecheck.toml does not parse, so nothing counts as mirrored: {e}");
+            w.proc.stderr_line(&format!("vibecheck adopt: {line}"));
+            lines.push(line);
             Vec::new()
         }
     };
