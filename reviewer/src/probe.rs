@@ -364,6 +364,7 @@ fn try_mutant(
             m.clone(),
             MutantResult {
                 path: m.file.clone(),
+                line: Some(m.line),
                 description: describe(m),
                 patch_sha256: patch_sha256.clone(),
                 result,

@@ -2651,3 +2651,15 @@ run = "cargo test -p vibecheck --test claim_adopt --locked a_replays_database_is
 files = ["crates/vibecheck/tests/claim_adopt.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "review-records-each-break-line"
+says = "A review record keeps, for each deliberate break, the line it broke (1-based, in the reviewed commit's version of the file), and every reader refuses a record whose line is below 1 or past the bound, while records written without lines still read the same."
+depends_on = ["reviewer/src/record.rs", "reviewer/src/probe.rs", "crates/vibecheck-core/src/evidence.rs", "crates/vibecheck-core/src/limits.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test review_mutant_line --locked"
+files = ["crates/vibecheck/tests/review_mutant_line.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

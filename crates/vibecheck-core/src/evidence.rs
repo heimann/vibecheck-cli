@@ -17,8 +17,8 @@ use crate::claims::Strength;
 use crate::digest::{is_git_oid, is_lower_hex, sha256_hex};
 use crate::keys::{decode_public_key, encode_public_key, verify, TrustedKey};
 use crate::limits::{
-    MAX_DIFFERENCES, MAX_LOGS_PER_RECORD, MAX_MUTANTS, MAX_NOT_PROVEN, MAX_PROBE_CHECKS,
-    MAX_RECORD_BYTES, MAX_SAMPLES, MAX_TEXT_BYTES,
+    MAX_DIFFERENCES, MAX_LOGS_PER_RECORD, MAX_MUTANTS, MAX_MUTANT_LINE, MAX_NOT_PROVEN,
+    MAX_PROBE_CHECKS, MAX_RECORD_BYTES, MAX_SAMPLES, MAX_TEXT_BYTES,
 };
 use crate::receipt;
 use serde::{Deserialize, Serialize};
@@ -201,6 +201,10 @@ pub enum MutantResult {
 #[serde(deny_unknown_fields)]
 pub struct Mutant {
     pub path: String,
+    /// The broken line: 1-based, in the head version of `path`. Absent in
+    /// records written before it was kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<u64>,
     pub description: String,
     pub patch_sha256: String,
     pub result: MutantResult,
@@ -1229,7 +1233,8 @@ fn review_outcome(
     let mut exit_only = false;
     for m in &b.mutants {
         let killed = m.result == MutantResult::Killed;
-        if !is_lower_hex(&m.patch_sha256, 64) || killed != m.killed_by.is_some() {
+        let bad_line = m.line.is_some_and(|l| l == 0 || l > MAX_MUTANT_LINE);
+        if !is_lower_hex(&m.patch_sha256, 64) || killed != m.killed_by.is_some() || bad_line {
             return Err("review mutant is malformed".into());
         }
         let log = step_log(r, &m.log_path, &m.log_sha256, logs)?;

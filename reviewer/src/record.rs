@@ -21,6 +21,10 @@ pub const STATES_RUNS: bool = true;
 #[serde(deny_unknown_fields)]
 pub struct MutantResult {
     pub path: String,
+    /// The broken line: 1-based, in the head version of `path`. Absent in
+    /// records written before it was kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<u32>,
     /// Plain words: where, what was changed, and to what.
     pub description: String,
     /// SHA-256 of the patch file in `patches/`, which reapplies the break.
@@ -172,6 +176,7 @@ mod tests {
                 .iter()
                 .map(|&result| MutantResult {
                     path: "a.rs".into(),
+                    line: Some(1),
                     description: String::new(),
                     patch_sha256: String::new(),
                     result,

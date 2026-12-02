@@ -862,7 +862,9 @@ def record_outcome(r, logs):
             "utf-8", "replace")
         for m in b["mutants"]:
             text = log(m["log_path"], m["log_sha256"]).decode("utf-8", "replace")
-            if (m["result"] == "killed") != (m["killed_by"] is not None):
+            line = m.get("line")  # 1-based, at most limits.rs MAX_MUTANT_LINE; absent in older records
+            bad_line = line is not None and (type(line) is not int or not 1 <= line <= 4 * 1024 * 1024)
+            if (m["result"] == "killed") != (m["killed_by"] is not None) or bad_line:
                 raise Failure("review mutant is malformed")
             ended = m.get("ended")
             if (clean is None) != (ended is None):
