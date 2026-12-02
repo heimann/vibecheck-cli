@@ -1,0 +1,9 @@
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e817e9949e5c-1ad753c7d5193ee3/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+     Running tests/one_line_pipes.rs (target/debug/build/vibecheck-reviewer/ec3a641ef3a53728/out/one_line_pipes-ec3a641ef3a53728)
+
+running 1 test
+test each_step_of_a_one_line_pipeline_is_dropped ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

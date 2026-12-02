@@ -1,0 +1,30 @@
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e817e9949e5c-1ad753c7d5193ee3-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e817e9949e5c-1ad753c7d5193ee3-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e817e9949e5c-1ad753c7d5193ee3-base/crates/vibecheck)
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e817e9949e5c-1ad753c7d5193ee3-base/simulation)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e817e9949e5c-1ad753c7d5193ee3-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e817e9949e5c-1ad753c7d5193ee3-base/gate/core)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e817e9949e5c-1ad753c7d5193ee3-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e817e9949e5c-1ad753c7d5193ee3-base/reviewer)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e817e9949e5c-1ad753c7d5193ee3-base/gate/cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.50s
+     Running tests/review_mutant_line.rs (target/debug/build/vibecheck/a2aa1b314d01dbdb/out/review_mutant_line-a2aa1b314d01dbdb)
+
+running 1 test
+test each_break_records_its_head_line_and_readers_check_it ... FAILED
+
+failures:
+
+---- each_break_records_its_head_line_and_readers_check_it stdout ----
+
+thread 'each_break_records_its_head_line_and_readers_check_it' (1711703) panicked at crates/vibecheck/tests/review_mutant_line.rs:155:13:
+CLAIM-FAILED: a break's record has no line: {"description":"line 4 of price.py: took `if total >= 100:` and changed it to `if False:` (drop-branch)","ended":{"changed_tracked":false,"exit_code":1,"timed_out":false},"killed_by":"python3 -m unittest -q test_price","log_path":"logs/m001.log","log_sha256":"b758c43be2c35417291976f071bf24042b95eaa50e88d38eeae5a6587a633d3a","patch_sha256":"1d249cae358eccfa0169081a2da55b4c1924058133d7303dc6ff9133d5de4589","path":"price.py","result":"killed"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    each_break_records_its_head_line_and_readers_check_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.22s
+
+error: test failed, to rerun pass `-p vibecheck --test review_mutant_line`
