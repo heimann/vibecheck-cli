@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f485b66962ba-c4d1343a79422d1f/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.26s
+     Running tests/claim_review_no_setup.rs (target/debug/build/vibecheck/f180e05b1cedb4c4/out/claim_review_no_setup-f180e05b1cedb4c4)
+
+running 1 test
+test a_review_with_no_claim_to_break_runs_no_setup ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+

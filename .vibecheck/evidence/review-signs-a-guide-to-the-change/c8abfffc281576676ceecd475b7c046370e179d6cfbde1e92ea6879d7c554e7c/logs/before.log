@@ -1,0 +1,24 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f485b66962ba-c4d1343a79422d1f-base/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s
+     Running tests/review_guide.rs (target/debug/build/vibecheck/574f65eec6a1fb06/out/review_guide-574f65eec6a1fb06)
+
+running 1 test
+test a_review_signs_the_guide_checks_it_and_never_counts_it ... FAILED
+
+failures:
+
+---- a_review_signs_the_guide_checks_it_and_never_counts_it stdout ----
+
+thread 'a_review_signs_the_guide_checks_it_and_never_counts_it' (3795085) panicked at crates/vibecheck/tests/review_guide.rs:229:9:
+CLAIM-FAILED: a guide naming an untouched file was not refused: vibecheck: review: unexpected argument "--guide"
+vibecheck help lists the commands.
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_review_signs_the_guide_checks_it_and_never_counts_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+error: test failed, to rerun pass `-p vibecheck --test review_guide`

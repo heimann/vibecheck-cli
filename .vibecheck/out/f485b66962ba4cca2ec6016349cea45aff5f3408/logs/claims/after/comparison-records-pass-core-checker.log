@@ -1,0 +1,9 @@
+   Compiling vibecheck-behavior v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f485b66962ba-c4d1343a79422d1f/behavior)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+     Running tests/records_core.rs (target/debug/build/vibecheck-behavior/ae40859eb6ef3cc1/out/records_core-ae40859eb6ef3cc1)
+
+running 1 test
+test comparison_records_are_signed_so_the_core_checker_accepts_them ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.22s
+
