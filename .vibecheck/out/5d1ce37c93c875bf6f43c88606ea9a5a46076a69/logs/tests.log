@@ -1,0 +1,630 @@
+left to their claims: branch_breaks cant_tell claim_adopt_first_run claim_adopt_plain claim_adopt_version_conflict claim_already_true_shown claim_audit_offline_line claim_audit_saved_ledger_key claim_broken_says_next claim_bundle_origin_shown claim_change_card claim_claims_path claim_claims_vs_gate claim_default_base_named claim_disagree_claim_rule claim_edited_test_wording claim_env_set claim_evidence_add claim_evidence_retire claim_exec_bit claim_explain_claim_rule claim_first_run_not_set_up claim_gate claim_gate_note_count claim_gate_plain_why claim_gate_rerun_hint claim_global_settings_files claim_init_ignore claim_invite claim_kept_shown claim_ledger_confirms_run_plainly claim_ledger_key_file claim_login_agent claim_login_browser claim_login_secret claim_login_session claim_login_trusts_server claim_logs_unchecked_fail claim_lookup_record_commit claim_lookup_signed_session_plainly claim_no_rerun_server claim_old_cases_headline claim_old_test claim_origin_shown claim_parallel claim_plain_help claim_plain_run claim_plain_screens claim_plain_views claim_probe claim_records claim_records_sessions_plainly claim_records_sim_driver claim_rerun_names_result claim_retake_words claim_review_gate_change claim_review_no_setup claim_run_gitconfig claim_shared_helper claim_submit_plain claim_submit_record_reruns claim_submit_records_plain claim_submit_run_receipt claim_tables claim_tables_sessions claim_team_add claim_tools_marker claim_tools_ran claim_touched_marked claim_untested_flags claim_version claim_watch claim_watch_check claim_when_changed compare contract6 core_accepts_tests core_reads_proofs doc_text_not_broken export export_without_key fresh_evidence_sessions impl_not_broken keep_failures language_breaks lookup_claim lookup_fail_wins numstat_digits numstat_overflow old_cases_only one_line_pipes pin_cli receipt_rerun recompute recomputed_breaks_sessions records_cli records_core report_ledger_line rerun_attempts rerun_receipts retired_records review_author_bundle review_edited_test review_evidence_add_plain review_gone_findings review_guide review_kept_claims_plain review_kept_failures review_mutant_line review_mutate_list_plain review_session review_summary_wording review_tracked_changes review_unique_ids review_unjudged_named review_untested_note saved_run_receipts_plainly second_witness shown_again simulation_records skipped_and_origin stored_name_matches_core
++ cargo test --workspace --locked --lib --bins --test audit-every-read --test claim_adopt --test claim_gate_live_and_lookup --test claim_sermon_setup --test cli --test core_purity --test end_to_end --test evidence_signed --test export-deidentified --test fair_sample --test http --test judge --test purity --test read-needs-consent --test review --test tampered_proof
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d1ce37c93c8-70e2bfb9b84e31f0/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d1ce37c93c8-70e2bfb9b84e31f0/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d1ce37c93c8-70e2bfb9b84e31f0/gate/decide)
+   Compiling health-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d1ce37c93c8-70e2bfb9b84e31f0/examples/health/core)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d1ce37c93c8-70e2bfb9b84e31f0/crates/vibecheck)
+   Compiling vibecheck-behavior v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d1ce37c93c8-70e2bfb9b84e31f0/behavior)
+   Compiling health-service v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d1ce37c93c8-70e2bfb9b84e31f0/examples/health/service)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d1ce37c93c8-70e2bfb9b84e31f0/crates/vibecheck-core)
+   Compiling health-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d1ce37c93c8-70e2bfb9b84e31f0/examples/health/sim)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d1ce37c93c8-70e2bfb9b84e31f0/gate/core)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d1ce37c93c8-70e2bfb9b84e31f0/reviewer)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d1ce37c93c8-70e2bfb9b84e31f0/adopt)
+   Compiling vibecheck-runtime v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d1ce37c93c8-70e2bfb9b84e31f0/runtime)
+   Compiling vibecheck-proof v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d1ce37c93c8-70e2bfb9b84e31f0/proofs)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d1ce37c93c8-70e2bfb9b84e31f0/gate/cli)
+   Compiling vibecheck-audit v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d1ce37c93c8-70e2bfb9b84e31f0/compliance)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.03s
+     Running unittests src/lib.rs (target/debug/build/health-core/6066bab09780e08a/out/health_core-6066bab09780e08a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/audit-every-read.rs (target/debug/build/health-core/5f4011db4ae2f457/out/audit_every_read-5f4011db4ae2f457)
+
+running 1 test
+test everything_handed_out_is_audited_and_the_log_only_grows ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+     Running tests/export-deidentified.rs (target/debug/build/health-core/ed591785bb94d6e1/out/export_deidentified-ed591785bb94d6e1)
+
+running 1 test
+test export_holds_only_consenting_patients_and_only_deidentified_fields ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/read-needs-consent.rs (target/debug/build/health-core/59d57b9136e1f72f/out/read_needs_consent-59d57b9136e1f72f)
+
+running 1 test
+test a_record_goes_out_only_while_that_consent_is_on_file ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running unittests src/lib.rs (target/debug/build/health-service/11751488bd5da7d5/out/health_service-11751488bd5da7d5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/health-service/d740c52db27c149b/out/health_service-d740c52db27c149b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/http.rs (target/debug/build/health-service/343ed12de5558b96/out/http-343ed12de5558b96)
+
+running 6 tests
+test parses_a_raw_request ... ok
+test logs_carry_no_patient_data ... ok
+test export_over_http_has_only_deidentified_fields ... ok
+test export_never_carries_more_than_three_zip_digits ... ok
+test consent_round_trip_over_http ... ok
+test refused_read_looks_like_missing_patient ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/health-sim/d0080b64869e538a/out/health_sim-d0080b64869e538a)
+
+running 1 test
+test model::prop_store_matches_its_claims ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/main.rs (target/debug/build/vibecheck/03e2434e84ccc553/out/vibecheck-03e2434e84ccc553)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/claim_adopt.rs (target/debug/build/vibecheck/18318a65c536f0ea/out/claim_adopt-18318a65c536f0ea)
+
+running 46 tests
+test a_file_named_in_passing_is_not_its_rule ... ok
+test a_job_that_checks_out_other_code_is_not_mirrored ... ok
+test a_ci_breakdown_counts_neither_way ... ok
+test a_failure_both_caught_counts_in_a_job_that_starts_services ... ok
+test a_database_step_ci_runs_on_its_own_does_not_stop_comparing ... ok
+test a_failure_from_a_missing_tool_is_not_one_both_caught ... ok
+test a_failure_caught_in_a_gitlab_merge_request_pipeline_counts ... ok
+test a_replay_failing_on_the_vibecheck_toml_it_adds_is_not_compared ... ok
+test a_step_with_only_quieter_npm_flags_still_mirrors_ci ... ok
+test a_chosen_old_commit_is_replayed_against_ci ... ok
+test a_replay_git_cannot_fetch_says_so_on_its_own ... ok
+test a_vibecheck_toml_that_does_not_parse_is_said_with_the_files ... ok
+test adopt_adds_no_second_copy_of_a_repos_own_agent_instructions ... ok
+test adopt_fills_in_or_and_format_expressions ... ok
+test adopt_says_the_gate_waits_for_a_first_claim ... ok
+test adopt_follows_the_scripts_ci_runs_its_checks_through ... ok
+test a_replays_database_is_found_through_pg_config ... ok
+test adopt_turns_ci_into_checks_named_by_their_steps ... ok
+test agents_learn_how_this_repo_runs_its_tests ... ok
+test agents_run_a_claims_test_whole_not_one_partition ... ok
+test a_job_is_safe_to_switch_off_only_after_agreeing_runs_including_a_failure ... ok
+test a_replay_runs_again_when_vibecheck_toml_changed ... ok
+test adopt_turns_gitlab_and_circleci_files_into_checks ... ok
+test ci_scripts_set_the_git_identity_only_for_the_run ... ok
+test circleci_attach_workspace_runs_after_the_job_that_persists ... ok
+test circleci_steps_parameters_run_the_steps_given ... ok
+test every_adopt_verdict_has_its_colour ... ok
+test a_replay_that_could_not_set_up_is_not_compared ... ok
+test adopt_writes_the_repos_license_header_into_its_files ... ok
+test circleci_jobs_are_compared_under_circlecis_names ... ok
+test github_artifacts_downloaded_where_uploaded_run_after_their_maker ... ok
+test each_replay_gets_a_clean_database_of_its_own ... ok
+test each_command_of_a_parallel_step_counts_on_its_own ... ok
+test every_run_is_listed_with_its_result_and_why ... ok
+test failures_on_cis_machine_neither_agree_nor_use_replays ... ok
+test the_elixir_example_claim_names_a_marker_every_failure_prints ... ok
+test replay_commit_takes_a_short_id ... ok
+test tool_installs_come_from_this_machine_and_mixed_lines_are_not_dropped ... ok
+test vibecheck_s_own_github_check_is_not_a_job_to_mirror ... ok
+test a_replay_leaves_out_only_the_check_that_cannot_tell ... ok
+test replays_pick_finished_failures_and_skipped_runs_are_named ... ok
+test replays_skip_failures_on_cis_own_machine ... ok
+test gitlab_and_circleci_results_are_compared_with_vibecheck ... ok
+test replay_again_redoes_a_kept_replay ... ok
+test a_version_file_setup_names_the_toolchain_a_run_must_have_ran ... ok
+test the_toolchain_version_a_run_ran_decides_whether_a_failure_counts ... ok
+
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.03s
+
+     Running tests/claim_gate_live_and_lookup.rs (target/debug/build/vibecheck/6d575c5df6725eae/out/claim_gate_live_and_lookup-6d575c5df6725eae)
+
+running 2 tests
+test a_lookup_names_the_commit_asked_about_then_the_code_it_shares ... ok
+test a_claim_only_the_running_app_can_show_is_not_told_to_run_again ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests/claim_sermon_setup.rs (target/debug/build/vibecheck/f1459c5e665ef96c/out/claim_sermon_setup-f1459c5e665ef96c)
+
+running 3 tests
+test nothing_to_show_does_not_also_say_the_change_is_unproven ... ok
+test validate_calls_an_authentic_failed_run_failed ... ok
+test plain_vibecheck_compares_with_origin_main_when_local_main_is_behind ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/cli.rs (target/debug/build/vibecheck/1758c2dd583243c4/out/cli-1758c2dd583243c4)
+
+running 26 tests
+test a_repo_without_claims_passes_as_not_set_up ... ok
+test a_claim_is_shown_only_when_its_test_fails_on_the_old_code ... ok
+test caches_keep_relative_links_and_survive_between_runs ... ok
+test bundles_validate_anywhere_without_key_setup_and_strict_mode_pins_signers ... ok
+test committed_evidence_records_pass_the_shared_checker ... ok
+test dirty_checkout_is_refused_and_user_checkout_untouched ... ok
+test branches_report_their_tip_and_ambiguous_names_are_refused ... ok
+test a_crash_or_a_pass_on_the_old_code_is_not_shown_and_fails ... ok
+test a_claim_without_depends_on_is_named_when_a_change_touches_it ... ok
+test evidence_add_of_a_stored_record_is_not_an_error ... ok
+test interrupt_kills_every_check_running_together ... ok
+test jj_working_copy_is_recorded_before_it_is_checked ... ok
+test interrupt_kills_the_check_and_removes_the_worktree ... ok
+test full_results_are_not_pushed_when_a_log_holds_a_scrubbed_value ... ok
+test explain_and_logs_show_why_a_change_failed ... ok
+test full_results_reach_a_hidden_ref_that_validates_elsewhere ... ok
+test lookups_fetch_full_results_from_the_remote ... ok
+test committing_on_main_still_shows_the_claim_against_upstream ... ok
+test proofs_are_committed_and_validate_from_a_plain_clone ... ok
+test lookups_say_proven_only_for_evidence_that_checks_out ... ok
+test validate_rejects_edited_logs_results_and_other_trees ... ok
+test validate_checks_the_bundle_against_the_key_it_carries ... ok
+test no_new_claim_fails_unless_a_reason_is_given_and_kept_claims_are_rechecked ... ok
+test run_logs_reach_the_remote_branch_without_touching_the_checkout ... ok
+test failing_hanging_or_tree_editing_checks_never_pass ... ok
+test checks_run_together_but_never_two_sharing_a_lock ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.18s
+
+     Running tests/core_purity.rs (target/debug/build/vibecheck/afe15bf5a5a63d52/out/core_purity-afe15bf5a5a63d52)
+
+running 4 tests
+test the_scanner_flags_what_it_should ... ok
+test core_dependencies_are_the_reviewed_ones ... ok
+test simulation_library_names_no_os_api ... ok
+test core_and_result_crates_name_no_os_api ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/review.rs (target/debug/build/vibecheck/be431ac7c6ff9ff3/out/review-be431ac7c6ff9ff3)
+
+running 1 test
+test a_weak_test_is_broken_then_fixed_and_self_review_never_counts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.20s
+
+     Running unittests src/lib.rs (target/debug/build/vibecheck-adopt/0d5d14cf0ae2ec43/out/vibecheck_adopt-0d5d14cf0ae2ec43)
+
+running 39 tests
+test agents::tests::a_claim_test_runs_the_whole_file_not_a_part ... ok
+test agents::tests::own_instructions_get_only_what_they_leave_out ... ok
+test ci_results::tests::circleci_builds_group_into_workflows ... ok
+test ci_results::tests::gitlab_pipelines_and_jobs ... ok
+test ci_results::tests::remotes_name_their_host_and_project ... ok
+test ci_results::tests::a_gitlab_log_names_the_command_the_job_stopped_at ... ok
+test agents::tests::the_section_is_added_once_and_replaced_in_place ... ok
+test compare::tests::a_recorded_version_matches_only_the_version_pinned ... ok
+test compare::tests::a_failure_vibecheck_missed_is_a_disagreement_naming_the_step ... ok
+test config::tests::the_license_header_is_the_one_the_repos_files_share ... ok
+test github::tests::reads_runs_jobs_and_slugs ... ok
+test agents::tests::the_starter_claims_file_parses_with_no_claims ... ok
+test compare::tests::a_run_without_another_jobs_files_is_not_compared ... ok
+test compare::tests::a_failure_counts_on_a_pinned_toolchain_only_when_its_version_was_checked ... ok
+test compare::tests::a_run_on_another_toolchain_version_is_not_compared ... ok
+test compare::tests::safe_needs_enough_agreement_and_one_shared_failure ... ok
+test compare::tests::a_run_missing_a_step_is_not_compared ... ok
+test config::tests::writes_a_config_the_core_reads_with_shared_steps_once ... ok
+test other_ci::tests::circleci_steps_commands_and_workflows ... ok
+test other_ci::tests::gitlab_inputs_take_their_defaults ... ok
+test replay_db::tests::libpq_variables_and_urls_point_at_the_replays_server ... ok
+test other_ci::tests::gitlab_jobs_with_extends_rules_and_matrix ... ok
+test other_ci::tests::heredocs_are_not_parameters ... ok
+test translate::tests::a_hand_written_check_runs_a_ci_step_only_as_a_whole_command ... ok
+test other_ci::tests::gitlab_reads_the_files_it_includes_merged_as_gitlab_does ... ok
+test translate::tests::composite_actions_are_inlined_with_their_inputs ... ok
+test translate::tests::a_version_file_becomes_a_version_check_only_when_it_names_one ... ok
+test translate::tests::multi_line_scripts_run_under_bash_like_ci ... ok
+test translate::tests::matrix_and_conditions ... ok
+test yaml::tests::anchors_aliases_and_merge_keys ... ok
+test workflow::tests::reads_jobs_steps_and_matrix ... ok
+test yaml::tests::folded_and_kept_text ... ok
+test translate::tests::steps_get_the_fate_they_deserve ... ok
+test yaml::tests::lists_at_the_keys_indent_and_nested_items ... ok
+test translate::tests::non_merge_workflows_and_deploys_stay_in_ci ... ok
+test yaml::tests::gitlab_references_name_values_anywhere_in_the_file ... ok
+test yaml::tests::reads_a_workflow_shape ... ok
+test yaml::tests::multi_line_plain_text_and_quotes ... ok
+test yaml::tests::refuses_what_it_cannot_read ... ok
+
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/vibecheck-audit/f6f80883d8054d96/out/vibecheck_audit-f6f80883d8054d96)
+
+running 4 tests
+test statements::tests::pae_matches_the_dsse_test_vector ... ok
+test collect::tests::a_disagreeing_rerun_is_never_verified ... ok
+test controls::tests::catalog_parses_and_unbuilt_facts_cap_controls ... ok
+test report::ledger_tests::the_report_says_which_runs_a_ledger_re_ran ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/vibecheck-behavior/cfd75090384c00d3/out/vibecheck_behavior-cfd75090384c00d3)
+
+running 15 tests
+test compare::tests::unstable_paths_overlap_their_parents_and_children ... ok
+test compare::tests::masks_only_what_looks_like_noise ... ok
+test compare::tests::diff_finds_changed_missing_and_extra_parts ... ok
+test compare::tests::normalize_ignores_sorts_and_masks_at_matching_paths_only ... ok
+test config::tests::parses_a_minimal_config_with_defaults ... ok
+test claims::tests::rejects_typos_and_duplicates ... ok
+test claims::tests::only_new_or_reworded_claims_declare ... ok
+test inputs::tests::duplicates_count_once_and_bad_lines_fail ... ok
+test json::tests::path_text_quotes_keys_that_need_it ... ok
+test json::tests::canonical_sorts_nested_keys_and_rejects_floats ... ok
+test inputs::tests::malformed_generators_fail_instead_of_becoming_literals ... ok
+test json::tests::pathspec_globs_stay_inside_directories ... ok
+test json::tests::path_patterns_match_one_or_many_segments ... ok
+test config::tests::rejects_what_would_hide_behavior_or_noise ... ok
+test inputs::tests::same_seed_same_inputs_and_bounds_hold ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/bin/vibecheck-behavior/main.rs (target/debug/build/vibecheck-behavior/2497e4d3b1461c7c/out/vibecheck_behavior-2497e4d3b1461c7c)
+
+running 3 tests
+test time::tests::known_instants ... ok
+test sign::tests::base64_matches_the_standard_alphabet_with_padding ... ok
+test engine::tests::stdout_that_is_not_json_is_kept_not_dropped ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/vibecheck-core/b7535e950d4d6450/out/vibecheck_core-b7535e950d4d6450)
+
+running 49 tests
+test change::tests::parses_text_binary_and_config_changes ... ok
+test bundle::tests::signing_bytes_exclude_only_the_signature ... ok
+test bundle::tests::canonical_form_sorts_keys_and_drops_whitespace ... ok
+test claims::tests::depends_on_patterns_match_like_pathspecs ... ok
+test claims::tests::strength_ladder ... ok
+test claims::tests::compare_sorts_new_kept_removed_untested_and_flags_edits ... ok
+test claims::tests::deps_hash_follows_only_what_the_claim_depends_on ... ok
+test claims::tests::claim_hash_changes_with_any_part_of_the_definition ... ok
+test digest::tests::sha256_matches_known_vector ... ok
+test config::tests::parses_the_spec_example ... ok
+test flow::global_settings::tests::names_edited_created_and_deleted_files_only ... ok
+test flow::verify::tests::strips_userinfo_only ... ok
+test claims::tests::optional_tables_parse_count_in_the_hash_and_are_flagged ... ok
+test config::tests::rejects_configs_that_could_weaken_checks_silently ... ok
+test config::tests::when_changed_checks_run_only_for_their_files_and_count_only_then ... ok
+test keys::tests::sign_verify_round_trip_and_tamper ... ok
+test config::tests::claim_tests_take_locks_by_their_files ... ok
+test config::tests::parallel_and_locks_are_bounded ... ok
+test claims::tests::parses_and_bounds_claims ... ok
+test receipt::tests::a_receipt_from_the_elixir_ledger_checks_out ... ok
+test receipt::tests::inclusion_rejects_wrong_positions_and_sizes ... ok
+test receipt::tests::root_of_matches_rfc_6962 ... ok
+test screen::tests::plain_is_the_text_and_colour_never_changes_the_words ... ok
+test receipt::tests::any_edit_to_the_receipt_is_refused ... ok
+test receipt::tests::a_receipt_checks_by_hash_without_its_document ... ok
+test session::tests::a_wrong_key_cannot_sign_for_a_statement ... ok
+test receipt::tests::a_rerun_that_agreed_says_re_ran_and_one_that_disagreed_does_not ... ok
+test receipt::tests::an_unpinned_ledger_or_another_document_is_refused ... ok
+test receipt::tests::a_log_checks_out_only_complete_in_order_under_its_signed_head ... ok
+test receipt::tests::a_listed_entry_checks_only_against_its_own_receipt_and_document ... ok
+test session::tests::the_session_key_may_not_be_the_producer_key ... ok
+test session::tests::a_block_moved_to_another_document_or_edited_fails ... ok
+test sim::tests::debug_seed ... ignored, debugging aid: VIBECHECK_SIM_DEBUG=<seed> cargo test -p vibecheck-core debug_seed -- --ignored --nocapture
+test session::tests::received_at_must_fall_inside_the_window ... ok
+test session::tests::two_verified_sessions_differ_and_one_session_twice_does_not ... ok
+test time::tests::formats_known_instants ... ok
+test validate::tests::a_skip_must_be_by_the_rule ... ok
+test session::tests::missing_or_unpinned_sessions_count_as_the_same ... ok
+test verdict::tests::a_test_that_fails_on_the_break_catches_it ... ok
+test verdict::tests::hangs_signals_builds_and_changed_files_never_catch ... ok
+test verdict::tests::nothing_counts_against_an_unusable_clean_run ... ok
+test verus_log::tests::reads_a_clean_run ... ok
+test verus_log::tests::failures_and_lax_runs_are_not_clean ... ok
+test receipt::tests::a_signed_receipt_claiming_re_ran_over_a_disagreement_is_refused ... ok
+test sim::tests::a_seed_reproduces_exactly ... ok
+test sim::tests::regression_seeds_hold ... ok
+test sim::tests::checker_catches_a_lying_runner ... ok
+test sim::tests::prop_verify_keeps_its_invariants_under_faults ... ok
+test sim::tests::many_seeds_hold_every_invariant ... ok
+
+test result: ok. 48 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 6.47s
+
+     Running tests/evidence_signed.rs (target/debug/build/vibecheck-core/b8f1f9c8b4f9fe4f/out/evidence_signed-b8f1f9c8b4f9fe4f)
+
+running 3 tests
+test an_edited_record_fails_both_checks_the_same_way ... ok
+test a_signed_record_without_its_logs_is_signed_but_not_recomputed ... ok
+test a_bad_session_block_is_refused_before_the_logs_arrive ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/vibecheck-gate/e91ce2441199097d/out/vibecheck_gate-e91ce2441199097d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/vibecheck-gate/822d93b889d07b6c/out/vibecheck_gate-822d93b889d07b6c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/end_to_end.rs (target/debug/build/vibecheck-gate/4a07c3db2d825587/out/end_to_end-4a07c3db2d825587)
+
+running 3 tests
+test unapproved_claim_edit_and_bundle_requirement ... ok
+test write_deploy_and_runtime ... ok
+test concurrent_ships_take_turns ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+
+     Running tests/purity.rs (target/debug/build/vibecheck-gate/d02a56f454715089/out/purity-d02a56f454715089)
+
+running 1 test
+test gate_core_and_decision_name_no_os_api ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/debug/build/vibecheck-gate-core/fae1769cecfd48fd/out/vibecheck_gate_core-fae1769cecfd48fd)
+
+running 11 tests
+test claims::tests::coverage_agrees_with_the_core_dependency_hash ... ok
+test policy::tests::defaults_are_strict_and_signature_binds_bytes ... ok
+test evidence::tests::edits_after_signing_are_refused ... ok
+test evidence::tests::strength_follows_from_the_body_not_the_label ... ok
+test evidence::tests::only_a_pinned_ledgers_receipt_for_these_bytes_raises_trust ... ok
+test evidence::tests::a_session_block_must_check_out_and_is_known_only_under_a_pinned_ledger ... ok
+test evidence::tests::reviewed_follows_verified_sessions_not_names ... ok
+test evidence::tests::review_and_runtime_rules ... ok
+test sim::tests::a_loose_policy_is_caught ... ok
+test sim::tests::same_seed_same_history ... ok
+test sim::tests::many_agents_never_ship_what_the_claims_do_not_prove ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 43.11s
+
+     Running unittests src/lib.rs (target/debug/build/vibecheck-gate-decide/ecc99ad9a224f77c/out/vibecheck_gate_decide-ecc99ad9a224f77c)
+
+running 3 tests
+test tests::ship_needs_everything ... ok
+test tests::broken_beats_holding ... ok
+test tests::needs_block_and_cycles_never_hold ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/vibecheck-proof/4e5901ec33a820ca/out/vibecheck_proof-4e5901ec33a820ca)
+
+running 13 tests
+test claims::tests::strength_ladder ... ok
+test claims::tests::rejects_bad_claims ... ok
+test statement::tests::finds_code_outside_verus ... ok
+test git::tests::glob_rules ... ok
+test record::tests::a_clean_pinned_proof_is_proved ... ok
+test record::tests::deps_hash_sorts_by_path ... ok
+test record::tests::failed_unpinned_or_repinned_proofs_do_not_hold ... ok
+test record::tests::tampering_is_caught ... ok
+test claims::tests::defaults_are_filled_and_hashed ... ok
+test claims::tests::rewording_or_repinning_changes_the_hash ... ok
+test statement::tests::missing_or_unproved_functions_are_errors ... ok
+test statement::tests::what_changes_the_statement ... ok
+test statement::tests::statement_holds_signature_specs_and_what_they_mention ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests src/main.rs (target/debug/build/vibecheck-proof/231d1966b75b33a1/out/vibecheck_proof-231d1966b75b33a1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tampered_proof.rs (target/debug/build/vibecheck-proof/dd134b39fb4bd181/out/tampered_proof-dd134b39fb4bd181)
+
+running 1 test
+test only_a_clean_strict_proof_of_the_pinned_statement_counts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/vibecheck-result/84608fb0ea75ead2/out/vibecheck_result-84608fb0ea75ead2)
+
+running 3 tests
+test tests::empty_and_optional_only_runs_fail ... ok
+test tests::any_required_problem_fails_the_run ... ok
+test tests::optional_failure_does_not_fail_the_run ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/debug/build/vibecheck-reviewer/67622f363b73b85b/out/vibecheck_reviewer-67622f363b73b85b)
+
+running 17 tests
+test diff::tests::added_lines_carry_head_line_numbers ... ok
+test mutate::tests::delete_call_keeps_bindings_and_returns ... ok
+test mutate::tests::boundaries_move_by_one_in_both_directions ... ok
+test mutate::tests::comparisons_and_logic_flip_but_generics_and_arrows_do_not ... ok
+test mutate::tests::jsx_conditions_and_returns ... ok
+test record::tests::one_survivor_outweighs_any_number_of_kills ... ok
+test mutate::tests::library_calls_and_pipelines_have_their_own_breaks ... ok
+test record::tests::unjudged_breaks_and_self_review_never_earn_reviewed ... ok
+test diff::tests::header_lookalikes_inside_a_hunk_are_content ... ok
+test report::tests::earlier_findings_become_fixed_only_with_a_kill_from_this_run ... ok
+test mutate::tests::test_paths_and_rust_test_modules_are_not_broken ... ok
+test mutate::tests::sample_spreads_over_files_then_lines ... ok
+test report::tests::ids_ignore_line_numbers_and_answers_only_explain ... ok
+test work::tests::quoting_survives_single_quotes ... ok
+test mutate::tests::branches_are_dropped_and_forced_per_language ... ok
+test mutate::tests::negation_removal_skips_macros_and_not_equal ... ok
+test mutate::tests::strings_comments_and_declarations_are_handled ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fair_sample.rs (target/debug/build/vibecheck-reviewer/c236c0515fde8f55/out/fair_sample-c236c0515fde8f55)
+
+running 2 tests
+test a_large_file_does_not_use_up_the_budget ... ok
+test rust_test_modules_are_test_code ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/vibecheck-runtime/2d803d2f33dea8d8/out/vibecheck_runtime-2d803d2f33dea8d8)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/vibecheck-runtime/aacda89f20b9ec5f/out/vibecheck_runtime-aacda89f20b9ec5f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/judge.rs (target/debug/build/vibecheck-runtime/9d1d794d4126e28c/out/judge-9d1d794d4126e28c)
+
+running 23 tests
+test a_pin_replaces_every_key_in_the_file ... ok
+test a_violation_still_contradicts_when_the_claim_was_reworded ... ok
+test a_broken_key_in_the_file_does_not_stop_a_pinned_check ... ok
+test a_probe_that_never_reported_is_not_enough ... ok
+test an_edited_payload_is_refused ... ok
+test a_local_record_says_it_is_not_production ... ok
+test checks_under_other_wording_do_not_count_towards_holding ... ok
+test a_record_is_rederived_from_the_apps_signed_logs ... ok
+test a_claim_in_both_layouts_is_an_error ... ok
+test an_unlisted_claim_the_app_observes_is_a_problem ... ok
+test enough_clean_checks_on_every_probe_hold ... ok
+test more_violations_than_checks_is_refused ... ok
+test one_check_short_of_the_minimum_is_not_enough ... ok
+test one_violation_contradicts_however_many_checks_held ... ok
+test not_covered_for_a_claim_without_a_runtime_table_is_an_error ... ok
+test no_evidence_is_not_observed_and_not_holding ... ok
+test local_holding_never_stands_in_for_thin_production_evidence ... ok
+test overlapping_exports_count_a_row_once ... ok
+test the_local_key_cannot_sign_for_production ... ok
+test records_say_holds_or_broken_and_refuse_thin_evidence ... ok
+test the_same_row_with_different_counts_is_a_problem ... ok
+test violations_are_listed_by_observation_id ... ok
+test without_production_the_deciding_environment_is_named ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running unittests src/lib.rs (target/debug/build/vibecheck-sim/5fbc09dc914b198c/out/vibecheck_sim-5fbc09dc914b198c)
+
+running 12 tests
+test prop::tests::discards_do_not_count_and_panics_are_failures ... ok
+test prop::tests::faults_shrink_away_when_the_failure_does_not_need_them ... ok
+test prop::tests::a_failure_shrinks_to_a_small_input_and_replays ... ok
+test digest::tests::known_values_other_runners_must_match ... ok
+test regressions::tests::removing_an_entry_is_noticed ... ok
+test judge::tests::a_failing_case_fails_the_run_with_its_shrunk_input ... ok
+test prop::tests::negative_numbers_shrink_toward_zero ... ok
+test regressions::tests::a_file_round_trips_and_ids_are_checked ... ok
+test judge::tests::kept_failures_must_be_replayed_and_pass ... ok
+test judge::tests::a_good_run_holds_and_its_log_gives_the_same_numbers ... ok
+test judge::tests::every_way_to_show_nothing_fails ... ok
+test prop::tests::the_same_seed_gives_the_same_inputs_and_a_prefix_matches ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests src/bin/vibecheck-sim.rs (target/debug/build/vibecheck-sim/a0f9bff66c2ad4f0/out/vibecheck_sim-a0f9bff66c2ad4f0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
++ cargo test --workspace --locked --doc
+   Compiling health-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d1ce37c93c8-70e2bfb9b84e31f0/examples/health/core)
+   Compiling health-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d1ce37c93c8-70e2bfb9b84e31f0/examples/health/sim)
+   Compiling health-service v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d1ce37c93c8-70e2bfb9b84e31f0/examples/health/service)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+   Doc-tests health_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests health_service
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests health_sim
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests vibecheck_adopt
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests vibecheck_behavior
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests vibecheck_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests vibecheck_gate
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests vibecheck_gate_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests vibecheck_gate_decide
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests vibecheck_proof
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests vibecheck_result
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests vibecheck_reviewer
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests vibecheck_runtime
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests vibecheck_sim
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,15 @@
+   Compiling vibecheck-behavior v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d1ce37c93c8-70e2bfb9b84e31f0/behavior)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s
+     Running tests/compare.rs (target/debug/build/vibecheck-behavior/725ac8eac6f6341b/out/compare-725ac8eac6f6341b)
+
+running 7 tests
+test old_code_without_the_program_differs_on_every_input ... ok
+test an_undeclared_change_is_a_finding ... ok
+test a_claim_already_at_the_base_cannot_excuse_a_new_difference ... ok
+test an_outside_config_and_claims_compare_a_repo_without_writing_to_it ... ok
+test inputs_that_did_not_run_are_never_counted_as_the_same ... ok
+test noise_is_cant_tell_until_a_rule_with_a_reason_handles_it ... ok
+test a_declared_change_is_evidence_and_anything_else_still_a_finding ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.72s
+

@@ -1,0 +1,10 @@
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-5d1ce37c93c8-70e2bfb9b84e31f0/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.79s
+     Running tests/review_guide.rs (target/debug/build/vibecheck/574f65eec6a1fb06/out/review_guide-574f65eec6a1fb06)
+
+running 1 test
+test a_review_signs_the_guide_checks_it_and_never_counts_it ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.92s
+
