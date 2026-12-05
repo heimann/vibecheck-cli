@@ -29,6 +29,35 @@ Use the `vibecheck_*` MCP tools when they are available. Otherwise run the CLI c
    - `vibecheck_explain {claim}` or `vibecheck explain HEAD --claim <id> --json`: why one claim isn't shown (passed on the old code, failed without `fails_with`, failed on the new code, no test, `already_true`).
    - `vibecheck_logs {check}` or `vibecheck logs HEAD <check>`: one check's full log.
 
+## Reviewing someone else's change
+
+When you are asked to review a change, run `vibecheck review --session <your own session id> --guide <file.json>` (there is no MCP tool for it). Never review a change you wrote: the guide must come from a session other than the author's, and the CLI refuses it otherwise.
+
+Before running it, read the diff (`git diff <base> HEAD`) and `claims.toml`, then write the guide: a short guided reading for someone who has never seen this code, as a sharp analyst would give it. Write it outside `.vibecheck/`, such as in `/tmp/guide.json`:
+
+```json
+{
+  "summary": "Why this change matters, in two or three plain sentences.",
+  "stops": [
+    {
+      "path": "src/price.py",
+      "start_line": 4,
+      "end_line": 5,
+      "title": "Large orders get 10 off",
+      "why": "What these lines do and what would go wrong without them.",
+      "claims": ["discount"]
+    }
+  ]
+}
+```
+
+- `summary`: at most 400 characters. Say why the change matters, not what each line does.
+- `stops`: 1 to 8, usually 3 to 5, in reading order. Each covers lines the change touched, numbered from 1 in the new version of that file.
+- `title`: at most 80 characters. `why`: at most 600, saying what this part does and why.
+- `claims`: the ids of the claims whose tests cover these lines. Leave it empty when no claim does, and say in `why` what is not proven yet. Never name a claim just because it is nearby.
+
+The review stops before running anything when a stop names a file the change did not touch, lines past the file's end, or a claim `claims.toml` does not define. The guide is your words, not proof: it never changes an outcome, and each record lists it under not proven.
+
 ## States
 
 | State | Meaning | Exit |

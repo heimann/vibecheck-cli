@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::classify::RunVerdict;
-pub use vibecheck_core::evidence::{CleanRun, MutantEnded};
+pub use vibecheck_core::evidence::{CleanRun, Guide, GuideStop, MutantEnded};
 
 pub const EVIDENCE_SCHEMA: &str = "vibecheck/evidence/v1";
 pub const RECORD_FILE: &str = "record.json";
@@ -58,6 +58,10 @@ pub struct ReviewBody {
     /// matches the record is attached: any other makes the record invalid.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub author_bundle: Option<LogRef>,
+    /// The reviewing agent's guided reading of the change (`--guide`):
+    /// signed in, never counted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guide: Option<Guide>,
 }
 
 /// A file among the record's `logs`.
@@ -131,6 +135,9 @@ pub fn not_proven(body: &ReviewBody, extra: &[String]) -> Vec<String> {
                 .to_string(),
         );
     }
+    if body.guide.is_some() {
+        out.push(vibecheck_core::evidence::NP_GUIDE.to_string());
+    }
     out.extend(extra.iter().cloned());
     out
 }
@@ -192,6 +199,7 @@ mod tests {
             reviewer_notes: Vec::new(),
             clean: None,
             author_bundle: None,
+            guide: None,
         }
     }
 

@@ -13,11 +13,13 @@ use vibecheck_core::traits::World;
 use crate::claims::{self, covers, Claim, TreeEntry, CLAIMS_FILE};
 use crate::diff::{self, ChangedFile};
 use crate::limits::{
-    DEFAULT_MAX_MUTANTS, MAX_DIFF_BYTES, MAX_MUTANTS, MAX_PROMISES_BYTES, MAX_REVIEW_SECS,
-    MAX_REVIEW_TOML_BYTES,
+    DEFAULT_MAX_MUTANTS, MAX_DIFF_BYTES, MAX_GUIDE_FILE_BYTES, MAX_MUTANTS, MAX_PROMISES_BYTES,
+    MAX_REVIEW_SECS, MAX_REVIEW_TOML_BYTES,
 };
+use crate::record::Guide;
 use crate::report::{self, Answer, Reading, ANSWERS_FILE};
 use crate::work::{command, sh_quote, Scratch};
+use vibecheck_core::evidence::check_guide;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReviewArgs {
@@ -26,6 +28,8 @@ pub struct ReviewArgs {
     pub session: Option<String>,
     pub max_mutants: usize,
     pub reading: Option<PathBuf>,
+    /// The reviewing agent's guide to the change, a JSON file.
+    pub guide: Option<PathBuf>,
     /// Print what a second reader needs, and stop.
     pub packet: bool,
     pub out: Option<PathBuf>,
@@ -39,6 +43,7 @@ pub fn parse_args(rest: &[String]) -> Result<ReviewArgs, String> {
         session: None,
         max_mutants: DEFAULT_MAX_MUTANTS,
         reading: None,
+        guide: None,
         packet: false,
         out: None,
         keep_worktree: false,
@@ -55,6 +60,7 @@ pub fn parse_args(rest: &[String]) -> Result<ReviewArgs, String> {
             "--head" => a.head = value()?,
             "--session" => a.session = Some(value()?),
             "--reading" => a.reading = Some(PathBuf::from(value()?)),
+            "--guide" => a.guide = Some(PathBuf::from(value()?)),
             "--out" => a.out = Some(PathBuf::from(value()?)),
             "--max-mutants" => {
                 let v = value()?;
@@ -88,6 +94,8 @@ pub struct Plan {
     pub files: Vec<ChangedFile>,
     pub answers: Vec<Answer>,
     pub readings: Vec<Reading>,
+    /// Checked against this change; signed into every record.
+    pub guide: Option<Guide>,
     pub author_session: Option<String>,
     /// The author's attestation bytes, when one is authentic and attests
     /// this tree on this base; copied into each record for readers to check.
@@ -205,7 +213,6 @@ pub fn plan(w: &World, args: &ReviewArgs, s: &mut Scratch, suffix: &str) -> Resu
         Some(b) => report::parse_answers(&b).map_err(Stop::Usage)?,
         None => Vec::new(),
     };
-    let readings = readings(w, &cwd, args)?;
     let (out_dir, staging) = out_paths(w, args, &cwd, &repo, &head, suffix)?;
     let repo_url = w
         .git
@@ -219,6 +226,7 @@ pub fn plan(w: &World, args: &ReviewArgs, s: &mut Scratch, suffix: &str) -> Resu
         author_session,
         author_bundle,
         reviewer_session: reviewer_session(w, args, signed_in.as_ref())?,
+        guide: None,
         signed_in,
         deadline_mono: w
             .clock
@@ -236,7 +244,7 @@ pub fn plan(w: &World, args: &ReviewArgs, s: &mut Scratch, suffix: &str) -> Resu
         env,
         files,
         answers,
-        readings,
+        readings: readings(w, &cwd, args)?,
         out_dir,
         staging,
         suffix: suffix.to_string(),
@@ -333,6 +341,62 @@ fn readings(w: &World, cwd: &Path, args: &ReviewArgs) -> Result<Vec<Reading>, St
         w.fs.read(&path, MAX_REVIEW_TOML_BYTES)
             .map_err(|e| Stop::Usage(format!("{}: {e}", path.display())))?;
     report::parse_readings(&bytes).map_err(Stop::Usage)
+}
+
+/// The `--guide` file, refused from the author's own session, checked for
+/// shape (`evidence::check_guide`) and against this change: each stop in a
+/// file it touched and still has, within that file's lines at the head,
+/// naming only claims the head defines. Read once the plan is made.
+pub fn guide(
+    w: &World,
+    s: &mut Scratch,
+    args: &ReviewArgs,
+    p: &Plan,
+) -> Result<Option<Guide>, Stop> {
+    let Some(path) = &args.guide else {
+        return Ok(None);
+    };
+    let bad = |e: String| Stop::Usage(format!("--guide {}: {e}", path.display()));
+    if p.author_session.is_some() && p.author_session == p.reviewer_session {
+        return Err(bad(
+            "this review runs in the author's own session; the guide must come from someone else"
+                .into(),
+        ));
+    }
+    let file = absolute(&w.fs.current_dir().map_err(internal)?, path)?;
+    let bytes =
+        w.fs.read(&file, MAX_GUIDE_FILE_BYTES)
+            .map_err(|e| bad(e.to_string()))?;
+    let g: Guide = serde_json::from_slice(&bytes).map_err(|e| bad(e.to_string()))?;
+    check_guide(&g).map_err(bad)?;
+    for st in &g.stops {
+        if !p.files.iter().any(|f| f.path == st.path) {
+            return Err(bad(format!(
+                "{} is not a file this change touched",
+                st.path
+            )));
+        }
+        let lines = match show(w, s, &p.repo, &p.head, &st.path)? {
+            Some(b) => String::from_utf8_lossy(&b).lines().count() as u64,
+            None => return Err(bad(format!("{} is not in the reviewed commit", st.path))),
+        };
+        if st.end_line > lines {
+            return Err(bad(format!(
+                "{} has {lines} lines at the reviewed commit, not {}",
+                st.path, st.end_line
+            )));
+        }
+        if let Some(id) = st
+            .claims
+            .iter()
+            .find(|id| !p.claims.iter().any(|c| &c.id == *id))
+        {
+            return Err(bad(format!(
+                "{CLAIMS_FILE} at the reviewed commit has no claim {id}"
+            )));
+        }
+    }
+    Ok(Some(g))
 }
 
 /// Only the variables the config lets checks see reach the tests.

@@ -46,7 +46,8 @@ fn review(w: &World, args: &ReviewArgs) -> Result<Exit, Stop> {
         next: 0,
         stamped: 0,
     };
-    let result = plan(w, args, &mut scratch, &suffix).and_then(|p| {
+    let result = plan(w, args, &mut scratch, &suffix).and_then(|mut p| {
+        p.guide = crate::plan::guide(w, &mut scratch, args, &p)?;
         let r = with_plan(w, args, &mut scratch, &p);
         if r.is_err() && w.fs.exists(&p.staging).unwrap_or(false) {
             tidy(w, &p.staging);
@@ -386,6 +387,7 @@ fn body(plan: &Plan, t: &Target) -> ReviewBody {
             log_path: record::AUTHOR_BUNDLE_LOG.into(),
             log_sha256: sha256_hex(b),
         }),
+        guide: plan.guide.clone(),
     }
 }
 

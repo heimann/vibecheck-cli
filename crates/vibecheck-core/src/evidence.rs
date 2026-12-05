@@ -17,8 +17,10 @@ use crate::claims::Strength;
 use crate::digest::{is_git_oid, is_lower_hex, sha256_hex};
 use crate::keys::{decode_public_key, encode_public_key, verify, TrustedKey};
 use crate::limits::{
-    MAX_DIFFERENCES, MAX_LOGS_PER_RECORD, MAX_MUTANTS, MAX_MUTANT_LINE, MAX_NOT_PROVEN,
-    MAX_PROBE_CHECKS, MAX_RECORD_BYTES, MAX_SAMPLES, MAX_TEXT_BYTES,
+    MAX_DIFFERENCES, MAX_GUIDE_STOPS, MAX_GUIDE_STOP_CLAIMS, MAX_GUIDE_SUMMARY_CHARS,
+    MAX_GUIDE_TITLE_CHARS, MAX_GUIDE_WHY_CHARS, MAX_LOGS_PER_RECORD, MAX_MUTANTS, MAX_MUTANT_LINE,
+    MAX_NOT_PROVEN, MAX_PATH_BYTES, MAX_PROBE_CHECKS, MAX_RECORD_BYTES, MAX_SAMPLES,
+    MAX_TEXT_BYTES,
 };
 use crate::receipt;
 use serde::{Deserialize, Serialize};
@@ -46,6 +48,8 @@ pub const NP_MUTANTS: &str = "that the mutants tried are the ones that matter";
 /// Needed on a review whose caught breaks include one whose log shows only
 /// that the test exited non-zero, with no test runner's failure summary.
 pub const NP_EXIT_ONLY: &str = "which assertion caught a break where only the test's exit code shows it failed; its log does not say";
+/// Required in `not_proven` when a review body carries a guide.
+pub const NP_GUIDE: &str = "that the guide reads the change rightly: it is the reviewer's own words, and no outcome counts it";
 pub const NP_WINDOW: &str = "behavior outside the observed window and traffic";
 pub const NP_CALLED: &str = "behavior of code the comparison did not call";
 pub const NP_DEPLOYED: &str = "that the app it probed was running the commit it reported";
@@ -255,6 +259,92 @@ pub struct ReviewBody {
     /// record's logs, so a reader can verify the author's session from it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub author_bundle: Option<AuthorBundle>,
+    /// The reviewer's guided reading of the change. Its words, not proof:
+    /// it is checked for shape and never counts toward outcome or strength.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guide: Option<Guide>,
+}
+
+/// A short walk through the change, written by the reviewing agent and
+/// signed into each record of its review.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Guide {
+    /// Why the change matters, in a few sentences.
+    pub summary: String,
+    pub stops: Vec<GuideStop>,
+}
+
+/// One part of the change: where it is, what it does, and which claims
+/// cover it. No claims means nothing covers it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GuideStop {
+    /// A path in the repo, which the reviewed change touched.
+    pub path: String,
+    /// 1-based and inclusive, in the reviewed commit's version of `path`.
+    pub start_line: u64,
+    pub end_line: u64,
+    pub title: String,
+    pub why: String,
+    pub claims: Vec<String>,
+}
+
+/// The guide's shape and bounds (`limits.rs`). What a record alone cannot
+/// show, that each path was touched and each claim exists, the reviewer
+/// checks against the change before it signs.
+pub fn check_guide(g: &Guide) -> Result<(), String> {
+    let text = |s: &str, max: usize| !s.trim().is_empty() && s.chars().count() <= max;
+    if !text(&g.summary, MAX_GUIDE_SUMMARY_CHARS) {
+        return Err(format!(
+            "review guide summary must be 1 to {MAX_GUIDE_SUMMARY_CHARS} characters"
+        ));
+    }
+    if g.stops.is_empty() || g.stops.len() > MAX_GUIDE_STOPS {
+        return Err(format!(
+            "review guide must have 1 to {MAX_GUIDE_STOPS} stops"
+        ));
+    }
+    for st in &g.stops {
+        let path_ok = !st.path.is_empty()
+            && st.path.len() <= MAX_PATH_BYTES
+            && !st.path.starts_with('/')
+            && st
+                .path
+                .split('/')
+                .all(|seg| !seg.is_empty() && seg != "." && seg != "..");
+        if !path_ok {
+            return Err(format!(
+                "review guide stop path {:?} is not a repo path",
+                st.path
+            ));
+        }
+        if st.start_line == 0 || st.start_line > st.end_line || st.end_line > MAX_MUTANT_LINE {
+            return Err(format!(
+                "review guide stop in {} needs lines 1 to {MAX_MUTANT_LINE} with start_line <= end_line",
+                st.path
+            ));
+        }
+        if !text(&st.title, MAX_GUIDE_TITLE_CHARS) || !text(&st.why, MAX_GUIDE_WHY_CHARS) {
+            return Err(format!(
+                "review guide stop in {} needs a title of 1 to {MAX_GUIDE_TITLE_CHARS} and a why of 1 to {MAX_GUIDE_WHY_CHARS} characters",
+                st.path
+            ));
+        }
+        if st.claims.len() > MAX_GUIDE_STOP_CLAIMS {
+            return Err(format!(
+                "review guide stop in {} names more than {MAX_GUIDE_STOP_CLAIMS} claims",
+                st.path
+            ));
+        }
+        for (i, id) in st.claims.iter().enumerate() {
+            crate::config::check_id(id)?;
+            if st.claims[..i].contains(id) {
+                return Err(format!("review guide stop in {} names {id} twice", st.path));
+            }
+        }
+    }
+    Ok(())
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1270,6 +1360,13 @@ fn review_outcome(
     }
     if exit_only && !r.not_proven.iter().any(|l| l == NP_EXIT_ONLY) {
         return Err(format!("not_proven leaves out {NP_EXIT_ONLY:?}"));
+    }
+    // The guide is checked for shape only; nothing below reads it.
+    if let Some(g) = &b.guide {
+        check_guide(g)?;
+        if !r.not_proven.iter().any(|l| l == NP_GUIDE) {
+            return Err(format!("not_proven leaves out {NP_GUIDE:?}"));
+        }
     }
     // Recomputed, not trusted: different only when both sessions are given and differ.
     let differ = matches!((&b.author_session, &b.reviewer_session), (Some(a), Some(v)) if a != v);

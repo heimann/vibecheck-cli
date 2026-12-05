@@ -77,7 +77,7 @@ const USAGE: &str = "usage:
                   [--matrix <key=value>]... [--gate [--vibecheck-rev <commit>]] [--no-github] [--json]
                    from CI to vibecheck: read .github/workflows, write the checks, compare both, say what can switch off
   vibecheck review [--base <ref>] [--head <ref>] [--session <id>] [--max-mutants <n>]
-                   [--reading <file>] [--packet] [--out <dir>] [--keep-worktree]
+                   [--reading <file>] [--guide <file.json>] [--packet] [--out <dir>] [--keep-worktree]
 ";
 
 const MAX_ARGS: usize = 64;

@@ -18,6 +18,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -451,6 +452,40 @@ WORDS = {"canonical_form", "producer_signature", "outcome_recomputed", "logs_has
          "tree_matches", "claim_matches_repo", "re_ran"}
 
 
+# evidence.rs NP_GUIDE and check_guide, with limits.rs's bounds. The guide is the reviewer's words: checked
+# for shape, never read by any outcome.
+NP_GUIDE = "that the guide reads the change rightly: it is the reviewer's own words, and no outcome counts it"
+
+
+def review_guide(g):
+    def text(s, most):
+        return isinstance(s, str) and s.strip() != "" and len(s) <= most
+
+    def line(n):
+        return type(n) is int and 1 <= n <= 4 * 1024 * 1024
+
+    exact(g, {"summary", "stops"}, "review guide")
+    if not text(g["summary"], 400):
+        raise Failure("review guide summary must be 1 to 400 characters")
+    if not isinstance(g["stops"], list) or not 1 <= len(g["stops"]) <= 8:
+        raise Failure("review guide must have 1 to 8 stops")
+    for st in g["stops"]:
+        exact(st, {"path", "start_line", "end_line", "title", "why", "claims"}, "review guide stop")
+        p = st["path"]
+        if not isinstance(p, str) or not p or len(p.encode()) > 4096 or p.startswith("/") \
+                or any(seg in ("", ".", "..") for seg in p.split("/")):
+            raise Failure(f"review guide stop path {p!r} is not a repo path")
+        if not line(st["start_line"]) or not line(st["end_line"]) or st["start_line"] > st["end_line"]:
+            raise Failure(f"review guide stop in {p} needs lines 1 to 4194304 with start_line <= end_line")
+        if not text(st["title"], 80) or not text(st["why"], 600):
+            raise Failure(f"review guide stop in {p} needs a title of 1 to 80 and a why of 1 to 600 characters")
+        ids = st["claims"]
+        if not isinstance(ids, list) or len(ids) > 16 or len(set(map(str, ids))) != len(ids) or not all(
+                isinstance(i, str) and re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", i) and not i.startswith("setup-")
+                for i in ids):
+            raise Failure(f"review guide stop in {p} names claims that are not 0 to 16 distinct claim ids")
+
+
 def exact(v, keys, name):
     if not isinstance(v, dict) or set(v) != set(keys):
         raise Failure(f"{name} must have exactly: {', '.join(sorted(keys))}")
@@ -854,8 +889,13 @@ def record_outcome(r, logs):
         return "holds", "shown" if shown else "checked"
     if kind == "review":
         exact(b, {"mutants", "author_session", "reviewer_session", "same_session", "reviewer_notes"}
-              | ({"clean"} if "clean" in b else set()) | ({"author_bundle"} if "author_bundle" in b else set()),
+              | ({"clean"} if "clean" in b else set()) | ({"author_bundle"} if "author_bundle" in b else set())
+              | ({"guide"} if "guide" in b else set()),
               "review body")
+        if "guide" in b:
+            review_guide(b["guide"])
+            if NP_GUIDE not in r["not_proven"]:
+                raise Failure(f"not_proven leaves out {NP_GUIDE!r}")
         killed = survived = exit_only = False
         clean = b.get("clean")
         clean_log = None if clean is None else log(clean["log_path"], clean["log_sha256"]).decode(

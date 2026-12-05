@@ -106,6 +106,7 @@ fn break_it(w: &World) -> Result<Option<String>, Stop> {
         session: None,
         max_mutants: vibecheck_reviewer::limits::DEFAULT_MAX_MUTANTS,
         reading: None,
+        guide: None,
         packet: false,
         out: None,
         keep_worktree: false,

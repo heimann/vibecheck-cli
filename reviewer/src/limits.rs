@@ -9,6 +9,8 @@ pub const MAX_CANDIDATES: usize = 20_000;
 pub const MAX_PROMISES: usize = 256;
 pub const MAX_PROMISES_BYTES: u64 = 256 * 1024;
 pub const MAX_REVIEW_TOML_BYTES: u64 = 256 * 1024;
+/// The `--guide` file.
+pub const MAX_GUIDE_FILE_BYTES: u64 = 64 * 1024;
 pub const MAX_ANSWERS: usize = 1024;
 pub const MAX_ANSWER_BYTES: usize = 2048;
 pub const MAX_SOURCE_BYTES: u64 = 4 * 1024 * 1024;
