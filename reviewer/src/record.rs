@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::classify::RunVerdict;
-pub use vibecheck_core::evidence::{CleanRun, MutantEnded};
+pub use vibecheck_core::evidence::{CleanRun, Guide, GuideStop, MutantEnded};
 
 pub const EVIDENCE_SCHEMA: &str = "vibecheck/evidence/v1";
 pub const RECORD_FILE: &str = "record.json";
@@ -21,6 +21,10 @@ pub const STATES_RUNS: bool = true;
 #[serde(deny_unknown_fields)]
 pub struct MutantResult {
     pub path: String,
+    /// The broken line: 1-based, in the head version of `path`. Absent in
+    /// records written before it was kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<u32>,
     /// Plain words: where, what was changed, and to what.
     pub description: String,
     /// SHA-256 of the patch file in `patches/`, which reapplies the break.
@@ -54,6 +58,10 @@ pub struct ReviewBody {
     /// matches the record is attached: any other makes the record invalid.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub author_bundle: Option<LogRef>,
+    /// The reviewing agent's guided reading of the change (`--guide`):
+    /// signed in, never counted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guide: Option<Guide>,
 }
 
 /// A file among the record's `logs`.
@@ -127,6 +135,9 @@ pub fn not_proven(body: &ReviewBody, extra: &[String]) -> Vec<String> {
                 .to_string(),
         );
     }
+    if body.guide.is_some() {
+        out.push(vibecheck_core::evidence::NP_GUIDE.to_string());
+    }
     out.extend(extra.iter().cloned());
     out
 }
@@ -172,6 +183,7 @@ mod tests {
                 .iter()
                 .map(|&result| MutantResult {
                     path: "a.rs".into(),
+                    line: Some(1),
                     description: String::new(),
                     patch_sha256: String::new(),
                     result,
@@ -187,6 +199,7 @@ mod tests {
             reviewer_notes: Vec::new(),
             clean: None,
             author_bundle: None,
+            guide: None,
         }
     }
 

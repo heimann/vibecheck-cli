@@ -1,0 +1,10 @@
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e817e9949e5c-1ad753c7d5193ee3/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+     Running tests/claim_change_card.rs (target/debug/build/vibecheck/622f5d5c493246e9/out/claim_change_card-622f5d5c493246e9)
+
+running 1 test
+test a_passing_run_attacks_its_new_promise_and_the_card_shows_only_what_ran ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.53s
+

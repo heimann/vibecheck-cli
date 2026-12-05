@@ -1,0 +1,13 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e817e9949e5c-1ad753c7d5193ee3/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+     Running tests/claim_review_no_setup.rs (target/debug/build/vibecheck/f180e05b1cedb4c4/out/claim_review_no_setup-f180e05b1cedb4c4)
+
+running 1 test
+test a_review_with_no_claim_to_break_runs_no_setup ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+

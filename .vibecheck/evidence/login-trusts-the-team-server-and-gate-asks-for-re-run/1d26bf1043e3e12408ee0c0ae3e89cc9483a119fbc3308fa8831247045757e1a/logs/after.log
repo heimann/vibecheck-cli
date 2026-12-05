@@ -1,0 +1,11 @@
+    Blocking waiting for file lock on build directory
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-e817e9949e5c-1ad753c7d5193ee3/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.60s
+     Running tests/claim_login_trusts_server.rs (target/debug/build/vibecheck/1082c41dc25b8fa2/out/claim_login_trusts_server-1082c41dc25b8fa2)
+
+running 2 tests
+test a_server_key_that_did_not_sign_the_session_is_not_trusted ... ok
+test login_trusts_the_team_server_and_plain_gate_asks_for_its_re_run ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+

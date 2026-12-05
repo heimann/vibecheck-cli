@@ -293,6 +293,17 @@ ready comes only from the claims' evidence, so a change may ship with
 notes open (dmeh's decision; see gate/README.md). `vibecheck review` names the
 change too, and when a finding blocks it, its next line starts `BLOCKS:`.
 
+`vibecheck review --guide <file.json>` signs the reviewing agent's guided
+reading of the change into every record the review writes: a `summary` of
+why the change matters (at most 400 characters) and 1 to 8 `stops`, each
+with a `path` the change touched, `start_line` and `end_line` (1-based, in
+the reviewed commit), a `title` (80), a `why` (600) and the `claims` that
+cover it (none when nothing does). The review stops, before running
+anything, when a stop names a file the change did not touch, lines past
+its end, or a claim `claims.toml` does not define, and when the review runs
+in the author's own session. The guide never changes an outcome or a
+strength; each record lists it under not proven.
+
 When a change is not ready, the gate says why in plain words, one line per
 claim in the way, and ends with `next:` lines saying what to do. `--json`
 keeps every detail under `reasons`, and the same plain lines under `why`

@@ -112,6 +112,17 @@ pub const MAX_LOGS_PER_RECORD: usize = 2 * MAX_MUTANTS + 1;
 pub const MAX_NOT_PROVEN: usize = 64;
 pub const MAX_TEXT_BYTES: usize = 4096;
 pub const MAX_MUTANTS: usize = 1024;
+/// A review mutant's line number. The reviewer reads at most 4 MiB of a
+/// source file, so no line it breaks is past this.
+pub const MAX_MUTANT_LINE: u64 = 4 * 1024 * 1024;
+/// A review's guide (`evidence::Guide`), the reviewer's reading of the
+/// change: its summary, its stops, and each stop's title, why and claims.
+/// Text bounds count characters (Unicode scalar values), not bytes.
+pub const MAX_GUIDE_SUMMARY_CHARS: usize = 400;
+pub const MAX_GUIDE_STOPS: usize = 8;
+pub const MAX_GUIDE_TITLE_CHARS: usize = 80;
+pub const MAX_GUIDE_WHY_CHARS: usize = 600;
+pub const MAX_GUIDE_STOP_CLAIMS: usize = 16;
 pub const MAX_DIFFERENCES: usize = 100_000;
 pub const MAX_SAMPLES: usize = 20;
 /// Checks one probe transcript may make.

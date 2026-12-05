@@ -2651,3 +2651,27 @@ run = "cargo test -p vibecheck --test claim_adopt --locked a_replays_database_is
 files = ["crates/vibecheck/tests/claim_adopt.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "review-records-each-break-line"
+says = "A review record keeps, for each deliberate break, the line it broke (1-based, in the reviewed commit's version of the file), and every reader refuses a record whose line is below 1 or past the bound, while records written without lines still read the same."
+depends_on = ["reviewer/src/record.rs", "reviewer/src/probe.rs", "crates/vibecheck-core/src/evidence.rs", "crates/vibecheck-core/src/limits.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test review_mutant_line --locked"
+files = ["crates/vibecheck/tests/review_mutant_line.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "review-signs-a-guide-to-the-change"
+says = "vibecheck review --guide <file.json> signs the reviewing agent's guided reading of the change into each review record; the reviewer refuses a guide that names files the change did not touch, lines past a file's end or unknown claims, or comes from the author's own session; every reader refuses one out of its bounds; and the guide never changes an outcome or strength."
+depends_on = ["reviewer/src/plan.rs", "reviewer/src/record.rs", "reviewer/src/review.rs", "crates/vibecheck-core/src/evidence.rs", "crates/vibecheck-core/src/limits.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test review_guide --locked"
+files = ["crates/vibecheck/tests/review_guide.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

@@ -28,6 +28,8 @@ Claude Code:
 
 `ready` is true only when the CLI exits 0, which means the state is `proven_here`.
 
+No tool runs `vibecheck review`. A reviewing agent runs it with the CLI, and writes a guide to the change for `--guide <file.json>`. The skill's "Reviewing someone else's change" section shows how.
+
 Tests: `VIBECHECK_BIN=target/debug/vibecheck node --test agent/mcp/`
 
 ## Skill
