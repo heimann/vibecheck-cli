@@ -2675,3 +2675,15 @@ run = "cargo test -p vibecheck --test review_guide --locked"
 files = ["crates/vibecheck/tests/review_guide.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "plain-login-signs-in-to-vibecheck-help"
+says = "vibecheck login with no --server signs in to the hosted team server at vibecheck.help, starting a browser sign-in there; --server still picks another team server."
+depends_on = ["crates/vibecheck/src/login_cmd.rs", "crates/vibecheck-core/src/flow/login.rs", "crates/vibecheck-core/src/flow/http.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_login_hosted --locked"
+files = ["crates/vibecheck/tests/claim_login_hosted.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

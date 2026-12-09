@@ -34,8 +34,8 @@ Needs Rust 1.100.0 (see `rust-toolchain.toml`) and git.
     vibecheck evidence retire <dir> --reason why   take a committed record out; flagged for a person
     vibecheck submit [run dir] [--ledger url] [--ledger-key file]... [--wait secs]
                      send the change's run to your team server, and wait for its re-run
-    vibecheck login --server url [--team team [--create-team]]   sign in to your team server, in a browser
-    vibecheck login --server url --team team --github-actions | --github-token
+    vibecheck login [--server url] [--team team [--create-team]]   sign in, in a browser, to vibecheck.help or your own team server
+    vibecheck login [--server url] --team team --github-actions | --github-token
                      an agent signs in with no human step
     vibecheck logout [--server url]
     vibecheck whoami [--server url]   who you are signed in as

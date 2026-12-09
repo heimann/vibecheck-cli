@@ -36,7 +36,7 @@ const HELP: &str = "vibecheck runs your repo's checks on a clean copy of each co
   vibecheck card                  this change's promises, how each was attacked, what isn't shown
   vibecheck claims                every claim and whether it holds
   vibecheck gate                  is this change ready to ship?
-  vibecheck login --server <url>  sign in to your team server
+  vibecheck login                 sign in to vibecheck.help, in a browser
 
 Every command and option: vibecheck help all
 ";
@@ -62,8 +62,8 @@ const USAGE: &str = "usage:
   vibecheck evidence retire <dir> --reason <why>             move a committed record to .vibecheck/retired/ and commit; flagged for a person
   vibecheck submit [<run dir>] [--ledger <url>] [--ledger-key <file>]... [--wait <secs>]
                    send the change's run to the team server you signed in to, and wait for its re-run
-  vibecheck login --server <url> [--team <team> [--create-team]]   sign in, in a browser
-  vibecheck login --server <url> --team <team> --github-actions|--github-token
+  vibecheck login [--server <url>] [--team <team> [--create-team]]   sign in, in a browser, to vibecheck.help or your own team server
+  vibecheck login [--server <url>] --team <team> --github-actions|--github-token
                    an agent signs in with no human step; gets a token for one team that can only submit and read
   vibecheck logout [--server <url>]
   vibecheck whoami [--server <url>]

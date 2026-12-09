@@ -1326,8 +1326,7 @@ fn pick_server(all: &BTreeMap<String, Saved>, given: Option<&str>) -> Result<Str
     match (urls.next(), urls.next()) {
         (Some(only), None) => Ok(only.clone()),
         (None, _) => Err(Stop::Usage(
-            "not signed in. Sign in with vibecheck login --server <your team server's address>"
-                .into(),
+            "not signed in to a team server. Sign in with vibecheck login".into(),
         )),
         _ => Err(Stop::Usage(format!(
             "signed in to several servers; say which with --server ({})",

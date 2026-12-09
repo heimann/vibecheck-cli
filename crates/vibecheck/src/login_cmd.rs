@@ -4,6 +4,9 @@ use vibecheck_core::flow::login::{
     InviteArgs, LoginArgs, Method, ServerArgs, TeamAddArgs, TokenArgs, WatchArgs, WatchCheckArgs,
 };
 
+/// The hosted team server, used when `login` is given no `--server`.
+const HOSTED_SERVER: &str = "https://vibecheck.help/api";
+
 fn value<'a>(it: &mut std::slice::Iter<'a, String>, flag: &str) -> Result<&'a str, String> {
     it.next()
         .map(String::as_str)
@@ -12,7 +15,7 @@ fn value<'a>(it: &mut std::slice::Iter<'a, String>, flag: &str) -> Result<&'a st
 
 pub fn parse_login(rest: &[String]) -> Result<LoginArgs, String> {
     let mut a = LoginArgs {
-        server: String::new(),
+        server: HOSTED_SERVER.into(),
         team: None,
         create_team: false,
         method: Method::Device,
@@ -34,9 +37,6 @@ pub fn parse_login(rest: &[String]) -> Result<LoginArgs, String> {
             }
             other => return Err(format!("login: unexpected argument {other:?}")),
         }
-    }
-    if a.server.is_empty() {
-        return Err("login needs --server <url>".into());
     }
     if methods > 1 {
         return Err("login: choose one of --github-actions and --github-token".into());
