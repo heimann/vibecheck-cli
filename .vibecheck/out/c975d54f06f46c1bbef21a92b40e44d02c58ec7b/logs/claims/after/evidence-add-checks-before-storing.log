@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c975d54f06f4-508738fa857adda5/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
+     Running tests/claim_evidence_add.rs (target/debug/build/vibecheck/cdadbe7358e18da0/out/claim_evidence_add-cdadbe7358e18da0)
+
+running 1 test
+test evidence_add_stores_only_records_the_checker_accepts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+

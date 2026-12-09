@@ -1,0 +1,35 @@
+   Compiling vibecheck-sim v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c975d54f06f4-508738fa857adda5-base/simulation)
+   Compiling vibecheck-result v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c975d54f06f4-508738fa857adda5-base/crates/vibecheck-result)
+   Compiling vibecheck-gate-decide v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c975d54f06f4-508738fa857adda5-base/gate/decide)
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c975d54f06f4-508738fa857adda5-base/crates/vibecheck)
+   Compiling vibecheck-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c975d54f06f4-508738fa857adda5-base/crates/vibecheck-core)
+   Compiling vibecheck-gate-core v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c975d54f06f4-508738fa857adda5-base/gate/core)
+   Compiling vibecheck-gate v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c975d54f06f4-508738fa857adda5-base/gate/cli)
+   Compiling vibecheck-adopt v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c975d54f06f4-508738fa857adda5-base/adopt)
+   Compiling vibecheck-reviewer v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c975d54f06f4-508738fa857adda5-base/reviewer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.27s
+     Running tests/claim_login_hosted.rs (target/debug/build/vibecheck/1efb731bdc1bc9ac/out/claim_login_hosted-1efb731bdc1bc9ac)
+
+running 1 test
+test a_plain_login_asks_the_hosted_server ... FAILED
+
+failures:
+
+---- a_plain_login_asks_the_hosted_server stdout ----
+
+thread 'a_plain_login_asks_the_hosted_server' (3358153) panicked at crates/vibecheck/tests/claim_login_hosted.rs:30:5:
+CLAIM-FAILED: vibecheck login with no --server did not ask vibecheck.help to start a browser sign-in (exit 2); it asked "":
+
+--- stderr ---
+vibecheck: login needs --server <url>
+vibecheck help lists the commands.
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_plain_login_asks_the_hosted_server
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+error: test failed, to rerun pass `-p vibecheck --test claim_login_hosted`

@@ -1,0 +1,10 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-c975d54f06f4-508738fa857adda5/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.63s
+     Running tests/claim_no_rerun_server.rs (target/debug/build/vibecheck/258ca23a1ba107be/out/claim_no_rerun_server-258ca23a1ba107be)
+
+running 2 tests
+test a_server_that_never_re_runs_gives_a_countersigned_run_that_the_gate_accepts ... ok
+test an_unknown_answer_or_a_disagreeing_re_run_still_fails ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.38s
+
