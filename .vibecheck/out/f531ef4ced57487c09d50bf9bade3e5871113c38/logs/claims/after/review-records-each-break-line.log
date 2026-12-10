@@ -1,0 +1,9 @@
+   Compiling vibecheck v0.1.0 (/home/user/.cache/vibecheck/worktrees/vibecheck-f531ef4ced57-9906df9cced9cfcf/crates/vibecheck)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.78s
+     Running tests/review_mutant_line.rs (target/debug/build/vibecheck/a2aa1b314d01dbdb/out/review_mutant_line-a2aa1b314d01dbdb)
+
+running 1 test
+test each_break_records_its_head_line_and_readers_check_it ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.14s
+
