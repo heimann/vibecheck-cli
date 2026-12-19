@@ -4,6 +4,7 @@
 mod adopt_host;
 mod card_cmd;
 mod claims_cmd;
+mod decisions;
 mod login_cmd;
 mod os;
 
@@ -33,6 +34,7 @@ const HELP: &str = "vibecheck runs your repo's checks on a clean copy of each co
   vibecheck explain <commit>      why it passed or failed
   vibecheck logs <commit> <check> one check's log
   vibecheck history               every commit on main and whether it passed
+  vibecheck decisions             local requests and assumptions by commit
   vibecheck card                  this change's promises, how each was attacked, what isn't shown
   vibecheck claims                every claim and whether it holds
   vibecheck gate                  is this change ready to ship?
@@ -49,6 +51,8 @@ const USAGE: &str = "usage:
   vibecheck covers <path>... [--at <commit>] [--json]   which claims depend on these files
   vibecheck logs <commit|jj change|branch> <check> [--tail <n>]
   vibecheck history [<branch>] [--since YYYY-MM-DD] [--limit <n>] [--json] [--offline]
+  vibecheck decisions [--all] | install | remove <id> [--confirm <token>]
+  vibecheck decisions add (--amp current|THREAD:MESSAGE | --issue <number> | --codex YYYY-MM-DD/SESSION:TURN | --account <text>) [--claim <id>]... [--assumed <text> [--claim <id>]...]...
   vibecheck init
   vibecheck --version
   vibecheck verify [--base <ref>] [--head <ref>] [--out <dir>] [--session <id>] [--keep-worktree] [--allow-dirty]
@@ -90,6 +94,7 @@ enum Command {
     Explain(LookupArgs),
     Logs(LogsArgs),
     History(HistoryArgs),
+    Decisions(Vec<String>),
     Covers(CoversArgs),
     Init,
     Verify(VerifyArgs),
@@ -164,6 +169,7 @@ fn run(command: &Command) -> Exit {
         Command::Explain(a) => flow::lookup::run_explain(&world, a),
         Command::Logs(a) => flow::lookup::run_logs(&world, a),
         Command::History(a) => flow::lookup::run_history(&world, a),
+        Command::Decisions(a) => decisions::run(&world, a),
         Command::Covers(a) => flow::claim_view::run_covers(&world, a),
         Command::Init => flow::init::run(&world),
         Command::Verify(a) => flow::verify::run(&world, a),
@@ -212,6 +218,7 @@ fn parse(args: &[String]) -> Result<Command, String> {
         "explain" => parse_lookup(rest, "explain").map(Command::Explain),
         "logs" => parse_logs(rest).map(Command::Logs),
         "history" => parse_history(rest).map(Command::History),
+        "decisions" => Ok(Command::Decisions(rest.to_vec())),
         "covers" => parse_covers(rest).map(Command::Covers),
         "init" if rest.is_empty() => Ok(Command::Init),
         "init" => Err("init takes no arguments".into()),

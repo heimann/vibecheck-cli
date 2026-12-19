@@ -7,6 +7,7 @@ pub mod bundle;
 pub mod change;
 pub mod claims;
 pub mod config;
+pub mod decisions;
 pub mod digest;
 pub mod evidence;
 pub mod flow;

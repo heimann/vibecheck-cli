@@ -263,7 +263,7 @@ impl RealGit {
         Ok(stdout)
     }
 
-    fn git_line(&self, repo: &Path, args: &[&str]) -> Fallible<String> {
+    pub(crate) fn git_line(&self, repo: &Path, args: &[&str]) -> Fallible<String> {
         let out = self.git_ok(repo, args)?;
         let text = String::from_utf8(out)
             .map_err(|_| format!("git {} printed non-UTF-8", args.join(" ")))?;

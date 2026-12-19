@@ -2687,3 +2687,39 @@ run = "cargo test -p vibecheck --test claim_login_hosted --locked"
 files = ["crates/vibecheck/tests/claim_login_hosted.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
 fails_with = "CLAIM-FAILED"
 timeout_secs = 900
+
+[[claim]]
+id = "decisions-separate-agent-choices"
+says = "Local decisions distinguish an agent’s account from its assumptions at a commit, preview linked tests and retire only the confirmed entry while retaining history."
+depends_on = ["crates/vibecheck/src/decisions.rs", "crates/vibecheck-core/src/decisions.rs", "crates/vibecheck/src/main.rs", "crates/vibecheck/src/os.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_decisions --locked"
+files = ["crates/vibecheck/tests/claim_decisions.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "decision-sources-and-retirement"
+says = "Decisions capture a selected user message from the matching local Codex session and retire exclusive Vibecheck claims only after confirmation, keeping shared checks and history."
+depends_on = ["crates/vibecheck/src/decisions.rs", "crates/vibecheck-core/src/decisions.rs", "crates/vibecheck/src/os.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_decision_retirement --locked"
+files = ["crates/vibecheck/tests/claim_decision_retirement.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900
+
+[[claim]]
+id = "amp-decisions-and-test-discovery"
+says = "Decisions read direct Amp message text without tool results or forwarded instructions, and confirmation moves newly dedicated Node tests out of discovery with history."
+depends_on = ["crates/vibecheck/src/decisions.rs", "crates/vibecheck-core/src/decisions.rs", "crates/vibecheck/src/os.rs"]
+required_strength = "shown"
+
+[claim.test]
+run = "cargo test -p vibecheck --test claim_amp_decisions --locked"
+files = ["crates/vibecheck/tests/claim_amp_decisions.rs", "crates/vibecheck/tests/claims_common/mod.rs"]
+fails_with = "CLAIM-FAILED"
+timeout_secs = 900

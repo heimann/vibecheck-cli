@@ -2,6 +2,8 @@
 //! stops the run or fails the step, never a silent truncation.
 
 pub const MAX_CONFIG_BYTES: u64 = 64 * 1024;
+pub const MAX_DECISIONS_BYTES: u64 = 16 * 1024 * 1024;
+pub const MAX_DECISION_BYTES: usize = 256 * 1024;
 pub const MAX_SETUP_STEPS: usize = 16;
 pub const MAX_CHECKS: usize = 64;
 pub const MAX_COMMAND_BYTES: usize = 4096;

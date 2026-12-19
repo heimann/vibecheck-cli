@@ -18,6 +18,10 @@ Needs Rust 1.100.0 (see `rust-toolchain.toml`) and git.
     vibecheck logs <commit | jj change | branch> <check> [--tail n]
     vibecheck history [branch] [--since YYYY-MM-DD] [--limit n] [--json]
     vibecheck covers <path>... [--at commit] [--json]
+    vibecheck decisions [--all]
+    vibecheck decisions install
+    vibecheck decisions add (--amp current|THREAD:MESSAGE | --issue N | --codex YYYY-MM-DD/SESSION:TURN | --account TEXT) [--claim ID]... [--assumed TEXT [--claim ID]...]...
+    vibecheck decisions remove ID [--confirm TOKEN]
     vibecheck init
     vibecheck --version
     vibecheck adopt [--replay n] [--gate] [--json]   from your CI to vibecheck
@@ -201,6 +205,59 @@ show only on records that carry them. It exits non-zero when a claim is
 broken, a check could not tell or could not run, or no claim was checked.
 Any signed-in team member can run it; name the app when the team watches
 more than one.
+
+## Local decisions
+
+Run `vibecheck decisions install` once to append instructions to `AGENTS.md`.
+Agents that follow them record requests after committing the change, before
+verification. There is no background chat reader or Git hook. To try it by hand:
+
+    vibecheck decisions add --amp current --claim find-title --assumed 'Newest first' --claim result-order
+    vibecheck decisions add --account 'Let me save a note without a title'
+    vibecheck decisions
+    vibecheck decisions remove 2
+
+Each `--claim` links a claim at HEAD to the preceding request or assumption.
+Leave it out for an unchecked decision. `--issue` uses `gh` to read the title,
+body and author directly from the GitHub issue on origin. This identifies the
+source, not who typed the words or whether the agent picked the right issue.
+
+`--amp current` uses `AMP_THREAD_ID` and the signed-in `amp threads export`
+command. It reads the latest user turn, skipping tool results. For an earlier
+request use `--amp T-UUID:MESSAGE_ID` with the numeric `messageId` from the
+export. The log saves just the single visible text block, thread ID and message
+number. Relays, nonempty message metadata and ambiguous text are refused;
+use `--account` instead. A thread link identifies a source, not proof of identity.
+
+For local Codex sessions, `--codex 2026-12-18/019abcde-0000-4000-8000-000000000000:2`
+selects the second user message from a session that started on that date.
+The CLI reads one matching rollout in `$CODEX_HOME/sessions/YYYY/MM/DD`
+(default `~/.codex/sessions`), checks its session ID and working directory
+against this repository root, and copies the user event text verbatim. Local
+files are editable, so this identifies a source, not a verified identity.
+If a source is missing, ambiguous or sensitive, use `--account` with a safe
+summary. That always says “Agent’s account”.
+
+Removal previews linked claims, other claims that need them, test files and
+related decisions at the current commit. Confirmation retires a claim only
+when the logged commit introduced it, its definition and listed tests still
+match, and no surviving claim or other active decision needs it. Otherwise
+the check stays. Review the list: the CLI only knows links in this clone.
+Confirmation commits the retirements in `claims.toml` locally, so subsequent
+Vibecheck runs drop those checks. No check retirement means no Git commit.
+
+For Node discovery, start a new dedicated `.test.js`, `.test.jsx`, `.test.ts`
+or `.test.tsx` file with `// vibecheck: exclusive result-order` (use the actual
+claim ID). List it alone under `files` and name it directly in `run`. Only mark
+a file that no other suite imports or calls by name. If introduced with that
+claim and still unshared, confirmation renames the file to end in `.retired`
+in the same commit. The preview lists every move. Unmarked, shared and other
+test files stay in place and may still run independently.
+
+`--all` includes retired entries and full issue bodies. The unsigned log lives
+in `vibecheck-decisions.json` in the common Git directory, shared by worktrees
+of this clone only. It contains plaintext, is not submitted, and disappears
+if you delete the clone. Don't record secrets.
 
 ## Claims
 
