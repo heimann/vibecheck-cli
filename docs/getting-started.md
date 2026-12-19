@@ -38,7 +38,7 @@ countersigns each record (`vibecheck login`, `vibecheck submit`). More in
 [every command](cli.md).
 
 `vibecheck login` signs you in to vibecheck.help in a browser. The first
-time, it makes you a team named after your GitHub login, which you own.
+time, it asks you to name your team, starting from your GitHub login.
 To use your own team server instead, add `--server <url>`.
 
 To bring a teammate into your team, the team's owner runs
